@@ -173,6 +173,12 @@ export function SettingsPage() {
                 <p className="text-foreground/90">
                   {PRODUCT} · {COPYRIGHT} · <span className="text-primary">github.com/ArcaneLantern</span>
                 </p>
+                {/* Local change: this test build's statement of origin (NOTICE terms 1 and 4). */}
+                <p>
+                  A modified test build, based on Arcane Lantern's work (https://github.com/ArcaneLantern); not made, approved or supported by Arcane Lantern.
+                  Changed here: the feature "Third-party battery percentage" (design battpct_fx3_v1 by Maximapple, fx3-open-gate-test pull request #34), the
+                  install steps on the Set up the loader screen, and the card folder asked for every time.
+                </p>
                 <p>
                   This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 only
                   (GPL-3.0-only), with the additional terms in NOTICE under section 7: keep the Arcane Lantern credit and link, don't present this work or a

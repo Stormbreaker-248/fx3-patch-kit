@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { BUILD_ID, VERSION } from "@/build";
+import { PRODUCT_NAME } from "@/lib/edition";
 import { DEFAULT_SELECTION, featuresOf } from "@/stubs/patches";
 import { buildReport, clean, MAX_ITEMS, MAX_REASON, MAX_URL, readMachineBlock, REPORT_SPEC, type ReportSource, removedText } from "./report";
 
@@ -383,7 +384,7 @@ describe("a whole report, as the catalogue's tests read it", () => {
     os: "windows",
   };
   // The app's own version and build id change with every release; the samples carry stand-ins, so they don't.
-  const steady = (text: string) => text.replaceAll(BUILD_ID, "0".repeat(32)).replaceAll(`Arcane Lantern Patch Kit ${VERSION} `, "Arcane Lantern Patch Kit 0.0.0 ").replaceAll(`"app":"${VERSION}"`, '"app":"0.0.0"');
+  const steady = (text: string) => text.replaceAll(BUILD_ID, "0".repeat(32)).replaceAll(`${PRODUCT_NAME} ${VERSION} `, "Arcane Lantern Patch Kit 0.0.0 ").replaceAll(`"app":"${VERSION}"`, '"app":"0.0.0"');
   const report = buildReport(source);
   const saved = steady(report.text);
   // What GitHub shows for a submitted form: each field's label as a heading, then what was filled in.

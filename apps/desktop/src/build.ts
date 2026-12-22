@@ -2,16 +2,17 @@
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 
 /** Product name, shown in the window title and the About screen. */
-export const PRODUCT = "Arcane Lantern Patch Kit";
+// Local change: a modified version may not carry the name Arcane Lantern (NOTICE term 4).
+export const PRODUCT = "FX3 Patch Kit Test";
 
 /** App version; the same value is in package.json, Cargo.toml and tauri.conf.json. */
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 
 /**
  * The interface's build id. The core carries the same id (`src-tauri/src/build_id.rs`); the window warns when they differ and
  * `npm run check` fails when the two files disagree. Change both together, never one.
  */
-export const BUILD_ID = "6cda15effa2ccda88231b69b91793bd9";
+export const BUILD_ID = "f483bfeb9a01783ab2d72a8ece57ddca";
 
 export const HOME_URL = "https://github.com/ArcaneLantern";
 export const REPO_URL = "https://github.com/ArcaneLantern/arcane-lantern-patch-kit";

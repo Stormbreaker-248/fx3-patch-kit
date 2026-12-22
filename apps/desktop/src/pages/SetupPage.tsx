@@ -446,7 +446,7 @@ export function SetupPage() {
               </ul>
               {installable && (
                 <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                  <Button variant={rec?.everyday ? "secondary" : "outline"} disabled={!gate.open || writing} onClick={() => write(false, cardDir ?? undefined)}>
+                  <Button variant={rec?.everyday ? "secondary" : "outline"} disabled={!gate.open || writing} onClick={() => write(false) /* local change: always ask for the card's folder (the last one preselected), a reader's drive letter can change */}>
                     <FileText /> {rec?.everyday ? "Write the card for every start again" : "Write the card for every start"}
                   </Button>
                   <Button
@@ -460,6 +460,20 @@ export function SetupPage() {
                     {rec?.everyday ? `Card for every start written ${rec.everyday.date}.` : "An installed loader never applies a try card: write the card for every start first, with the features you tried."}
                   </span>
                 </div>
+              )}
+              {/* Local change (not in Arcane Lantern's original): the steps on the camera for the install, as step 2 has them for the try. */}
+              {installable && (
+                <section className="rounded-lg border bg-background/40 p-3.5">
+                  <div className="mb-2 text-[13px] font-medium">Then, on the camera</div>
+                  <ol className="list-decimal space-y-1 pl-5 text-[12.5px] text-muted-foreground">
+                    <li>If the card is in a card reader, take it out and put it back in the camera.</li>
+                    <li>Take the battery out for 10 seconds and put it back (a cold start).</li>
+                    <li>Switch on with the dial on stills, and connect the camera by USB in Mass Storage mode.</li>
+                    <li>Press Install and type the word. Keep the camera on until it finishes.</li>
+                    <li>Then take the battery out for 10 seconds once more: from that start on, the loader applies the card for every start by itself.</li>
+                  </ol>
+                  <p className="mt-2 text-[12px] text-muted-foreground">If the camera shows as "between USB modes" after a run, unplug the USB cable and plug it in again; don't take the battery out while a try's report is still to be read.</p>
+                </section>
               )}
             </Card>
           )}

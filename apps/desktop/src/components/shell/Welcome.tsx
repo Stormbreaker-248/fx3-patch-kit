@@ -39,7 +39,7 @@ export function Welcome() {
         <DialogHeader className="pr-0">
           <div className="mb-1 flex items-center gap-3">
             <LanternMark className="h-11 w-8" />
-            <DialogTitle className="text-[20px]">Welcome to Arcane Lantern Patch Kit</DialogTitle>
+            <DialogTitle className="text-[20px]">Welcome to FX3 Patch Kit Test</DialogTitle>
           </div>
           <DialogDescription className="text-[13.5px]">It adds features to your Sony camera over a USB cable, such as recording the whole 3:2 sensor.</DialogDescription>
         </DialogHeader>

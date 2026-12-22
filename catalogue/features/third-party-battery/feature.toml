@@ -1,0 +1,19 @@
+# Local change, not in Arcane Lantern's catalogue: battpct_fx3_v1 from fx3-open-gate-test PR #34 (by Maximapple), as a card feature.
+id = "third-party-battery"
+name = "Third-party battery percentage"
+version = "1.0.0"
+category = "display"
+summary = "Shows the battery percentage with a third-party battery and skips the third-party battery caution message."
+class = "code"
+when = ["session"]
+routes = ["card", "ram"]
+
+[format]
+name = "alcat/1"
+build = "376f944dc9aa76e2fe57eb9ad677fbb3"
+
+[credit]
+by = "Arcane Lantern"
+url = "https://github.com/ArcaneLantern"
+licence = "GPL-3.0-only"
+terms = "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"

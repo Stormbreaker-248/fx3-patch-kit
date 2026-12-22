@@ -11,7 +11,7 @@ export type Edition = "full" | "setup";
 export const EDITION: Edition = import.meta.env.VITE_EDITION === "setup" ? "setup" : "full";
 
 /** The product's name in this build: the window title, the page title and About. */
-export const PRODUCT_NAME = EDITION === "setup" ? "Arcane Lantern Setup" : "Arcane Lantern Patch Kit";
+export const PRODUCT_NAME = EDITION === "setup" ? "FX3 Patch Kit Setup Test" : "FX3 Patch Kit Test"; // local change (NOTICE term 4)
 
 /** The window's and the page's title: the product and its version (the owner's rule: launchers show their version). */
 export const TITLE = `${PRODUCT_NAME} ${VERSION}`;

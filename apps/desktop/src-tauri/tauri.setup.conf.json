@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Arcane Lantern Setup",
+  "productName": "FX3 Patch Kit Setup Test",
   "identifier": "io.github.arcanelantern.setup",
   "build": {
     "beforeDevCommand": "npm run dev:setup",
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Arcane Lantern Setup 0.3.0",
+        "title": "FX3 Patch Kit Setup Test 0.3.1",
         "width": 1040,
         "height": 820,
         "minWidth": 820,
