@@ -13,7 +13,7 @@ A test build for the Sony FX3 (ILME-FX3, firmware 7.02). Changed here, against t
   (fx3-open-gate-test pull request #34) as a card feature, with his consent. **Untested: it has not run on a camera yet**; it will be
   tested once the Open Gate menu runs reliably on the FX3.
 - **Set up the loader screen**: the steps on the camera for the install; the card's folder is asked for every time.
-- The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.2, based on Arcane Lantern's 0.3.1. Its catalogue is built locally
+- The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.1-1 (Arcane Lantern's 0.3.1 with our first set of changes). Its catalogue is built locally
   and not signed with Arcane Lantern's release key.
 
 **Reports of this build** go to this repository's issues, not to Arcane Lantern's: the app's report button opens them here. A

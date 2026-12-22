@@ -6,7 +6,7 @@
 export const PRODUCT = "FX3 Patch Kit Test";
 
 /** App version; the same value is in package.json, Cargo.toml and tauri.conf.json. */
-export const VERSION = "0.3.2";
+export const VERSION = "0.3.1-1";
 
 /**
  * The interface's build id. The core carries the same id (`src-tauri/src/build_id.rs`); the window warns when they differ and
