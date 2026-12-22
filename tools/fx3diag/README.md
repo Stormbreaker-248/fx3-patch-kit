@@ -8,7 +8,7 @@ system-call layer (`loader/core/al_sys.h`) and the kits' result format, and deco
 `catalogue/features/open-gate-menu/src/menu.c` lays it out.
 
 **It reads only.** Loaded inside the camera application by the kits' one-library step, it writes nothing but its own result file
-(`/tmp_wbshd/readcheck_result.txt`, which the runner reads and deletes). Its system calls: openat, read, close, fstat, getdents64,
+(`/tmp_wbshd/readcheck_result.txt`, which the runner reads and deletes). Its system calls: openat, read, close, fstat, newfstatat, getdents64,
 faccessat, getpid, getppid, geteuid, and one write into the result. Memory is read only inside mappings `/proc/self/maps` lists as
 readable, never a device's.
 
@@ -20,6 +20,10 @@ What it reports:
 3. the camera application's memory map (appFw.so, libmpr.so, the hook, the anonymous code mappings);
 4. every Open Gate menu block: the last commit's error (FORMAT, MODE, DMM, ...), the levels, the File Format, the system mode, the wake
    word; on the FX3 7.02 also the File Format variable now and the NTSC/PAL place.
+
+Since version 2 (between 2 and 3): `/proc/uptime` (a time smaller than at the run before means the camera restarted in between),
+the boot mode, and Sony's own logs under `/log` (every entry by `newfstatat` first; only regular files are opened, never a FIFO or a
+device; the six newest are shown by their tails). On an FX3 7.02 `/log` held only the binary `AccessLog.dat` / `.bak`.
 
 ## Build and test (offline)
 

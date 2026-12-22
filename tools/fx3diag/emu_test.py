@@ -37,10 +37,15 @@ FILES = {
     "/tmp_wbshd/al.claim": b"",
     "/tmp_wbshd/al_report.txt": REPORT.encode(),
     "/tmp_wbshd/al.log": b"hook: started im.elf 514\n",
+    "/proc/uptime": b"95.20 80.10\n",
+    "/log/old.txt": b"an old log\n",
+    "/log/err/crash1.txt": b"".join(b"crash line %d\n" % i for i in range(500)) + b"LAST CRASH LINE\n",
 }
-DIRS = {"/etc/alboot": ["algate", "owner.pub", "facts", "alhook.so", "ctr"], "/etc/alboot/ctr": ["try.1"]}
+MTIME = {"/log/old.txt": 1000, "/log/err/crash1.txt": 2000}
+DIRS = {"/etc/alboot": ["algate", "owner.pub", "facts", "alhook.so", "ctr"], "/etc/alboot/ctr": ["try.1"], "/log": ["old.txt", "err", "fifo"],
+        "/log/err": ["crash1.txt"]}
 ALLOWED = {56: "openat", 57: "close", 61: "getdents64", 63: "read", 64: "write", 80: "fstat", 48: "faccessat", 172: "getpid",
-           173: "getppid", 175: "geteuid"}
+           173: "getppid", 175: "geteuid", 79: "newfstatat"}
 
 MAPS = [
     (APPFW, APPFW + 0x1000, "r-xp", 0, "/usr/lib/appFw.so"),
@@ -137,6 +142,8 @@ def main():
                 if path not in DIRS:
                     return ret(-2)
                 fds[nextfd[0]] = ["dir", list(DIRS[path]), 0]
+            elif path == "/log/fifo":
+                raise AssertionError("a FIFO was opened")
             elif path in FILES:
                 fds[nextfd[0]] = ["file", FILES[path], 0]
             else:
@@ -173,6 +180,19 @@ def main():
                 f[1].pop(0)
             uc.mem_write(a1, buf)
             return ret(len(buf))
+        if n == 79:
+            path = cstr(a1)
+            st = bytearray(128)
+            if path in FILES:
+                struct.pack_into("<I", st, 16, 0o100644); struct.pack_into("<q", st, 48, len(FILES[path])); struct.pack_into("<q", st, 88, MTIME.get(path, 1))
+            elif path in DIRS:
+                struct.pack_into("<I", st, 16, 0o040755)
+            elif path == "/log/fifo":
+                struct.pack_into("<I", st, 16, 0o010644)         # a FIFO: must never be opened
+            else:
+                return ret(-2)
+            uc.mem_write(a2, bytes(st))
+            return ret(0)
         if n == 48:
             return ret(0 if cstr(a1) in FILES or cstr(a1) in DIRS else -2)
         return ret({172: 514, 173: 1, 175: 0}[n])
@@ -204,6 +224,8 @@ def main():
         "the wake word": "wake 0x202" in text,
         "the data page fields in their places": "vis calls 120, inst 1, tid 0x1234, getter error 7" in text,
         "no write but the result": calls.count("write") >= 1,
+        "the newest log first, its tail kept": text.find("--- /log/err/crash1.txt") < text.find("--- /log/old.txt") and "LAST CRASH LINE" in text,
+        "uptime read": "95.20" in text,
     }
     for k, v in checks.items():
         print(("ok    " if v else "FAIL  ") + k)

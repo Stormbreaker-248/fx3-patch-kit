@@ -51,3 +51,7 @@ __pycache__/
 # alext build output at the repository root (the docs' examples write these)
 /bundle-source*.json
 /try-source*.json
+
+# Local issue drafts and their attachments: kept on this computer only, never pushed
+issue-entwurf*.md
+issue-anhaenge-*/

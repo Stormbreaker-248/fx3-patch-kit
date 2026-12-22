@@ -102,6 +102,59 @@ static void list_dir(const char *path)
     put("\n");
 }
 
+/* ---- Sony's own logs (version 2): /log on flash keeps them over a restart. Every entry by newfstatat first (no FIFO or device is ever
+ * opened: regular files only); the newest regular files' tails are shown. ---- */
+#define NR_newfstatat 79
+#define AT_SYMLINK_NOFOLLOW 0x100
+#define S_IFMT 0170000
+#define S_IFREG 0100000
+#define S_IFDIR 0040000
+struct logf { char path[96]; i64 mtime, size; };
+#define NLOGF 256
+static struct logf logs[NLOGF];
+static u32 nlogs;
+
+static void log_dir(const char *dir, int depth)
+{
+    static u8 ents[2][4096];
+    u8 st[128];
+    char path[96];
+    i64 fd = sys_open(dir, O_RDONLY | O_DIRECTORY, 0), n;
+    if (fd < 0) { put(dir); put(": not there\n"); return; }
+    while ((n = sc(NR_getdents64, fd, (i64)ents[depth], sizeof ents[depth], 0, 0, 0)) > 0)
+        for (i64 o = 0; o < n;) {
+            const char *nm = (const char *)ents[depth] + o + 19;
+            o += (u32)ents[depth][o + 16] | ((u32)ents[depth][o + 17] << 8);
+            if (streq(nm, ".") || streq(nm, "..") || !join(path, sizeof path, dir, "/") || !join(path, sizeof path, path, nm)) continue;
+            if (sc(NR_newfstatat, AT_FDCWD, (i64)path, (i64)st, AT_SYMLINK_NOFOLLOW, 0, 0) < 0) continue;
+            u32 mode = *(u32 *)(st + 16);
+            i64 size = *(i64 *)(st + 48), mtime = *(i64 *)(st + 88);
+            put("  "); put(path); put((mode & S_IFMT) == S_IFDIR ? "/" : ""); put("  "); putn(size); put(" bytes, mtime "); putn(mtime); put("\n");
+            if ((mode & S_IFMT) == S_IFDIR && depth == 0) log_dir(path, 1);
+            else if ((mode & S_IFMT) == S_IFREG && size > 0 && nlogs < NLOGF) {
+                join(logs[nlogs].path, sizeof logs[nlogs].path, path, "");
+                logs[nlogs].mtime = mtime; logs[nlogs].size = size; nlogs++;
+            }
+        }
+    sys_close(fd);
+}
+
+static void show_logs(void)
+{
+    nlogs = 0;
+    put("files under /log (path, size, modification time in seconds since 1970):\n");
+    log_dir("/log", 0);
+    static u8 shown[NLOGF];                                            /* the six newest, newest first (no struct copies: no memcpy) */
+    for (u32 i = 0; i < nlogs; i++) shown[i] = 0;
+    for (u32 k = 0; k < 6 && k < nlogs; k++) {
+        u32 best = NLOGF;
+        for (u32 i = 0; i < nlogs; i++) if (!shown[i] && (best == NLOGF || logs[i].mtime > logs[best].mtime)) best = i;
+        if (best == NLOGF) break;
+        shown[best] = 1;
+        show_file(logs[best].path, 3 * 1024);
+    }
+}
+
 /* ---- this process's memory map ---- */
 struct map { u64 lo, hi, off; u8 r, w, x, anon; char name[48]; };
 #define NMAP 3072
@@ -245,7 +298,7 @@ static void run(void)
     out_fd = sys_open(RESULT, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (out_fd < 0) return;
     put("readcheck 1 level 1\neuid "); putn(sc(NR_geteuid, 0, 0, 0, 0, 0, 0)); put("\n");
-    put("fx3diag 1 (local, reads only): the loader, the card's modules and the Open Gate menu block\n");
+    put("fx3diag 2 (local, reads only): the loader, the card's modules and the Open Gate menu block\n");
     put("pid "); putn(sc(NR_getpid, 0, 0, 0, 0, 0, 0)); put(", parent "); putn(sc(NR_getppid, 0, 0, 0, 0, 0, 0)); put(", name ");
     { i64 fd = sys_open("/proc/self/comm", O_RDONLY, 0), n = fd >= 0 ? sys_read(fd, t, sizeof t - 1) : -1; if (fd >= 0) sys_close(fd); if (n > 0) puttext((const u8 *)t, (u64)n); else put("?\n"); }
     show_file("/version.txt", 256);
@@ -264,6 +317,11 @@ static void run(void)
     show_file("/tmp_wbshd/al_report.txt", 14 * 1024);
     show_file("/tmp_wbshd/al.log", 6 * 1024);
     show_file("/tmp_wbshd/al_ram_report.txt", 6 * 1024);
+
+    put("== 2b. the system since its start, and Sony's own logs\n");
+    show_file("/proc/uptime", 128);
+    show_file("/proc/udm/upm_bootmode", 128);
+    show_logs();
 
     put("== 3. this process's memory\n");
     read_maps();
