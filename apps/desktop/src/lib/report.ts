@@ -101,6 +101,9 @@ export interface ReportSource {
   result?: TestResult;
   /** What the person saw, or their problem or idea, in their own words. */
   note: string;
+  /** What the app itself read of the run, in one sentence (a try's verdict). It has its own line of the report: it is the
+   * app's word, never the person's, so a problem report can start with an empty box. */
+  seen?: string;
   camera?: ReportCamera;
   /** The option or preset, in words. */
   choice?: string;
@@ -314,6 +317,7 @@ function body(src: ReportSource, log: string[], cutNote: boolean, error: string 
   }
   if (src.loader) lines.push(`Loader: ${src.loader.version} (build ${src.loader.build}), ${src.loader.state === "ram" ? "a RAM-only try" : "installed"}`);
   if (src.choice) lines.push(`Chose: ${src.choice}`);
+  if (src.seen) lines.push(`The app read: ${src.seen}`);
   if (src.run) {
     lines.push(`Run: ${src.run.title}, ended "${src.run.outcome}" after ${src.run.done} of ${stepCount(src.run)} steps`);
     if (src.run.steps.length) lines.push("Steps:", ...src.run.steps.map((s, i) => `${i + 1}. ${s}`));
@@ -358,6 +362,9 @@ export function buildReport(src: ReportSource): Report {
   const logLines = log.text ? log.text.split("\n") : [];
   // What a camera wrote (an item's reason, a probe's values) is cleaned like what a person wrote, and kept short.
   const taken: Removed[] = [note.removed, log.removed];
+  // The app's own reading can quote the camera (a module's refusal): cleaned like the rest, and kept on one line.
+  const seen = src.seen ? clean(src.seen, hide) : null;
+  if (seen) taken.push(seen.removed);
   if (err) taken.push(err.removed);
   const tidy = (v: string) => {
     const c = clean(v, hide);
@@ -373,7 +380,14 @@ export function buildReport(src: ReportSource): Report {
           .map(([k, v]) => [k, typeof v === "string" ? tidy(v) : v]),
       )
     : undefined;
-  const s: ReportSource = { ...src, note: note.text, choice: src.choice ? clean(src.choice, hide).text : undefined, items, probe };
+  const s: ReportSource = {
+    ...src,
+    note: note.text,
+    seen: seen ? seen.text.split(/\s+/).filter(Boolean).join(" ") : undefined,
+    choice: src.choice ? clean(src.choice, hide).text : undefined,
+    items,
+    probe,
+  };
   const removed = taken.reduce<Removed>(addRemoved, { serials: 0, macs: 0, folders: 0, hex: 0, words: 0 });
   // Everything the title is made of is cleaned already (the note, the choice) or the app's own (model, firmware).
   const title = titleOf(s);

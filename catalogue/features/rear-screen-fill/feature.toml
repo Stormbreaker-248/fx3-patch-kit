@@ -3,6 +3,7 @@ name = "Rear screen 3:2"
 version = "1.0.0"
 category = "display"
 summary = "The rear screen shows the whole 3:2 open-gate picture (de-squeezed live view) instead of a 16:9 crop."
+use = "Nothing to choose: with an open-gate size chosen, the rear screen shows the whole 3:2 picture instead of a 16:9 crop."
 class = "data"
 when = ["session", "wake"]
 routes = ["card", "ram"]

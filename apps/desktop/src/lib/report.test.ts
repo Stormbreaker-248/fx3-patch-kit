@@ -130,6 +130,22 @@ describe("featuresOf (the demo's typed-in list)", () => {
 });
 
 describe("buildReport", () => {
+  it("gives the app's own reading a line of its own, cleaned, and never as the person's words", () => {
+    const seen = "the try worked: everything on the card was put in place (2 module(s)); the camera stayed up a minute";
+    const r = buildReport(base({ kind: "problem", note: "", seen, choice: "The start-up loader's RAM-only try" }));
+    expect(r.full).toContain(`The app read: ${seen}`);
+    expect(r.text).toContain("What went wrong:\n(nothing written)");
+    expect(r.title).toBe("[Problem] ILCE-7M4 6.02: The start-up loader's RAM-only try");
+    // What the camera wrote can be inside it: cleaned like everything else, and on one line.
+    const dirty = buildReport(base({ seen: "the try did not count as worked: module x was refused: serial: 3812345\nat C:\\Users\\jane\\x" }));
+    expect(dirty.full).not.toContain("3812345");
+    expect(dirty.full).not.toContain("jane");
+    expect(dirty.full).toMatch(/^The app read: the try did not count as worked: module x was refused: .*$/m);
+    expect(dirty.removed.serials + dirty.removed.folders).toBeGreaterThan(0);
+    // Without one, the report has no such line.
+    expect(buildReport(base()).full).not.toContain("The app read:");
+  });
+
   it("carries a facts block that reads back the same", () => {
     const r = buildReport(base());
     const m = readMachineBlock(r.full);

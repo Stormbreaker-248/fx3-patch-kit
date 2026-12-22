@@ -4,6 +4,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 Turns the camera's spatial noise reduction off for movies.
 
+**How to use it:** Nothing to choose: while it is in place the camera's spatial noise reduction is off for movies. To see it, compare a clip at a high ISO with one recorded without it.
+
 **What it changes:** The spatial noise reduction word. One word in the coprocessor's RAM: applied at each start and again after every switch-on.
 
 **Where the records come from.** The kit's design `nrsoff_v1` already says where every place is. Its card records are made by the

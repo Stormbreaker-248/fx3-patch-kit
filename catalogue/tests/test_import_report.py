@@ -157,11 +157,16 @@ class Drafts(CatalogueCopy):
         self.assertEqual((rec["route"], rec["result"], rec["seen"], rec["who"]), ("card", "fails", "No key.", "someone"))
 
 
+# The day the sample report carries: before any loader build existed, so the file names these tests expect never meet a
+# result the repository itself holds for that day (a real report of 2026-12-20 did, the day it was recorded).
+TRY_DATE = "2026-01-02"
+
+
 def try_block(**change):
     """The app's report of a RAM-only try (alreport/2), with a build of the loader that passed the emulation on the A7 IV."""
     b = K.emulated_builds("ILCE-7M4", "6.02")[-1]
     out = {"format": "alreport/2", "spec": K.REPORT_SPEC, "app": "0.2.0", "build": "0" * 32, "kind": "test", "result": "works",
-           "demo": False, "date": "2026-12-20", "model": "ILCE-7M4", "firmware": "6.02", "identity": "read", "video": "ntsc",
+           "demo": False, "date": TRY_DATE, "model": "ILCE-7M4", "firmware": "6.02", "identity": "read", "video": "ntsc",
            "start": "stills", "route": "ram", "ended": "finished", "choice": "The start-up loader's RAM-only try", "steps": "1/1",
            "items": [{"feature": "big6", "design": "big6_v1", "file": None, "module": "big6-v1", "outcome": "applied"},
                      {"feature": "open-gate-menu", "design": "ogmenu_v7", "file": None, "module": "ogmenu-pal-v7",
@@ -196,9 +201,9 @@ class LoaderTry(CatalogueCopy):
         b = K.emulated_builds("ILCE-7M4", "6.02")[-1]
         path, text, run, notes = K.draft_loader_run(try_issue(seen="Fine. serial: 3812345"), ref=ISSUE)
         self.assertEqual(path.relative_to(self.repo).as_posix(),
-                         "loader/bodies/ILCE-7M4/6.02/RESULT_camera_%s_%s_2026-12-20.txt" % (b["version"], b["build_id"][:8]))
+                         "loader/bodies/ILCE-7M4/6.02/RESULT_camera_%s_%s_%s.txt" % (b["version"], b["build_id"][:8], TRY_DATE))
         lines = text.splitlines()
-        self.assertEqual(lines[0], "camera run, 2026-12-20, ILCE-7M4 6.02, tester (issue 42): the start-up loader's RAM-only try, "
+        self.assertEqual(lines[0], "camera run, " + TRY_DATE + ", ILCE-7M4 6.02, tester (issue 42): the start-up loader's RAM-only try, "
                                    "from the app's report (%s)" % ISSUE)
         self.assertIn("NOTE  build alboot %s %s; app 0.2.0; the model and firmware read from the camera" % (b["version"], b["build_id"]), lines)
         self.assertIn("NOTE  video NTSC; the dial on stills at the start; the run finished", lines)
@@ -223,7 +228,7 @@ class LoaderTry(CatalogueCopy):
             self.assertEqual(rc, 0)
             self.assertIn("the loader's result for this body", out)
         self.assertEqual(len(self.results()), 2, "a second report of the same day gets a name of its own")
-        self.assertTrue(self.results()[1].endswith("_2026-12-20_2.txt"))
+        self.assertTrue(self.results()[1].endswith("_%s_2.txt" % TRY_DATE))
         self.assertEqual(runs, self.runs())
 
     def test_what_the_maintainer_should_look_at(self):

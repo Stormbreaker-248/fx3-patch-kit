@@ -4,6 +4,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 The rear screen shows the whole 3:2 open-gate picture (de-squeezed live view) instead of a 16:9 crop.
 
+**How to use it:** Nothing to choose: with an open-gate size chosen, the rear screen shows the whole 3:2 picture instead of a 16:9 crop.
+
 **What it changes:** The rear screen's frame rectangles and fill word, for the 3:2 picture. Words in the coprocessor's RAM: applied at each start and again after every switch-on (the coprocessor starts again with its own memory).
 
 **Where the records come from.** The kit's design `lcdfill_v2` already says where every place is. Its card records are made by the

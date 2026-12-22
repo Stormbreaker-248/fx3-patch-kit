@@ -7,7 +7,7 @@
 import { useEffect } from "react";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/overlays";
-import { BuildMismatchBanner } from "@/components/shell/bits";
+import { BuildMismatchBanner, PreviewBanner } from "@/components/shell/bits";
 import { ErrorBoundary } from "@/components/shell/ErrorBoundary";
 import { Wordmark } from "@/components/shell/Logo";
 import { ThemeMenu } from "@/components/shell/TopBar";
@@ -36,6 +36,7 @@ export function SetupApp() {
           <ThemeMenu />
         </div>
         <BuildMismatchBanner />
+        <PreviewBanner />
         <main className="bg-grain flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[980px] px-8 pt-7 pb-16">
             <ErrorBoundary where="page: setup">

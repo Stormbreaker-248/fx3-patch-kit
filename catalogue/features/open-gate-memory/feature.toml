@@ -3,6 +3,7 @@ name = "Raw buffer for open gate"
 version = "1.0.0"
 category = "sensor"
 summary = "Makes the camera's raw write buffer tall enough for the 3:2 open-gate read-out. Open gate and the Open Gate menu need it."
+use = "Nothing to choose: it makes room for the 3:2 picture, and the Open Gate menu needs it. It is put in place in stills mode; with the camera already in movie mode it is refused, so start the camera in stills."
 class = "data"
 when = ["session", "wake"]
 routes = ["card", "ram"]

@@ -4,6 +4,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 Makes the camera's raw write buffer tall enough for the 3:2 open-gate read-out. Open gate and the Open Gate menu need it.
 
+**How to use it:** Nothing to choose: it makes room for the 3:2 picture, and the Open Gate menu needs it. It is put in place in stills mode; with the camera already in movie mode it is refused, so start the camera in stills.
+
 **What it changes:** The raw write buffer's size, made tall enough for the 3:2 read-out. Four words in the coprocessor's memory manager, after a check compiled into the loader that no unit of the present division is in force. In movie mode one is, and the check refuses: a card puts this feature after the ones that do not need it, since the loader tries no module after a refused one. Leaving movie mode frees the units, so it can be put on stills.
 
 **Where the records come from.** The kit's design `dmmwb4688_v1` already says where every place is. Its card records are made by the

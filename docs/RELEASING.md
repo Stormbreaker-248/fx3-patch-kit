@@ -46,6 +46,8 @@ node tools/alext/alext.mjs keygen <a folder outside the repository>/release.key
    `src-tauri/tauri.conf.json` (the version and the window title), `src-tauri/tauri.setup.conf.json` (the window title) and
    `src/build.ts`, and the app's own entry in `package-lock.json` and `src-tauri/Cargo.lock`; a new build id in `src/build.ts`
    and `src-tauri/src/build_id.rs`. The window title always shows the version; `npm run check` fails when any of them differ.
+   The version is also in words in the README's status line and its Download section, in [STATUS.md](STATUS.md) and in
+   [GUIDE.md](GUIDE.md) ("Get the app"): read those four places again.
 3. **Testers.** Run [desktop-build.yml](../.github/workflows/desktop-build.yml) by hand (Actions, "Run workflow"): it keeps each
    system's installers and checksums as the run's artifact for 30 days. Testers on several bodies use the Setup edition: the
    camera, a RAM-only try with a card it wrote, the report. A try's report goes in as the loader's result for that body, never as a feature's run record
@@ -63,6 +65,11 @@ node tools/alext/alext.mjs keygen <a folder outside the repository>/release.key
    Commit `apps/desktop/release/catalogue.json.sig`. The build makes the catalogue file again from the same commit (the same bytes
    every time) and stops a tag build unless the signature is a release key's over exactly that file. Any change to `catalogue/`
    after signing means signing again.
+
+   **Sign after the last change to `catalogue/` and before the tag.** The tag `desktop-v0.3.0` was pushed with the
+   signature of 0.2.0's catalogue still in place: the build stopped on all three systems ("it is the signature of another
+   file") and 0.3.0 has no installers. To see it before the tag, run the build by hand on the commit (step 3): a hand-run
+   build checks the signature too when the file is there.
 5. **Tag** the commit `desktop-vX.Y.Z` and push the tag. The build drafts the release.
 6. **Read the draft**: both editions for each system, and the three `SHA256SUMS-*.txt` (the build stops if an edition lacks an
    installer the other has). Delete the two `*_universal.app.tar.gz` files tauri-action adds for macOS (they repeat the `.dmg` and no list covers them:

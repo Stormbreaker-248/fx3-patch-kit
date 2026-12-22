@@ -2709,7 +2709,7 @@ the other bodies, where Rule A is not part of a RAM-only try).
 RULES.md section 5 still says that a body whose installed build needs facts only a camera gives waits for a first report and a
 catalogue update. With 1.9 no body waits; that paragraph is the owner's to change.
 
-ArcaneLantern Boot 1.9 runs installed on the owner's A7 IV since 2026-12-17 (32.3). It has not run on any other body.
+ArcaneLantern Boot 1.9 runs installed on the owner's A7 IV since 2026-12-17 (32.3). Its RAM-only try has run on five testers' cameras (32.4); no install has been reported on any other body.
 
 ### 32.3 On the camera (A7 IV, 2026-12-17): from 1.8 to 1.9 through the app
 
@@ -2770,3 +2770,31 @@ card. On the fifteen other bodies both points stay open until the first install 
 
 ArcaneLantern Boot 1.9 is installed on the owner's A7 IV with the app's card key, card sequence 5 on the camera. Uninstall it
 before any firmware update, settings reset or service command.
+
+### 32.4 The RAM-only try on testers' cameras (2026-12-18 to 2026-12-21)
+
+The repository went public on 2026-12-18. The first reports of the RAM-only try from cameras other than the owner's came in as
+issues, each made by the app (`alreport/2`) from the camera's own report. Each was read by a maintainer and kept with
+`catalogue.py import-report` beside its body's emulation results (`loader/bodies/<MODEL>/<FW>/RESULT_camera_1.9_c1f47589_*.txt`).
+A RAM-only try counts for the loader only: no feature's run record comes from these.
+
+| Issue | Body | The camera's report | The tester's word |
+|---|---|---|---|
+| 6 | FX3 7.02 | INJECT done; the PAL menu module applied, the NTSC one skipped; the camera application stayed up 60 seconds | works |
+| 9 | FX30 6.01 | INJECT done; the NTSC menu module applied, the PAL one skipped; stayed up 60 seconds | partly (playing 3:2 clips in the camera, which nothing on the card changes) |
+| 10 | FX30 6.01 (another camera) | the guards hold; INJECT done; the NTSC module applied, the PAL one skipped; stayed up 60 seconds | works |
+| 11 | A7 IV 6.02 (a tester's) | the coprocessor writer, 6 jobs (37 reads of lines, 7 lines written); 5 applied, 1 skipped, of 6; stayed up 60 seconds; the gate stays for the battery session | works |
+| 14 | A7 IV 6.02 (another tester's, on PAL) | the coprocessor writer, 6 jobs (36 reads of lines, 6 lines written); the PAL menu module applied, the NTSC one skipped; 5 applied, 1 skipped, of 6; stayed up 60 seconds | works |
+
+- **What this shows.** On the FX3 and the FX30 the starter, the gate, the inject and the interpreter ran on a camera as they ran
+  in the emulation, with a card of one menu module; on two more A7 IVs the coprocessor writer ran too, and on one of them the PAL menu module was put in place, which the owner's NTSC camera never takes. All five were on Windows.
+- **What it does not show.** No install, no power-on start from an installed loader and no switch-on has been reported on any
+  body but the A7 IV. In every report the model and firmware were picked in the app; the loader's own files for that body took
+  on the camera, which is the check that counts. The Plans tab's loader cell is `test` on the FX3 and the FX30 until an
+  install and a start are reported there.
+- **Not kept.** Three more reports whose logs end the same way came in as problem reports (an A6700 2.00, a ZV-E1 2.02, and the
+  PAL A7 IV's first try, issue 13): `import-report` takes test results only, so they make no result file. One report was of loader 1.8 from app
+  0.2.0, which is no longer offered. One was a demo run in a browser.
+- **What the reports showed about the app.** The sentence "applied 9 of 10 module(s) (1 for another state of the camera)" was
+  read as a failure by two people; the try's report was read before the gate's 60 seconds were over by one; and macOS could not
+  claim the camera's Mass Storage interface at all (its own disk driver holds it). Those are the app's faults, not the loader's.

@@ -3,6 +3,7 @@ name = "Big 6 Home Screen on a movie custom key"
 version = "1.0.0"
 category = "menu"
 summary = "Offers Sony's HOME function on the movie custom keys, so a key opens the Big 6 Home Screen as on the FX2. Movie only; three bytes."
+use = "In the camera's custom key settings for movie, the list of functions now offers HOME. Give it to a key: in movie mode that key opens the Big 6 Home Screen. Sony's own rules keep it off in stills and in Direct Rec."
 class = "data"
 when = ["session"]
 routes = ["card", "ram"]

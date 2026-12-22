@@ -7,7 +7,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
-import { Camera, Check, ChevronRight, ExternalLink, FlaskConical, History, House, LoaderCircle, RefreshCw, SlidersHorizontal, Undo2, Zap } from "lucide-react";
+import { Camera, Check, ChevronRight, ExternalLink, FlaskConical, HardDrive, History, House, LoaderCircle, RefreshCw, SlidersHorizontal, Undo2, Zap } from "lucide-react";
 import { DriverSetup } from "@/components/feature/DriverSetup";
 import { ReadCamera } from "@/components/feature/ReadCamera";
 import { Troubleshoot } from "@/components/feature/Troubleshoot";
@@ -29,7 +29,9 @@ import { useApp } from "@/store/app";
 import { reportFromRun, useReport } from "@/store/report";
 import { type ActiveRun, useRun } from "@/store/run";
 import { HOME_URL } from "@/build";
-import { BODIES, bodyById, menusOf } from "@/lib/bodies";
+import { BODIES, bodyById, menusOf, planOf } from "@/lib/bodies";
+import { firmwareOf, loaderOffer, useCatalogue } from "@/lib/catalogue";
+import { cardFeatureNames, loaderStanding } from "@/lib/setup";
 import { beforeARun, featuresOf, planFor, type PatchSelection } from "@/stubs/patches";
 import { comingFor, groupPresets, presetById, presetsFor, selectionFor, type Preset } from "@/stubs/presets";
 
@@ -106,6 +108,10 @@ export function StartPage() {
   const [check, setCheck] = useState<Record<string, boolean>>({});
   const [byHand, setByHand] = useState(false);
   const [otherFw, setOtherFw] = useState(false);
+  // What runs on a camera for this body: the start-up loader, from the catalogue the app ships.
+  const cat = useCatalogue();
+  const offer = loaderOffer(cat, body.model, firmware);
+  const loaderCarries = cardFeatureNames(cat, firmwareOf(cat, body.model, firmware));
   const [detecting, setDetecting] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [applied, setApplied] = useState<{ name: string; formats: string | null; selection: PatchSelection; run: ActiveRun | null } | null>(null);
@@ -228,6 +234,27 @@ export function StartPage() {
       />
       <DemoBanner page="start" />
 
+      {(!known || (!otherFw && offer !== "none")) && (
+        <Card className="mb-8 flex flex-wrap items-center gap-4 border-works/40 bg-gradient-to-r from-works/[0.07] to-transparent px-5 py-4">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-card text-works">
+            <HardDrive className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Real in this version</div>
+            <div className="text-[15.5px] font-semibold tracking-[-0.01em]">{known ? `The start-up loader for the ${body.name}` : "The start-up loader"}</div>
+            <div className="text-[12.5px] text-muted-foreground">
+              Three steps that reach the camera: your camera, a try in its memory that taking the battery out undoes, then the install.
+              {known && <> {loaderStanding(planOf(body, "loader"))}</>}
+              {known && loaderCarries.length > 0 && <> Its card can carry: {loaderCarries.join(", ")}.</>} The three steps below are a preview of applying over USB: this version acts
+              them out and sends nothing.
+            </div>
+          </div>
+          <Button size="lg" onClick={() => navigate("setup")}>
+            Set up the loader <ChevronRight />
+          </Button>
+        </Card>
+      )}
+
       {last && !applied && (
         <Card className="mb-8 flex flex-wrap items-center gap-4 border-primary/30 bg-gradient-to-r from-primary/[0.07] to-transparent px-5 py-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-card text-primary">
@@ -348,9 +375,18 @@ export function StartPage() {
         </Step>
       ) : presets.length === 0 ? (
         <Step n={2} title="What do you want?" last>
-          <Note tone="info" title={`The ${body.name} is not in the app yet`}>
-            Its public kit is where it stands today: {body.stage.charAt(0).toLowerCase() + body.stage.slice(1)}. The app will offer it once it is in the catalogue.
+          <Note tone="info" title={offer !== "none" ? `No USB preset for the ${body.name} in this app yet` : `The ${body.name} is not in the app yet`}>
+            {offer !== "none"
+              ? `Applying over USB is still a preview in this app, and it has no preset for the ${body.name}. Its start-up loader is here, and its steps are real: see the card at the top. `
+              : ""}
+            Its public kit is where it stands today: {body.stage.charAt(0).toLowerCase() + body.stage.slice(1)}.
+            {offer === "none" && " The app will offer it once it is in the catalogue."}
             <div className="mt-3 flex flex-wrap gap-2">
+              {offer !== "none" && (
+                <Button size="sm" onClick={() => navigate("setup")}>
+                  <HardDrive /> Set up the loader
+                </Button>
+              )}
               {body.repo && (
                 <Button size="sm" variant="secondary" onClick={() => openExternal(`${HOME_URL}/${body.repo}`)}>
                   <ExternalLink /> Open its kit

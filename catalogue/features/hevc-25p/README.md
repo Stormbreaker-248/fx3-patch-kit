@@ -4,6 +4,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 XAVC S 4K 4:2:2 10-bit records as HEVC, the stream XAVC HS 4K 4:2:2 uses: HEVC at 25p on a PAL camera.
 
+**How to use it:** Set File Format to XAVC S 4K and choose a 4:2:2 10-bit record setting. The clip is then recorded as HEVC, the stream XAVC HS 4K 4:2:2 uses: on a PAL camera that gives HEVC at 25p. Check a clip on a computer: its video codec reads HEVC (H.265).
+
 **What it changes:** Two instructions of the camera application. The file format XAVC S 4K picks the recorder's video parameter
 set (VideoParamComb) 2 for 4:2:2 10-bit: AVC, 3840 x 2160, Long GOP. Set 7 is the same with HEVC, the one XAVC HS 4K 4:2:2 records.
 One instruction is on the record path (`mpr_SetMovieRecParam`), the other on the status and remaining-time path

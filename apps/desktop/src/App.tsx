@@ -7,7 +7,7 @@ import { TooltipProvider } from "@/components/ui/overlays";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { CommandPalette } from "@/components/shell/CommandPalette";
-import { BuildMismatchBanner } from "@/components/shell/bits";
+import { BuildMismatchBanner, PreviewBanner } from "@/components/shell/bits";
 import { ErrorBoundary } from "@/components/shell/ErrorBoundary";
 import { Welcome } from "@/components/shell/Welcome";
 import { ReportHost } from "@/components/feature/ReportDialog";
@@ -66,6 +66,7 @@ export function App() {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
           <BuildMismatchBanner />
+          <PreviewBanner />
           <main ref={main} className="bg-grain flex-1 overflow-y-auto">
             <div key={page} className="mx-auto w-full max-w-[1200px] px-8 pt-7 pb-16 animate-in fade-in-0 slide-in-from-bottom-1 duration-200">
               <ErrorBoundary where={`page: ${page}`}>

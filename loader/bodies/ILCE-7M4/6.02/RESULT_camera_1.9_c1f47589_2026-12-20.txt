@@ -1,0 +1,13 @@
+camera run, 2026-12-20, ILCE-7M4 6.02, tester (issue 11): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/11)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.0; the model and firmware picked in the app
+NOTE  video not said; the dial on stills at the start; the run finished
+NOTE  read by a maintainer, 2026-12-21: a tester's A7 IV, not the owner's; the log in the issue ends with the gate's own lines (the coprocessor writer, 6 jobs: 37 reads of lines, 7 lines written; applied 5, skipped 1, of 6; the camera application stayed up 60 seconds; the gate stays for the battery session and puts back 3 modules marked WAKE); the camera took the NTSC module (ogmenu-v7); the Setup edition on Windows
+RAN   hevc-25p (hevc25-v1, hevc25_v1): put in place
+RAN   nr-spatial-off (nrsoff-v1, nrsoff_v1): put in place
+RAN   open-gate-memory (dmmwb4688-v1, dmmwb4688_v1): put in place
+RAN   open-gate-menu (ogmenu-v7, ogmenu_v7): put in place
+RAN   open-gate-menu (ogmenu-pal-v7, ogmenu_v7): skipped (for another state of the camera)
+RAN   rear-screen-fill (lcdfill-v2, lcdfill_v2): put in place
+SEEN  The try: applied 5 of 6 module(s) (1 for another state of the camera); the camera stayed up a minute.
+NOT   the install, a power-on start from an installed loader, a switch-off and switch-on: this is the RAM-only try alone
+RESULT works on the tester's word (5 applied, 1 skipped, of 6); a RAM-only try counts for the loader only, not for the features on its card

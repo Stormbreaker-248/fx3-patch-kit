@@ -6,20 +6,28 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type CatalogueFirmware, firmwareOf, withoutRecords } from "./catalogue";
+import { type Catalogue, type CatalogueFirmware, firmwareOf, withoutRecords } from "./catalogue";
 import {
+  cardFeatureNames,
   cardRefusal,
   currentStep,
   defaultFeatures,
   demoVerdict,
   EMPTY_RECORD,
+  howToUse,
   installGate,
   tryCounts,
   isReportLink,
   ISSUES,
+  loaderStanding,
+  outcomeWords,
+  READ_WAIT_S,
+  readWait,
   type SetupRecord,
   tryItems,
   tryLoader,
+  tryNote,
+  trySeen,
   type TryVerdict,
   type WrittenCard,
 } from "./setup";
@@ -182,5 +190,84 @@ describe("the card and its report", () => {
   it("names the loader that ran the try", () => {
     expect(tryLoader(FW)).toEqual({ version: "1.8", build: "ab734c95", state: "ram" });
     expect(tryLoader(null)).toBeUndefined();
+  });
+});
+
+describe("after the try: the wait, the words, and what to do now", () => {
+  it("counts down the camera's minute, from when the try's job ended", () => {
+    const t0 = 1_000_000;
+    expect(readWait(null, t0)).toBe(0);
+    expect(readWait(t0, t0)).toBe(READ_WAIT_S);
+    expect(readWait(t0, t0 + 10_400)).toBe(READ_WAIT_S - 10);
+    expect(readWait(t0, t0 + (READ_WAIT_S - 1) * 1000)).toBe(1);
+    expect(readWait(t0, t0 + READ_WAIT_S * 1000)).toBe(0);
+    expect(readWait(t0, t0 + 3_600_000)).toBe(0);
+    // A clock that went back never makes the wait longer than it is.
+    expect(readWait(t0, t0 - 5000)).toBe(0);
+    expect(READ_WAIT_S).toBeGreaterThan(60);
+  });
+
+  it("never shows a module the card means for another setting as a failure", () => {
+    expect(outcomeWords("applied")).toBe("put in place");
+    expect(outcomeWords("skipped")).toMatch(/^left out: it is for another setting/);
+    expect(outcomeWords("refused")).toBe("refused");
+    expect(outcomeWords("failed")).toBe("failed");
+  });
+
+  it("starts a test result with what the app read, and a problem with an empty box", () => {
+    const v = verdict(true);
+    expect(tryNote("test", v)).toBe(`The try: ${v.why}.`);
+    expect(tryNote("problem", v)).toBe("");
+    expect(tryNote("idea", v)).toBe("");
+    expect(tryNote("test", null)).toBe("");
+    expect(trySeen(v)).toBe(`the try worked: ${v.why}`);
+    expect(trySeen(verdict(false))).toMatch(/^the try did not count as worked: /);
+    expect(trySeen(null)).toBeUndefined();
+  });
+
+  it("says how to use each feature the camera took, once, in the card's order", () => {
+    const cat = {
+      features: [
+        { id: "open-gate-menu", name: "Open Gate menu", use: "Choose the size in stills mode." },
+        { id: "big6", name: "Big 6 Home Screen", use: "Give a movie custom key the HOME function." },
+        { id: "log-gamut-rows", name: "Log and gamut rows", use: "Open a Picture Profile." },
+      ],
+    } as unknown as Catalogue;
+    expect(howToUse(cat, CARD, verdict(true))).toEqual([
+      { id: "big6", name: "Big 6 Home Screen", use: "Give a movie custom key the HOME function." },
+      { id: "open-gate-menu", name: "Open Gate menu", use: "Choose the size in stills mode." },
+    ]);
+    // A try that did not count as worked, no card, no catalogue: nothing to say.
+    expect(howToUse(cat, CARD, verdict(false))).toEqual([]);
+    expect(howToUse(cat, CARD, null)).toEqual([]);
+    expect(howToUse(cat, null, verdict(true))).toEqual([]);
+    expect(howToUse(null, CARD, verdict(true))).toEqual([]);
+    // A feature whose only module was left out is not one to use; a feature that says nothing is left out.
+    const leftOut = { ...verdict(true), modules: [{ name: "big6", outcome: "skipped" as const, text: "skipped" }] };
+    expect(howToUse(cat, CARD, leftOut)).toEqual([]);
+    const silent = { features: [{ id: "big6", name: "Big 6 Home Screen" }] } as unknown as Catalogue;
+    expect(howToUse(silent, CARD, verdict(true))).toEqual([]);
+  });
+
+  it("names what a body's card can carry, for the Start screen's loader card", () => {
+    const cat = { features: [{ id: "big6", name: "Big 6 Home Screen" }, { id: "open-gate-menu", name: "Open Gate menu" }] } as unknown as Catalogue;
+    // A feature the catalogue does not name keeps its id; the order is the body's own.
+    expect(cardFeatureNames(cat, FW)).toEqual(["Big 6 Home Screen", "Open Gate menu", "log-gamut-rows"]);
+    expect(cardFeatureNames(null, FW)).toEqual(["big6", "open-gate-menu", "log-gamut-rows"]);
+    expect(cardFeatureNames(cat, null)).toEqual([]);
+    // What the card can't carry on this body is not named.
+    const noCp = { ...FW, loader: { builds: [], coprocessor: null }, features: { big6: { ...FW.features.big6, spaces: ["app", "cp"] } } } as unknown as CatalogueFirmware;
+    expect(cardFeatureNames(cat, noCp)).toEqual([]);
+  });
+
+  it("says how far the loader has run on a body, and never more", () => {
+    expect(loaderStanding("works")).toMatch(/^It has run on this body/);
+    expect(loaderStanding("test")).toMatch(/no install is reported/);
+    for (const cell of ["emulated", "none", "planned", ""]) expect(loaderStanding(cell)).toMatch(/passed the emulation only/);
+  });
+
+  it("the demo's verdict never reads as a part of the card", () => {
+    expect(demoVerdict(CARD).why).toMatch(/^everything on the card was put in place \(3 module\(s\)\)/);
+    expect(demoVerdict(CARD).why).not.toMatch(/ of /);
   });
 });

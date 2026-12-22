@@ -249,6 +249,9 @@ def check_feature(fdir, rep):
     if not f.get("routes") or not set(f["routes"]) <= {"card", "ram"} or not (0 < len(f.get("name", "")) <= 60) \
             or not (0 < len(f.get("summary", "")) <= 200):
         rep.bad("%s: routes (card, ram), name (1-60) and summary (1-200) must be set" % where)
+    use = f.get("use")
+    if use is not None and not (isinstance(use, str) and 0 < len(use) <= 700 and "\n" not in use):
+        rep.bad("%s: use, when given, is one paragraph of 1 to 700 characters (how to use the feature and how to check it)" % where)
     if not (fdir / "README.md").is_file():
         rep.bad("%s: every feature has a README.md" % C.rel(fdir))
     mod = C.load_recipe(fdir.name)
@@ -891,7 +894,8 @@ def catalogue_data(rep, rows):
         f = C.load_toml(C.ROOT / "features" / name / "feature.toml")
         recipe = C.load_recipe(name).RECIPE
         features.append({"id": name, "name": f["name"], "version": f["version"], "category": f["category"],
-                         "summary": f["summary"], "class": f["class"], "when": f["when"], "routes": f["routes"],
+                         "summary": f["summary"], **({"use": f["use"]} if f.get("use") else {}),
+                         "class": f["class"], "when": f["when"], "routes": f["routes"],
                          "recipe": {"version": recipe["version"], "build": recipe["build"]}})
     loaders = {(m, f) for m, f, _ in rep.loaders if emulated_builds(m, f)}     # a sound platform.json AND an emulated build
     read = {(m, f): (docs, runs) for m, f, docs, runs in rows}

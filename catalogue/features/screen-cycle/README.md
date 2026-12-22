@@ -5,6 +5,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 A custom button cycles the rear screen's preview through wider shapes in movie mode: C3 on the A7 IV, the A1, the A1 II and the
 A7S III, C2 on the A7C II and the ZV-E1, which have no C3. The shapes are 3:2, 2:1, 2.25:1 and 2.4:1 (each body's file says which it has).
 
+**How to use it:** In movie mode press C3 (C2 on the A7C II and the ZV-E1, which have no C3): each press moves the rear screen's preview to the next shape the body has (3:2, 2:1, 2.25:1, 2.4:1).
+
 **What it changes:** It writes a short routine into the camera application (the rest of its first segment's last page, past the
 code: zeros on the A7 IV; on the A1 and the A7S III a copy of the next segment's first bytes that nothing reads at that address;
 on other bodies another place, which each body's file and its note name) and hooks the button's handler, so in movie mode the button no longer does what it is set to; the av-cam image is only guarded. A card carries it only

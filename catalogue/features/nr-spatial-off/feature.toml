@@ -3,6 +3,7 @@ name = "Spatial noise reduction off"
 version = "1.0.0"
 category = "recording"
 summary = "Turns the camera's spatial noise reduction off for movies."
+use = "Nothing to choose: while it is in place the camera's spatial noise reduction is off for movies. To see it, compare a clip at a high ISO with one recorded without it."
 class = "data"
 when = ["session", "wake"]
 routes = ["card", "ram"]

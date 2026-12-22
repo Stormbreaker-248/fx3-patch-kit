@@ -4,6 +4,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 Picture Profile gains Log R and Log A4 under Gamma, and Wide Gamut R and Wide Gamut A4 under Color Mode.
 
+**How to use it:** Open a Picture Profile: Gamma now lists Log R and Log A4, and Color Mode lists Wide Gamut R and Wide Gamut A4. Choose one and record. The new rows are never kept in the camera's saved settings.
+
 **What it changes:** Four new rows in Picture Profile: Log R and Log A4 (Gamma), Wide Gamut R and Wide Gamut A4 (Color Mode). Two modules: a block in the loader's code slot that holds the rows' tables, then the rows that go through it. Log R follows the published Log3G10 curve and Wide Gamut R the published REDWideGamutRGB primaries; Log A4 follows the published LogC4 curve and Wide Gamut A4 the published ARRI Wide Gamut 4 primaries. The rows are never saved: a guard keeps a gamut out of the camera's settings backup.
 
 **Where the records come from.** `src/pp.py` builds the rows' block from `src/menu.c` for each body, with that body's file in

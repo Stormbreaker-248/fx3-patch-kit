@@ -3,6 +3,7 @@ name = "De-Squeeze menu"
 version = "1.0.0"
 category = "menu"
 summary = "Sony's De-Squeeze Display in the camera's own menu, for anamorphic lenses: choose the ratio on the camera, and the preview follows."
+use = "The camera's menu now has De-Squeeze Display with its ratios. Choose the ratio of your anamorphic lens and the preview is stretched to match; Off puts it back."
 class = "code"
 when = ["session"]
 routes = ["card", "ram"]

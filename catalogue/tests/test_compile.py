@@ -120,6 +120,26 @@ class CompileTheCatalogue(CatalogueCopy):
                     n += 1
         self.assertGreater(n, 0)
 
+    def test_a_features_use_words_reach_the_app(self):
+        """feature.toml `use` (how to use the feature and how to check it) is shown by the app after a try: it is in the file
+        as written, and a feature that says nothing has no such key."""
+        _, data = self.compile()
+        said = 0
+        for f in data["features"]:
+            toml = C.load_toml(self.root / "features" / f["id"] / "feature.toml")
+            self.assertEqual(f.get("use"), toml.get("use"), f["id"])
+            said += "use" in f
+            if "use" in f:
+                self.assertIn("**How to use it:** " + f["use"], (self.root / "features" / f["id"] / "README.md").read_text(encoding="utf-8"),
+                              "%s: the README says the same words" % f["id"])
+        self.assertGreater(said, 0)
+        name = next(f["id"] for f in data["features"] if "use" in f)
+        rel = "features/%s/feature.toml" % name
+        text = (self.root / rel).read_text(encoding="utf-8")
+        (self.root / rel).write_text("\n".join(line for line in text.split("\n") if not line.startswith("use = ")), encoding="utf-8", newline="\n")
+        _, data = self.compile()
+        self.assertNotIn("use", next(f for f in data["features"] if f["id"] == name))
+
     def test_the_status_follows_the_run_records(self):
         vd, feature_file, _ = self.sample()
         name = Path(feature_file).stem

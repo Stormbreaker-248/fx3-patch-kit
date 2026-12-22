@@ -1,0 +1,9 @@
+camera run, 2026-12-19, ILME-FX30 6.01, tester (issue 9): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/9)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.0; the model and firmware picked in the app
+NOTE  video not said; the dial on stills at the start; the run finished
+NOTE  read by a maintainer, 2026-12-21: the log in the issue ends with the gate's own lines (INJECT done; applied 1, skipped 1, of 2; the camera application stayed up 60 seconds; END), so the try itself worked; "partly" is the tester's word for playing 3:2 clips in the camera, which nothing on this card changes; the camera took the NTSC module (ogmenu-fx30-v1); the Setup edition on Windows
+RAN   open-gate-menu (ogmenu-fx30-v1, ogmenu_fx30_v1): put in place
+RAN   open-gate-menu (ogmenu-pal-fx30-v1, ogmenu_fx30_v1): skipped (for another state of the camera)
+SEEN  The try: applied 1 of 2 module(s) (1 for another state of the camera); the camera stayed up a minute. Playback of 3:2 clips isnt on this yet
+NOT   the install, a power-on start from an installed loader, a switch-off and switch-on: this is the RAM-only try alone
+RESULT partly on the tester's word (1 applied, 1 skipped, of 2); a RAM-only try counts for the loader only, not for the features on its card

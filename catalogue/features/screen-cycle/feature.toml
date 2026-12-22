@@ -3,6 +3,7 @@ name = "Preview cycle"
 version = "1.0.0"
 category = "display"
 summary = "A custom button (C3, or C2 where the body has no C3) cycles the rear screen's preview through wider shapes in movie mode."
+use = "In movie mode press C3 (C2 on the A7C II and the ZV-E1, which have no C3): each press moves the rear screen's preview to the next shape the body has (3:2, 2:1, 2.25:1, 2.4:1)."
 class = "code"
 when = ["session"]
 routes = ["card", "ram"]

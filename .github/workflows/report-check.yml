@@ -4,7 +4,10 @@
 # A first look at a test report that came in as an issue (the "Test result" form gives it the label test-report).
 # catalogue/tools/report_lint.py reads it exactly as `catalogue.py import-report --dry-run` would, labels the issue with the
 # camera, firmware, route and result, and leaves one comment saying what it read, or what is missing (no block, a demo run),
-# so the tester can put it right while the camera is still at hand.
+# so the tester can put it right while the camera is still at hand. A problem report (the "Problem" form gives it the label
+# problem) gets a look too: whether it is from a demo run, from a loader the app no longer offers, or from a RAM-only try
+# whose modules the camera put in place. It runs again when the issue is edited or a label is added to it, and brings its
+# one comment up to date.
 #
 # It writes nothing to the repository and decides nothing: a report counts only after a maintainer has read it and
 # committed its run record. The issue's text is data: it reaches the script in an environment variable, never on a
@@ -14,7 +17,7 @@ name: Report check
 
 on:
   issues:
-    types: [opened, edited]
+    types: [opened, edited, labeled]
 
 permissions:
   contents: read
@@ -27,7 +30,7 @@ concurrency:
 jobs:
   check:
     name: Read the report
-    if: contains(github.event.issue.labels.*.name, 'test-report')
+    if: contains(github.event.issue.labels.*.name, 'test-report') || contains(github.event.issue.labels.*.name, 'problem')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -41,5 +44,6 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_URL: ${{ github.event.issue.html_url }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_KIND: ${{ contains(github.event.issue.labels.*.name, 'test-report') && 'test' || 'problem' }}
           GH_TOKEN: ${{ github.token }}
         run: python catalogue/tools/report_lint.py --apply

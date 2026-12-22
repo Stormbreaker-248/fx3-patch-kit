@@ -4,6 +4,7 @@
 // Small shared pieces: status badges, page header, banners, section titles, notes.
 
 import type * as React from "react";
+import { isTauri } from "@tauri-apps/api/core";
 import {
   CircleCheck,
   CircleDot,
@@ -17,7 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/overlays";
 import { GLOSSARY, type TermId } from "@/lib/glossary";
-import type { PageId } from "@/lib/router";
+import { navigate, type PageId } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import type { Status } from "@/stubs/types";
 import { BUILD_ID } from "@/build";
@@ -123,7 +124,14 @@ export function DemoBanner({ page, children }: { page: PageId; children?: React.
       <FlaskConical className="mt-0.5 size-4 shrink-0" />
       <span>
         <b className="font-semibold text-foreground/90">{READINESS_LABEL[item.readiness]}.</b> {children ?? item.state}
-        {item.waitsFor && <> Waits for {item.waitsFor}.</>}
+        {item.waitsFor && <> Waits for {item.waitsFor}.</>}{" "}
+        <button
+          type="button"
+          onClick={() => navigate("setup")}
+          className="font-medium text-foreground/90 underline decoration-muted-foreground/60 decoration-dotted underline-offset-[3px] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          What runs on a camera today
+        </button>
       </span>
     </div>
   );
@@ -182,6 +190,21 @@ export function BuildMismatchBanner() {
       <CircleExclamationPoint className="size-4 text-unknown" />
       The window and the core are from different builds (window {BUILD_ID.slice(0, 8)}, core {info.buildId.slice(0, 8)}). Reinstall the
       app before you apply anything.
+    </div>
+  );
+}
+
+/** Shown in a browser, where there is no core and no USB: every run is acted out. The first testers ran the preview,
+ * took it for the app and reported its demo runs. */
+export function PreviewBanner() {
+  if (isTauri()) return null;
+  return (
+    <div role="note" className="flex items-center gap-2 border-b border-unknown/40 bg-unknown/10 px-4 py-1.5 text-[12.5px]">
+      <FlaskConical className="size-4 shrink-0 text-unknown" />
+      <span>
+        <b className="font-semibold">Browser preview: nothing here reaches a camera.</b> Every run is a demo. The desktop app is the one that talks to a camera: an installer from the
+        releases page, or <code className="font-mono text-[11.5px]">npm run tauri dev</code>.
+      </span>
     </div>
   );
 }

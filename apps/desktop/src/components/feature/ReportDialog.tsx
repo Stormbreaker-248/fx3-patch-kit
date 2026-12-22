@@ -67,6 +67,17 @@ export function ReportHost() {
   const askChoice = kind === "test" && !source.run;
   const canOpen = note.trim().length > 0 && !demoTest && !noTest && !(askChoice && !choice.trim());
 
+  // The words the app put in the box are a test's "what I saw". A problem or an idea is the person's own to say, so the
+  // box is emptied when it still holds only the app's words, and they come back with a test.
+  const switchKind = (k: ReportKind) => {
+    if (source.kind === "test" && source.note) {
+      if (k !== "test" && note === source.note) setNote("");
+      if (k === "test" && !note.trim()) setNote(source.note);
+    }
+    setKind(k);
+  };
+  const demoProblem = source.demo && kind === "problem" && !!source.run;
+
   const copy = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -105,13 +116,18 @@ export function ReportHost() {
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented value={kind} onValueChange={(v) => v && setKind(v as ReportKind)} options={KINDS} />
+          <Segmented value={kind} onValueChange={(v) => v && switchKind(v as ReportKind)} options={KINDS} />
           {kind === "test" && <Segmented value={result} onValueChange={(v) => v && setResult(v as TestResult)} options={RESULTS} />}
         </div>
 
         {demoTest && (
           <Note tone="warn" title="This was a demo run">
             Nothing was sent to a camera, so it can't count as a test. You can still copy or save it, or report it as a problem with the app.
+          </Note>
+        )}
+        {demoProblem && (
+          <Note tone="warn" title="This was a demo run">
+            Nothing was sent to a camera, so there is nothing of a camera to report. Send this only if the app itself went wrong, and say what you did and what you saw.
           </Note>
         )}
         {noTest && <Note tone="warn">Pick your camera on the Camera screen first: a test result needs the camera and its firmware.</Note>}

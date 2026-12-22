@@ -184,19 +184,24 @@ pub fn judge(report: &str, key_id: &str) -> TryVerdict {
         }
         Some(_) => {
             v.worked = true;
-            format!(
-                "applied {} of {} module(s){}; the camera stayed up a minute",
-                v.applied + v.already,
-                v.of,
-                if v.skipped > 0 {
-                    format!(" ({} for another state of the camera)", v.skipped)
-                } else {
-                    String::new()
-                }
-            )
+            worked_words(v.applied + v.already, v.skipped)
         }
     };
     v
+}
+
+/// A worked try in plain words. A card carries modules for more than one setting of the camera (a menu for NTSC and one
+/// for PAL), and the camera takes its own: a count such as "9 of 10" read as a failure to the first testers, so the
+/// sentence says that everything meant for this camera is in place, and names what was left out as left out on purpose.
+pub fn worked_words(put: u32, left_out: u32) -> String {
+    if left_out == 0 {
+        format!("everything on the card was put in place ({put} module(s)); the camera stayed up a minute")
+    } else {
+        format!(
+            "everything on the card for this camera was put in place ({put} module(s)); {left_out} left out, meant for \
+             another setting such as the other video system; the camera stayed up a minute"
+        )
+    }
 }
 
 /// A report link the rule takes: an issue of the app's own repository.
@@ -337,7 +342,7 @@ mod tests {
             v.modules.iter().map(|m| m.outcome).collect::<Vec<_>>(),
             ["applied", "applied", "skipped"]
         );
-        assert_eq!(v.why, "applied 2 of 3 module(s) (1 for another state of the camera); the camera stayed up a minute");
+        assert_eq!(v.why, "everything on the card for this camera was put in place (2 module(s)); 1 left out, meant for another setting such as the other video system; the camera stayed up a minute");
     }
 
     /// The line a gate that stays (its card has WAKE modules) closes its first report with, as the A7 IV wrote it on
@@ -354,7 +359,7 @@ mod tests {
         let v = judge(&r, KEY);
         assert!(v.worked, "{}", v.why);
         assert!(v.end.as_deref().is_some_and(|e| e.starts_with(RAM_STAYS)));
-        assert_eq!(v.why, "applied 2 of 3 module(s) (1 for another state of the camera); the camera stayed up a minute");
+        assert_eq!(v.why, "everything on the card for this camera was put in place (2 module(s)); 1 left out, meant for another setting such as the other video system; the camera stayed up a minute");
         // The installed gate's form of that line is no RAM-only try's end.
         let installed = r.replace(
             "RAM only: a battery pull puts the camera back to stock.",
@@ -438,6 +443,27 @@ mod tests {
                 not(r, KEY).contains("does not name the camera application's process"),
                 "{pid}"
             );
+        }
+    }
+
+    /// The first testers read "applied 9 of 10 module(s) (1 for another state of the camera)" as a failure (two filed it
+    /// as a problem): a worked try never reads as a part of the card.
+    #[test]
+    fn a_worked_try_never_reads_as_a_part_of_the_card() {
+        let all = worked_words(9, 0);
+        assert_eq!(
+            all,
+            "everything on the card was put in place (9 module(s)); the camera stayed up a minute"
+        );
+        let some = worked_words(9, 1);
+        assert!(some.starts_with("everything on the card for this camera was put in place (9 module(s)); 1 left out, meant for another setting"));
+        for words in [all, some] {
+            assert!(
+                !words.contains(" of ")
+                    && !words.contains("skipped")
+                    && !words.contains("another state")
+            );
+            assert!(words.ends_with("the camera stayed up a minute"));
         }
     }
 

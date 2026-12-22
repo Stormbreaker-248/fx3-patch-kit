@@ -17,7 +17,11 @@ One app for every camera the Arcane Lantern kits support, on Windows, macOS and 
 
 Patches, camera data and menus come from the data catalogue in this repository ([catalogue/](catalogue/README.md)): the app ships it as one file, and a catalogue update will bring new patches without a new app.
 
-> **Status: interface, plus finding and asking the camera, its Windows driver, reports, the run journal, the catalogue and the start-up loader's jobs (0.3.0).** In the desktop app, Find my camera and Detect camera really look: they read the computer's USB device list (and, on Windows, its driver list) and send nothing to the camera. "Read its model and firmware" then asks the camera about itself with read-only queries: the model in Mass Storage, the model and firmware in PC Remote mode. Both have run on an Alpha 7 IV (11 December 2026). Read the firmware in PC Remote, then switch to Mass Storage to apply. On Windows, “Set up the camera driver” installs the camera's USB driver after asking (Windows asks for permission too), and “Put Windows' drivers back” undoes it. In developer mode, “Use the app's driver instead of Zadig's” takes a camera from Zadig's driver. None of these has run from the app yet. A report names the data it is about, and a run on a camera is written to a journal on this computer as it goes ([Reporting](#reporting)). The Support screen's Catalogue tab is the catalogue the app ships (signed with the release key from the first release on; until then the app shows it as unsigned). The Set up the loader screen (and the Setup edition) makes your card key, writes the card from the catalogue, and runs the RAM-only try, reading its report back and, under the install rule, the install and remove; the SD loader screen keeps the maintainers' tools. All of it has run on an Alpha 7 IV from the app: the status read, the probe, the RAM-only try, reading its report back and the install on 14 December 2026, and the Setup screen's steps together on 16 December 2026 (remove, the card key, a try card with the A7 IV's nine features, the try and its report, the card for every start, and the install through the rule, whose loader applied that card at the next start). That was loader 1.8. Loader 1.9, which the 0.3.0 release ships, takes the two facts only a camera gives, the camera application's process id and the card driver's nodes, from the camera at the install, so Install opens on every body after that camera's own RAM-only try: fifteen more bodies (A7C II, FX2, ZV-E1, A7S III, A6700, FX30, FX3, FX3A, A7R V, A7CR, A1, A1 II, A9 III, ZV-E10 II, FX6) have the RAM-only try and the install, and each build passed the whole emulation on its body's own files, the installed route included. 1.9 has run on one camera: on 17 December 2026 the app moved an Alpha 7 IV from 1.8 to 1.9 (remove, a RAM-only try and its report, the install, and a start whose loader applied the card); it has not run on any other body. Everything else runs on demo data: no patch is applied to a camera over USB, the Card bundle and Keys screens sign nothing, no Pico is flashed. Each action is a stub behind `apps/desktop/src/lib/api.ts`, to be replaced one by one. Every screen says what on it is simulated or not there yet, and what it waits for.
+> **Status (0.3.1).** What reaches a camera today is the **start-up loader**, on the *Set up the loader* screen and in the Setup edition: your card key, a card made from the catalogue, a try in the camera's RAM, its report, and the install. It runs installed on one Alpha 7 IV; its RAM-only try has run on testers' FX3, FX30 and Alpha 7 IV cameras; on the other bodies it has passed the emulation only. Finding the camera and reading its model and firmware are real too. **Everything else is a preview on demo data**: applying RAM patches over USB, Card bundle, Keys, Pico, Updates. The camera's steps have run on Windows only; on macOS the app cannot take the camera's USB interface yet. [docs/STATUS.md](docs/STATUS.md) has the full account, and [docs/GUIDE.md](docs/GUIDE.md) walks through the loader's steps and the questions people ask first.
+
+## Download
+
+Installers for Windows, macOS and Linux are on the [releases page](https://github.com/ArcaneLantern/arcane-lantern-patch-kit/releases), from 0.3.1 on (0.3.0 was tagged without any). There are two editions of the same program: **Arcane Lantern Setup**, the start-up loader's three steps and nothing else, which is the one to start with, and **Arcane Lantern Patch Kit**, every screen. The installers are not code-signed yet, so Windows and macOS warn about an unknown publisher; each release lists its files' SHA-256. [docs/GUIDE.md](docs/GUIDE.md) says what you need and what each step does.
 
 ## Build and run
 
@@ -33,7 +37,7 @@ Prerequisites on every system: [Node.js](https://nodejs.org) 22 or newer, [Rust]
 cd apps/desktop
 npm install
 npm run tauri dev       # the app, with live reload
-npm run dev             # the interface alone in a browser at http://localhost:1420 (demo, no native features)
+npm run dev             # the interface alone in a browser at http://localhost:1420: a preview, every run is a demo, nothing reaches a camera
 npm run check           # the site map from the catalogue, type check, build-id and version check, extension tool self-test, lint, unit tests
 npm run catalogue       # only the generated data: src/generated/sites.json and slots.json from the catalogue (Python 3.11+; not committed)
 npm test                # the unit tests alone
@@ -43,7 +47,7 @@ npm run setup:app       # the Setup edition, with live reload (npm run dev:setup
 npm run setup:bundle    # the Setup edition's installers
 ```
 
-The window title always shows the version (`Arcane Lantern Patch Kit 0.3.0`, `Arcane Lantern Setup 0.3.0`). The version lives in five places (`src/build.ts`, `package.json`, `index.html`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`); `npm run check` fails if they differ, or if the Setup edition's title does not end with it.
+The window title always shows the version (`Arcane Lantern Patch Kit 0.3.1`, `Arcane Lantern Setup 0.3.1`). The version lives in five places (`src/build.ts`, `package.json`, `index.html`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`); `npm run check` fails if they differ, or if the Setup edition's title does not end with it.
 
 ### The Setup edition
 
@@ -66,12 +70,13 @@ crates/engine/                the engine: the camera's USB service protocol and 
 crates/bundle/                the card file ALANTERN.BIN made, signed, read and checked, held to the loader's own tool (see crates/bundle/README.md)
 catalogue/                    the kit's own features per camera and firmware (see catalogue/README.md)
 loader/                       the start-up loader: source, build, bundle tool, tests and rules (see loader/README.md)
+docs/                         the guide to the loader's steps (GUIDE.md), where the app stands (STATUS.md), developing, firmware files, releasing
 docs/extensions/              the extension format, making and porting extensions
 extensions/                   extensions and worked examples
 schemas/                      JSON schemas for extension files
 tools/alext/                  the extension tool (make, check, pack, sign, build)
 .github/workflows/            check.yml: every push and pull request; desktop-build.yml: installers for Windows, macOS and Linux;
-                              report-check.yml: a first look at a test report that came in as an issue
+                              report-check.yml: a first look at a test or problem report that came in as an issue
 ```
 
 ## Extensions
@@ -92,7 +97,7 @@ The Patch Kit is also a development kit: you're free to use it to make patches t
 - **Catalogue features** (`catalogue/`): a recipe that finds each place in every camera's own firmware, so the feature reaches every body it fits.
 - **The engine** (`crates/engine`): the camera's USB service protocol with the kits' guard and a simulated camera, for your own tools; and `alpk-dev`, which runs a helper library of your own on a camera through that guard (a template is included).
 
-[docs/DEVELOPING.md](docs/DEVELOPING.md) explains which to use, the rules every patch follows (read every place from the exact firmware, guard before writing, memory first, test on the computer before the camera), how to test, and how to share your work. [docs/FIRMWARE.md](docs/FIRMWARE.md) says how to get a body's firmware files and find a feature's places in another body; [docs/RELEASING.md](docs/RELEASING.md) how a release is made (the installers are not code-signed yet: each release lists their SHA-256). Issues and pull requests are welcome.
+[docs/DEVELOPING.md](docs/DEVELOPING.md) explains which to use, the rules every patch follows (read every place from the exact firmware, guard before writing, memory first, test on the computer before the camera), how to test, and how to share your work. [docs/FIRMWARE.md](docs/FIRMWARE.md) says how to get a body's firmware files and find a feature's places in another body; [docs/RELEASING.md](docs/RELEASING.md) how a release is made (the installers are not code-signed yet: each release lists their SHA-256). Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says what a pull request needs so that it can be taken.
 
 ## Reporting
 
@@ -112,7 +117,7 @@ So a report says which version of a change ran and under which conditions, and a
 
 **A run that never ended is not lost.** While a run on a camera is going, the app writes its events to a journal in its own data folder on your computer. If the camera froze, the cable came out or the app closed, the app finds that journal at its next start and offers to make a report of it. The journal stays on your computer.
 
-The owner reads each report, and `python catalogue/tools/catalogue.py import-report` turns a reviewed one into draft run records in the catalogue, one per item, each with that item's own design. A report of the start-up loader's RAM-only try counts for the loader on that camera only: it shows the loader put the card in place and the camera stayed up, so it is kept as the loader's result for that body and makes no feature's record. Only reviewed run records reach the support matrix: no count of reports, and no report from a demo run, ever changes a status by itself. A test result that arrives as an issue gets a first automatic look ([`report-check.yml`](.github/workflows/report-check.yml)): labels for the camera, firmware, route and result, and one comment saying what was read, or what is missing while you still have the camera at hand. It decides nothing.
+The owner reads each report, and `python catalogue/tools/catalogue.py import-report` turns a reviewed one into draft run records in the catalogue, one per item, each with that item's own design. A report of the start-up loader's RAM-only try counts for the loader on that camera only: it shows the loader put the card in place and the camera stayed up, so it is kept as the loader's result for that body and makes no feature's record. Only reviewed run records reach the support matrix: no count of reports, and no report from a demo run, ever changes a status by itself. A test result that arrives as an issue gets a first automatic look ([`report-check.yml`](.github/workflows/report-check.yml)): labels for the camera, firmware, route and result, and one comment saying what was read, or what is missing while you still have the camera at hand. A problem report gets a look too: whether it came from a demo run, from a loader the app no longer offers, or from a RAM-only try whose modules the camera put in place (then it asks what else went wrong). It decides nothing.
 
 ## Android
 

@@ -83,6 +83,8 @@ export interface CatalogueFeature {
   version: string;
   category: string;
   summary: string;
+  /** How to use it and how to check it on the camera, in a few sentences (feature.toml `use`), when the feature says. */
+  use?: string;
   class: "code" | "data";
   when: string;
   routes: string[];

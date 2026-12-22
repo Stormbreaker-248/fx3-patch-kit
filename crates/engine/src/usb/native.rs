@@ -26,6 +26,22 @@ fn usb(what: &str, e: impl std::fmt::Display) -> Error {
     Error::Transport(format!("{what}: {e}"))
 }
 
+/// The claim's error in plain words. On macOS the kernel's own mass-storage driver holds a camera's interface in Mass
+/// Storage mode, and nusb does not take it from that driver (it detaches a kernel driver on Linux only), so the claim
+/// ends with "could not open interface for exclusive access". The first testers on macOS saw only that line.
+/// The flag says whether the program runs on macOS; it is a parameter so that both wordings can be tested on any system.
+pub(crate) fn claim_error(macos: bool, e: impl std::fmt::Display) -> Error {
+    let text = e.to_string();
+    if macos && text.contains("exclusive access") {
+        return Error::Transport(format!(
+            "macOS keeps a camera in Mass Storage mode for its own disk driver, and this version of the app cannot take \
+             it from that driver (claiming interface 0: {text}). Nothing was sent to the camera. The camera's steps do \
+             not run on macOS yet; they run on Windows."
+        ));
+    }
+    usb("claiming interface 0", text)
+}
+
 impl NativeTransport {
     /// Interface 0, its first bulk-in and first bulk-out endpoints (as PMCA-RE picks them). On Linux the kernel's
     /// driver is detached from the interface first, as PMCA-RE's reset does.
@@ -37,7 +53,7 @@ impl NativeTransport {
         let iface = device
             .detach_and_claim_interface(0)
             .wait()
-            .map_err(|e| usb("claiming interface 0", e))?;
+            .map_err(|e| claim_error(cfg!(target_os = "macos"), e))?;
         let desc = iface
             .descriptor()
             .ok_or_else(|| Error::Transport("interface 0 has no descriptor".into()))?;
@@ -178,6 +194,26 @@ impl Transport for NativeTransport {
             LinkReset::Port => Err(Error::Transport(
                 "this connection makes no port reset".into(),
             )),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_holding_the_interface_is_said_in_plain_words() {
+        let held = "could not open interface for exclusive access (error 0xe00002c5)";
+        let text = claim_error(true, held).to_string();
+        assert!(text.contains("macOS keeps a camera in Mass Storage mode for its own disk driver"));
+        assert!(text.contains("Nothing was sent to the camera"));
+        assert!(text.contains(held), "the system's own words stay in it");
+        // Another system, or another failure on macOS, keeps the plain line.
+        for (macos, e) in [(false, held), (true, "device disconnected")] {
+            let text = claim_error(macos, e).to_string();
+            assert!(text.contains(&format!("claiming interface 0: {e}")));
+            assert!(!text.contains("macOS keeps"));
         }
     }
 }

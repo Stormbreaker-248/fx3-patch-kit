@@ -8,8 +8,8 @@
 // core keeps the same rule (src-tauri/src/trial.rs): the screen shows it, the core refuses an install without it.
 
 import { REPO_URL } from "@/build";
-import type { CatalogueFirmware, LoaderOffer } from "@/lib/catalogue";
-import type { ItemOutcome, ReportItem, ReportLoader } from "@/lib/report";
+import type { Catalogue, CatalogueFirmware, LoaderOffer } from "@/lib/catalogue";
+import type { ItemOutcome, ReportItem, ReportKind, ReportLoader } from "@/lib/report";
 
 /** Where reports go: an issue of the app's own repository (src-tauri/src/trial.rs ISSUES is the same). */
 export const ISSUES = `${REPO_URL}/issues/`;
@@ -175,6 +175,23 @@ export function cardRefusal(fw: CatalogueFirmware | null, feature: string): stri
   return null;
 }
 
+/** The names of the features this body's card can carry, in the catalogue's order: what the start-up loader has for it. */
+export function cardFeatureNames(cat: Catalogue | null | undefined, fw: CatalogueFirmware | null): string[] {
+  return Object.keys(fw?.features ?? {})
+    .filter((id) => !cardRefusal(fw, id))
+    .map((id) => cat?.features.find((f) => f.id === id)?.name ?? id);
+}
+
+/** Where the start-up loader stands on one body, in a sentence, from the Plans tab's own cell for it (camera.toml). The
+ * app's loader steps are real on every body with a build; how far they have run on a camera differs by body. */
+export function loaderStanding(cell: string): string {
+  return cell === "works"
+    ? "It has run on this body: the try, the install and starts from the card."
+    : cell === "test"
+      ? "Testers have run its try on this body; no install is reported on it yet."
+      : "On this body it has passed the emulation only: nobody has reported a try on one yet.";
+}
+
 /** The features a card holds by default: those that work on this camera and can go on its card. The person may add the others. */
 export function defaultFeatures(fw: CatalogueFirmware | null): string[] {
   return Object.entries(fw?.features ?? {})
@@ -219,6 +236,55 @@ export function demoVerdict(card: WrittenCard): TryVerdict {
     appPid: 514,
     modules: card.modules.map((m) => ({ name: m.name, outcome: "applied", text: "applied (demo)" })),
     end: "applied: see the modules above; RAM only: a battery pull puts the camera back to stock",
-    why: `applied ${card.modules.length} of ${card.modules.length} module(s); the camera stayed up a minute (demo: nothing was sent)`,
+    why: `everything on the card was put in place (${card.modules.length} module(s)); the camera stayed up a minute (demo: nothing was sent)`,
   };
+}
+
+/** How long the camera's gate checks that the camera application stays up before it writes its report's last line, with
+ * a margin for the start of the try. Read before that, the report is not whole and the app can only say so. */
+export const READ_WAIT_S = 70;
+
+/** Seconds still to wait before the try's report is whole (0: read it now). `triedAt` is when the try's job ended. */
+export function readWait(triedAt: number | null, now: number): number {
+  if (triedAt === null) return 0;
+  const left = READ_WAIT_S - Math.floor((now - triedAt) / 1000);
+  return left > 0 && left <= READ_WAIT_S ? left : 0;
+}
+
+/** A module's outcome in the screen's words. "skipped" is the report's word for a module the card means for another
+ * setting of the camera (a card carries a menu for NTSC and one for PAL): left out on purpose, not a failure. */
+export function outcomeWords(outcome: string): string {
+  return outcome === "applied" ? "put in place" : outcome === "skipped" ? "left out: it is for another setting of the camera" : outcome;
+}
+
+/** The words a report of the try starts with. A test result starts with what the app read, and the person adds to it.
+ * A problem or an idea starts empty: what went wrong is the person's to say (the first testers sent problem reports
+ * that held only the app's own sentence). */
+export function tryNote(kind: ReportKind, verdict: TryVerdict | null): string {
+  return kind === "test" && verdict ? `The try: ${verdict.why}.` : "";
+}
+
+/** The app's own reading of the try, for the report's own line. */
+export function trySeen(verdict: TryVerdict | null): string | undefined {
+  return verdict ? `the try ${verdict.worked ? "worked" : "did not count as worked"}: ${verdict.why}` : undefined;
+}
+
+export interface UseNote {
+  id: string;
+  name: string;
+  use: string;
+}
+
+/** How to use what a worked try put in place: each feature with a module the camera applied, once, in the card's order,
+ * with the catalogue's own words for it (feature.toml `use`). A feature that says nothing is left out. */
+export function howToUse(cat: Catalogue | null | undefined, card: WrittenCard | null, verdict: TryVerdict | null): UseNote[] {
+  if (!cat || !card || !verdict?.worked) return [];
+  const applied = new Set(verdict.modules.filter((m) => m.outcome === "applied").map((m) => m.name));
+  const out: UseNote[] = [];
+  for (const m of card.modules) {
+    const f = cat.features.find((x) => x.id === m.feature);
+    if (!f?.use || !applied.has(m.name) || out.some((o) => o.id === f.id)) continue;
+    out.push({ id: f.id, name: f.name, use: f.use });
+  }
+  return out;
 }

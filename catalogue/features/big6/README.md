@@ -4,6 +4,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 The FX2 has a HOME function that a custom key can open: Sony's Big 6 Home Screen (screen 6), with its six large tiles. The other bodies already have the screen and the HOME function in their firmware, but their custom-key lists never offer it. This change makes the movie custom keys offer HOME. Sony's own rules still keep it off in stills and in Direct Rec.
 
+**How to use it:** In the camera's custom key settings for movie, the list of functions now offers HOME. Give it to a key: in movie mode that key opens the Big 6 Home Screen. Sony's own rules keep it off in stills and in Direct Rec.
+
 ## What it changes
 
 Sony's custom-key table has one item per function. Each item holds its data index (the menu leaf's number), followed by one column of 14 key-type bytes for each product. The HOME item's bytes are on only in the FX2's column, and only for key type 0x13. The change sets three bytes in the body's own column, for the movie key types 0xe, 0xf and 0x13 (at item + 4 + column × 14 + 6, 7 and 11), from 0 to 1. Nothing else is written.

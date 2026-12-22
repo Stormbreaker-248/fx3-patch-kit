@@ -35,9 +35,14 @@ import {
   installGate,
   isReportLink,
   ISSUES,
+  outcomeWords,
+  readWait,
   type SetupRecord,
   tryItems,
   tryLoader,
+  tryNote,
+  trySeen,
+  howToUse,
   type WrittenCard,
 } from "@/lib/setup";
 import { lookForCamera } from "@/lib/usb";
@@ -103,12 +108,27 @@ export function SetupPage() {
   const [replace, setReplace] = useState<{ dir: string; tryOut: boolean; found: CardFound } | null>(null);
   const [writing, setWriting] = useState(false);
   const [looking, setLooking] = useState(false);
+  /** When this window's last try on a camera ended. The camera then checks for a minute that it stays up, and only then
+   * is its report whole, so Read waits for it (lib/setup.ts readWait). */
+  const [triedAt, setTriedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const wait = readWait(triedAt, now);
+  useEffect(() => {
+    if (triedAt === null) return;
+    const t = setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (readWait(triedAt, n) === 0) clearInterval(t);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [triedAt]);
 
   // A new body or firmware: nothing read from the camera holds any more.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the camera changes, which it does not read
   useEffect(() => {
     setInstalled(null);
     setFetched(null);
+    setTriedAt(null);
   }, [bodyFw]);
 
   const cameraReady = cameraKnown && offer !== "none";
@@ -116,6 +136,7 @@ export function SetupPage() {
   const step = currentStep(cameraReady, rec, installed === "installed");
   const verdict = rec?.verdict ?? null;
   const tryCard = rec?.tryCard ?? null;
+  const notes = howToUse(cat, tryCard, verdict);
 
   const keep = (run: ActiveRun | null) => run && setLastRun(run);
   const afterRun = () => keep(useRun.getState().run);
@@ -170,7 +191,22 @@ export function SetupPage() {
   const tryAbout = () => ({ route: "ram" as const, items: tryCard ? tryItems(fw, tryCard, null) : undefined, loader: tryLoader(fw), start: "stills" as const });
 
   const runTry = () =>
-    startLoaderJob({ job: "try", model: body.model, firmware }, { title: "Trying the loader in RAM", allowed: true, about: tryAbout(), onDone: afterRun });
+    startLoaderJob(
+      { job: "try", model: body.model, firmware },
+      {
+        title: "Trying the loader in RAM",
+        allowed: true,
+        about: tryAbout(),
+        onDone: (r) => {
+          afterRun();
+          // On a camera the gate's minute starts now. A demo has no camera to wait for.
+          if (app && r.ok) {
+            setNow(Date.now());
+            setTriedAt(Date.now());
+          }
+        },
+      },
+    );
 
   const readBack = () =>
     startLoaderJob(
@@ -181,6 +217,7 @@ export function SetupPage() {
         demo: tryCard ? { ok: true, code: "OK", message: "demo", done: 1, failedAt: null, steps: [], log: [], deviceinfoSha256: null, report: null, finalReport: true, verdict: demoVerdict(tryCard) } : undefined,
         onOutcome: (o) => {
           setFetched(o);
+          if (o.verdict) setTriedAt(null);
           if (ck && o.verdict) update(ck, { verdict: o.verdict, triedOn: today(), marked: false });
         },
         onDone: afterRun,
@@ -189,11 +226,12 @@ export function SetupPage() {
 
   /** The report of the try: the read-back run's facts, each module of the card and what the camera did with it. */
   const tryReport = (kind: ReportSource["kind"], result?: ReportSource["result"]): ReportSource => {
-    const items = tryCard ? tryItems(fw, tryCard, verdict) : undefined;
+    // In the browser preview the verdict is acted out: no camera did anything, so no item says a camera did.
+    const items = tryCard ? tryItems(fw, tryCard, app ? verdict : null) : undefined;
     const base: ReportSource = lastRun
       ? reportFromRun(lastRun, kind, result)
       : { kind, result, note: "", camera: currentCamera(), date: rec?.triedOn ?? undefined, demo: !app, ...madeWith() };
-    return { ...base, choice: "The start-up loader's RAM-only try", items, route: "ram", start: "stills", loader: tryLoader(fw), note: verdict ? `The try: ${verdict.why}.` : "" };
+    return { ...base, choice: "The start-up loader's RAM-only try", items, route: "ram", start: "stills", loader: tryLoader(fw), note: tryNote(kind, verdict), seen: trySeen(verdict) };
   };
 
   const markWorking = () => {
@@ -370,16 +408,27 @@ export function SetupPage() {
                 <ol className="list-decimal space-y-1 pl-5 text-[12.5px] text-muted-foreground">
                   <li>Put the card in the camera. Take the battery out for 10 seconds and put it back (a cold start).</li>
                   <li>Switch on with the dial on stills, and connect the camera by USB in Mass Storage mode.</li>
-                  <li>Press Try in RAM. After about a minute, press Read the try's report.</li>
+                  <li>Press Try in RAM. The camera then checks for a minute that it stays up, and only then is its report whole: the app counts down, then press Read the try's report.</li>
                 </ol>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button disabled={!tryCard} onClick={() => setAsk("try")}>
                     <FlaskConical /> Try in RAM…
                   </Button>
-                  <Button variant="outline" disabled={!tryCard} onClick={readBack}>
-                    <FileText /> Read the try's report
+                  <Button variant="outline" disabled={!tryCard || wait > 0} onClick={readBack}>
+                    <FileText /> Read the try's report{wait > 0 ? ` (in ${wait} s)` : ""}
                   </Button>
+                  {wait > 0 && (
+                    <Button variant="ghost" onClick={readBack}>
+                      Read now anyway
+                    </Button>
+                  )}
                 </div>
+                {wait > 0 && (
+                  <p className="mt-2 text-[12px] text-muted-foreground" role="status">
+                    The camera is checking that it stays up. Its report is whole in about {wait} seconds; read before that, the app can only say it is not finished. Leave the
+                    battery in and the cable connected.
+                  </p>
+                )}
               </section>
 
               {(verdict || (fetched && !fetched.verdict)) && (
@@ -391,7 +440,7 @@ export function SetupPage() {
                         <ul className="mt-2 space-y-0.5 font-mono text-[11.5px]">
                           {verdict.modules.map((m) => (
                             <li key={m.name}>
-                              {m.name}: {m.outcome}
+                              {m.name}: {outcomeWords(m.outcome)}
                             </li>
                           ))}
                         </ul>
@@ -402,6 +451,22 @@ export function SetupPage() {
                       {fetched?.message}
                     </Note>
                   )}
+                </section>
+              )}
+
+              {notes.length > 0 && (
+                <section className="rounded-lg border bg-background/40 p-3.5">
+                  <div className="mb-2 text-[13px] font-medium">What to do now</div>
+                  <ul className="space-y-2 text-[12.5px] text-muted-foreground">
+                    {notes.map((n) => (
+                      <li key={n.id}>
+                        <span className="font-medium text-foreground/90">{n.name}.</span> {n.use}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[12px] text-muted-foreground">
+                    A try shows that the loader put these in place and the camera stayed up. What each one does on your camera is yours to see. Taking the battery out undoes all of it.
+                  </p>
                 </section>
               )}
 

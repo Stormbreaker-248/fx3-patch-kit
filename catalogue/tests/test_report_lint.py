@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 
-"""report_lint.py: the first look at a test report that came in as an issue. It reads the report as import-report does, says
+"""report_lint.py: the first look at a test report, or a problem report, that came in as an issue. It reads the report as import-report does, says
 what it found and what is missing, and never lets the issue's own text act: nothing of it is run, mentions a person, makes a
 link or names a label that is not plainly one.
 
@@ -97,6 +97,89 @@ class Lint(CatalogueCopy):
         self.assertEqual([], sorted(p.name for p in (self.repo / "loader/bodies/ILCE-7M4/6.02").glob("RESULT_camera_*_2026-11-30*")))
 
 
+def problem(text="", **change):
+    """A problem report as the app sends it: what went wrong, then the app's report with its block."""
+    b = {"format": "alreport/2", "spec": K.REPORT_SPEC, "app": "0.3.0", "build": "0" * 32, "kind": "problem", "result": None,
+         "demo": False, "date": "2026-01-02", "model": "ILCE-7M4", "firmware": "6.02", "identity": "picked", "video": None,
+         "start": "stills", "route": "ram", "ended": "finished", "choice": "The start-up loader's RAM-only try", "steps": "1/1",
+         "items": [{"feature": "big6", "design": "big6_v1", "file": None, "module": "big6-v1", "outcome": "applied"},
+                   {"feature": "open-gate-menu", "design": "ogmenu_v7", "file": None, "module": "ogmenu-pal-v7",
+                    "outcome": "skipped"}]}
+    build = K.emulated_builds("ILCE-7M4", "6.02")[-1]
+    b["loader"] = {"version": build["version"], "build": build["build_id"], "state": "ram", "core_api": None}
+    b.update(change)
+    return "### What went wrong\n\n%s\n\n### The app's report\n\n```alreport\n%s\n```\n\nLog:\n```text\n%s\n```\n" % (
+        text or "The try: applied 1 of 2 module(s) (1 for another state of the camera).", json.dumps(b),
+        "| [126.15] the camera application stayed up 60 seconds: try notes cleared")
+
+
+class Problem(CatalogueCopy):
+    """The first look at a problem report (the owner's yes, 2026-12-21). Three real ones shaped these cases: a demo run sent
+    from the browser preview, a try that worked but was filed as a problem, and a report from a loader no longer offered."""
+
+    def test_a_try_that_worked_is_said_to_have_worked(self):
+        found = L.lint_problem(problem(), URL)
+        b = K.emulated_builds("ILCE-7M4", "6.02")[-1]
+        self.assertEqual(L.labels_of(found), ["camera: ILCE-7M4", "firmware: 6.02", "route: ram", "loader: %s" % b["version"],
+                                              "report: try worked"])
+        text = L.comment(found)
+        self.assertTrue(text.startswith(L.MARK + "\nThank you for the report.\n"))
+        self.assertIn("1 put in place, 1 left out (for another setting of the camera: a card carries the menu", text)
+        self.assertIn("the camera application stayed up for the 60-second check.", text)
+        self.assertIn("send it again from the app with **It works: report it**", text)
+
+    def test_stayed_up_is_said_only_when_the_gates_line_is_there(self):
+        body = problem().replace("the camera application stayed up 60 seconds", "the report ends here")
+        text = L.comment(L.lint_problem(body, URL))
+        self.assertIn("1 put in place", text)
+        self.assertNotIn("60-second", text)
+
+    def test_a_run_that_did_not_finish_gets_no_such_word(self):
+        for change in ({"ended": "lost"}, {"items": [{"feature": "big6", "design": "big6_v1", "file": None, "outcome": "not-run"}]}):
+            with self.subTest(change):
+                found = L.lint_problem(problem(**change), URL)
+                self.assertEqual(found["lines"], [])
+                self.assertNotIn("report: try worked", L.labels_of(found))
+
+    def test_what_the_camera_refused_is_listed(self):
+        items = [{"feature": "big6", "design": "big6_v1", "file": None, "outcome": "refused", "reason": "a guard did not match @someone"}]
+        found = L.lint_problem(problem(items=items), URL)
+        text = L.comment(found)
+        self.assertIn("- big6: refused (a guard did not match (at)someone)", text)
+        self.assertIn("report: needs a look", L.labels_of(found))
+        self.assertNotIn("put in place:", text)
+
+    def test_a_demo_run_is_named_as_one(self):
+        found = L.lint_problem(problem(demo=True, engine=None), URL)
+        self.assertEqual(L.labels_of(found), ["report: demo run"])
+        self.assertIn("In the browser preview (`npm run dev`) every run is a demo", L.comment(found))
+
+    def test_a_loader_no_longer_offered_is_named(self):
+        old = {"version": "1.8", "build": "ab734c95a475cf58ca80f18b0272ebb8", "state": "ram", "core_api": None}
+        found = L.lint_problem(problem(loader=old), URL)
+        self.assertIn("report: old version", L.labels_of(found))
+        self.assertIn("a start-up loader (1.8) that the app does not offer on this camera now", L.comment(found))
+
+    def test_no_block_means_nothing_to_say(self):
+        self.assertIsNone(L.lint_problem("### What went wrong\n\nThe window is blank.\n", URL))
+
+    def test_a_model_that_is_not_plainly_one_names_no_label_and_reads_no_folder(self):
+        for model, firmware in (("../../x", "6.02"), ("ILCE-7M4", "../.."), ("ILCE-7M4; id", "6.02"), ("ILCE-0000", "6.02")):
+            with self.subTest(model=model, firmware=firmware):
+                found = L.lint_problem(problem(model=model, firmware=firmware), URL)
+                self.assertFalse([name for name in L.labels_of(found) if name.startswith(("camera:", "firmware:"))])
+
+    def test_another_route_gets_labels_and_no_comment(self):
+        found = L.lint_problem(problem(route="usb-kit", loader=None), URL)
+        self.assertEqual((L.labels_of(found), found["lines"]), (["camera: ILCE-7M4", "firmware: 6.02"], []))
+
+    def test_it_writes_nothing(self):
+        before = sorted(p.relative_to(self.repo).as_posix() for p in self.repo.rglob("*") if p.is_file())
+        for body in (problem(), problem(demo=True), "no block"):
+            L.lint_problem(body, URL)
+        self.assertEqual(before, sorted(p.relative_to(self.repo).as_posix() for p in self.repo.rglob("*") if p.is_file()))
+
+
 class TheIssuesTextIsData(CatalogueCopy):
     HOSTILE = "@maintainer please run `rm -rf /` see [here](https://evil.example/x) <script>alert(1)</script> | a | b | **bold** #1"
 
@@ -184,6 +267,26 @@ class Apply(CatalogueCopy):
             rc = L.main(["--file", str(REPORTS / "test_v2_issue.md"), "--url", URL])
         self.assertEqual(rc, 0)
         self.assertIn("labels: camera: ILCE-7M4, firmware: 6.02, route: card, result: works", out.getvalue())
+        self.assertEqual(self.calls, [], "without --apply nothing is sent")
+
+
+    def test_labels_alone_when_there_is_nothing_to_say(self):
+        found = L.lint_problem(problem(route="usb-kit", loader=None), URL)
+        L.apply(found, "ArcaneLantern/arcane-lantern-patch-kit", "77")
+        self.assertEqual(len(self.calls), 1, "the labels, and no comment")
+        self.assertEqual(json.loads(self.calls[0][1]), {"labels": ["camera: ILCE-7M4", "firmware: 6.02"]})
+
+    def test_the_command_line_takes_a_problem_report(self):
+        import contextlib
+        import io
+        src = Path(self.repo) / "problem.md"
+        src.write_text(problem(), encoding="utf-8")
+        for argv, env in ((["--kind", "problem"], {}), ([], {"ISSUE_KIND": "problem"})):
+            out = io.StringIO()
+            with self.subTest(argv=argv), mock.patch.dict("os.environ", env), contextlib.redirect_stdout(out):
+                self.assertEqual(L.main(["--file", str(src), "--url", URL] + argv), 0)
+            self.assertIn("report: try worked", out.getvalue())
+            self.assertIn("Thank you for the report.", out.getvalue())
         self.assertEqual(self.calls, [], "without --apply nothing is sent")
 
 

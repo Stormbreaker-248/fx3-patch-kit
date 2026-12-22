@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 
-"""report_lint.py: a first look at a test report that came in as a GitHub issue.
+"""report_lint.py: a first look at a test report, or a problem report, that came in as a GitHub issue.
 
     python catalogue/tools/report_lint.py                     (the issue's text in ISSUE_BODY, its link in ISSUE_URL)
     python catalogue/tools/report_lint.py --file ISSUE.md --url URL
     python catalogue/tools/report_lint.py --apply             (also label the issue and leave one comment; GitHub Actions only)
+    python catalogue/tools/report_lint.py --kind problem      (a problem report; default: ISSUE_KIND, else a test report)
 
 It reads the report exactly as `catalogue.py import-report --dry-run` would and says what it found: the camera, the firmware,
 the route, the result, the items the catalogue has, and anything the owner should look at. When the report's block is
@@ -14,6 +15,10 @@ missing, damaged or from a demo run it says so, so the tester can fix it while t
 It writes nothing to the catalogue and decides nothing: a report still counts only after the owner has read it and committed
 its run record. The labels only sort the issues. A report of the start-up loader's RAM-only try counts for the loader on that
 body only (the owner's rule): the comment says so and lists what the camera did with each item, with no result for any feature.
+
+A problem report gets a look too (lint_problem): whether it is from a demo run, from a loader the app no longer offers, or
+from a RAM-only try whose modules the camera put in place, in which case the person is asked what else went wrong. It
+judges nothing about the problem, and when it has nothing to say it leaves no comment.
 
 The issue's text is DATA. It is never run, never put on a command line, and what is quoted back from it is short, on one
 line and has no mention, link or markup left in it. With --apply the labels and the comment go through the `gh` program
@@ -113,8 +118,74 @@ def lint_loader_try(body, url):
     return {"ok": True, "labels": labels, "lines": lines}
 
 
+
+
+PLAIN_MODEL = re.compile(r"^[A-Z][A-Z0-9-]{2,15}$")
+PLAIN_FIRMWARE = re.compile(r"^\d{1,2}\.\d{2}$")
+STAYED_UP = "the camera application stayed up 60 seconds"       # the gate's own line, in the log the app puts in a report
+
+
+def lint_problem(body, url):
+    """A first look at a problem report: {ok, head, labels, lines}, or None when it has nothing to say (a problem needs no
+    block). It says what the report's own block shows of the run, so the person can add what is missing while the camera is
+    at hand: a demo run, a loader the app no longer offers, or a RAM-only try whose modules the camera put in place (then
+    the problem is somewhere else, and the person is asked where). It judges nothing about the problem itself."""
+    try:
+        block = K.report_block(body)
+    except Refused:
+        return None
+    head = "Thank you for the report."
+    if block.get("demo") is not False:
+        return {"ok": False, "head": head, "labels": ["report: demo run"],
+                "lines": ["This report is from a demo run: nothing was sent to a camera. In the browser preview (`npm run dev`) "
+                          "every run is a demo. The desktop app is the one that talks to a camera: an installer from the "
+                          "releases page, or `npm run tauri dev`.",
+                          "If something in the app itself went wrong, please say what you did and what you saw."]}
+    model, firmware = block.get("model"), block.get("firmware")
+    known = isinstance(model, str) and isinstance(firmware, str) and bool(PLAIN_MODEL.match(model)) \
+        and bool(PLAIN_FIRMWARE.match(firmware)) and (K.C.ROOT / "cameras" / model / firmware).is_dir()
+    labels = ["camera: %s" % model, "firmware: %s" % firmware] if known else []
+    if not K.loader_try(block):
+        return {"ok": True, "head": head, "labels": labels, "lines": []}
+    loader = block.get("loader") if isinstance(block.get("loader"), dict) else {}
+    version, build = loader.get("version"), loader.get("build")
+    labels.append("route: ram")
+    if isinstance(version, str) and K.RUN_VERSION.match(version):
+        labels.append("loader: %s" % version)
+    if known and {"version": version, "build_id": build} not in K.emulated_builds(model, firmware):
+        return {"ok": False, "head": head, "labels": labels + ["report: old version"],
+                "lines": ["This report was made with a start-up loader (%s) that the app does not offer on this camera now. "
+                          "Please repeat it with the current version of the app." % quote(version or "not named", 32)]}
+    try:
+        items = K.report_items(block)
+    except Refused:
+        return {"ok": True, "head": head, "labels": labels, "lines": []}
+    count = {}
+    for i in items:
+        count[i["outcome"]] = count.get(i["outcome"], 0) + 1
+    bad = [i for i in items if i["outcome"] in ("refused", "failed")]
+    if bad:
+        lines = ["The camera's own report in this issue says it did not take %d item(s):" % len(bad), ""]
+        for i in bad:
+            why = " (%s)" % quote(i["reason"], 160) if isinstance(i.get("reason"), str) and i["reason"].strip() else ""
+            lines.append("- %s: %s%s" % (quote(i["feature"], 40), K.OUTCOME_SEEN[i["outcome"]], why))
+        return {"ok": True, "head": head, "labels": labels + ["report: needs a look"], "lines": lines}
+    if count.get("applied") and set(count) <= {"applied", "skipped"} and block.get("ended") == "finished":
+        left = count.get("skipped", 0)
+        said = "The camera's own report in this issue says the try put its modules in place: %d put in place" % count["applied"]
+        if left:
+            said += ", %d left out (for another setting of the camera: a card carries the menu for NTSC and for PAL, and " \
+                    "the camera takes its own)" % left
+        said += "; the camera application stayed up for the 60-second check." if STAYED_UP in body else "."
+        return {"ok": True, "head": head, "labels": labels + ["report: try worked"],
+                "lines": [said, "", "That part is not a fault. If something else went wrong and it is not written above yet, "
+                          "please add what you saw on the camera. If nothing went wrong, send it again from the app with "
+                          "**It works: report it**: a problem report is not kept as a result."]}
+    return {"ok": True, "head": head, "labels": labels, "lines": []}
+
+
 def comment(found):
-    head = "Thank you for testing." if found["ok"] else "Thank you. One thing first:"
+    head = found.get("head") or ("Thank you for testing." if found["ok"] else "Thank you. One thing first:")
     tail = "A maintainer reads every report before it counts. This comment was made by a script from the report's own text."
     return "\n".join([MARK, head, ""] + found["lines"] + ["", tail]) + "\n"
 
@@ -140,6 +211,8 @@ def apply(found, repo, number):
     names = labels_of(found)
     if names:
         gh("api", "--method", "POST", issue + "/labels", "--input", "-", text=json.dumps({"labels": names}))
+    if not found["lines"]:
+        return                                          # labels only: nothing to say, so no comment
     # The ids of this tool's own comments, by its mark: the filter is this file's, nothing of the issue is in it.
     mine = [n for n in gh("api", "--paginate", issue + "/comments", "--jq",
                           '.[] | select((.body // "") | startswith("%s")) | .id' % MARK).split() if n.isdigit()]
@@ -155,12 +228,17 @@ def main(argv=None):
     ap.add_argument("--file", help="the issue's text in a file (default: the ISSUE_BODY environment variable)")
     ap.add_argument("--url", help="the issue's link (default: the ISSUE_URL environment variable)")
     ap.add_argument("--apply", action="store_true", help="label the issue and comment on it (needs gh, GH_TOKEN, GITHUB_REPOSITORY, ISSUE_NUMBER)")
+    ap.add_argument("--kind", choices=("test", "problem"), help="which form the issue came from (default: the ISSUE_KIND environment variable, else test)")
     a = ap.parse_args(argv)
     body = Path(a.file).read_text(encoding="utf-8") if a.file else os.environ.get("ISSUE_BODY", "")
     url = a.url or os.environ.get("ISSUE_URL") or "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/0"
-    found = lint(body, url)
+    kind = a.kind or ("problem" if os.environ.get("ISSUE_KIND") == "problem" else "test")
+    found = lint_problem(body, url) if kind == "problem" else lint(body, url)
+    if found is None:
+        print("nothing to say: a problem report without the app's block")
+        return 0
     print("labels: %s" % ", ".join(labels_of(found)))
-    sys.stdout.write(comment(found))
+    sys.stdout.write(comment(found) if found["lines"] else "no comment: labels only\n")
     if a.apply:
         try:
             apply(found, os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("ISSUE_NUMBER", ""))

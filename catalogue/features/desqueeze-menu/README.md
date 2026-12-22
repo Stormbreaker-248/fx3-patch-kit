@@ -4,6 +4,8 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 Sony's De-Squeeze Display in the camera's own menu, for anamorphic lenses: choose the ratio on the camera, and the preview follows.
 
+**How to use it:** The camera's menu now has De-Squeeze Display with its ratios. Choose the ratio of your anamorphic lens and the preview is stretched to match; Off puts it back.
+
 **What it changes:** The De-Squeeze Display item and its ratios in the camera's own menu. It adds the item to the menu, a block in the loader's code slot that answers it, and the hooks that call the block. Where a
 body's firmware has no De-Squeeze item of its own (the ZV-E10 II), the item takes the place of a hidden one; each body's note
 says which. Its movie lines need the kit's rear-screen step, which writes the coprocessor, on the bodies whose note says so.

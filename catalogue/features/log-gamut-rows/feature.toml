@@ -3,6 +3,7 @@ name = "Log and gamut rows"
 version = "1.0.0"
 category = "look"
 summary = "Picture Profile gains Log R and Log A4 under Gamma, and Wide Gamut R and Wide Gamut A4 under Color Mode."
+use = "Open a Picture Profile: Gamma now lists Log R and Log A4, and Color Mode lists Wide Gamut R and Wide Gamut A4. Choose one and record. The new rows are never kept in the camera's saved settings."
 class = "code"
 when = ["session"]
 routes = ["card", "ram"]
