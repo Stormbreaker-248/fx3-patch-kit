@@ -254,7 +254,7 @@ describe("buildReport", () => {
   it("opens the right form with the fields filled, the required Result among them", () => {
     const r = buildReport(base());
     const u = new URL(r.url);
-    expect(u.origin + u.pathname).toBe("https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/new");
+    expect(u.origin + u.pathname).toBe("https://github.com/Stormbreaker-248/fx3-patch-kit/issues/new");
     expect(u.searchParams.get("template")).toBe("test-report.yml");
     expect(u.searchParams.get("camera")).toBe("Alpha 7 IV (ILCE-7M4)");
     expect(u.searchParams.get("firmware")).toBe("6.02");

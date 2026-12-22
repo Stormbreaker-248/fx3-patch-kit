@@ -7,18 +7,21 @@
 // serial number), the person marked it working and gave the link of the report they sent, and they type the word. The
 // core keeps the same rule (src-tauri/src/trial.rs): the screen shows it, the core refuses an install without it.
 
-import { REPO_URL } from "@/build";
+import { REPO_URL, UPSTREAM_URL } from "@/build";
 import type { Catalogue, CatalogueFirmware, LoaderOffer } from "@/lib/catalogue";
 import type { ItemOutcome, ReportItem, ReportKind, ReportLoader } from "@/lib/report";
 
 /** Where reports go: an issue of the app's own repository (src-tauri/src/trial.rs ISSUES is the same). */
 export const ISSUES = `${REPO_URL}/issues/`;
+/** Local change: a report sent to the original project before this version had its own repository still counts (trial.rs UPSTREAM_ISSUES). */
+export const UPSTREAM_ISSUES = `${UPSTREAM_URL}/issues/`;
 
 /** A link the rule takes: an issue of the app's own repository (trial.rs `is_report_link`). */
 export function isReportLink(url: string | null | undefined): boolean {
   const t = (url ?? "").trim();
-  if (!t.startsWith(ISSUES)) return false;
-  const n = t.slice(ISSUES.length).split(/[#?/]/)[0];
+  const base = [ISSUES, UPSTREAM_ISSUES].find((b) => t.startsWith(b));
+  if (!base) return false;
+  const n = t.slice(base.length).split(/[#?/]/)[0];
   return /^[1-9][0-9]{0,8}$/.test(n);
 }
 

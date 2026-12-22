@@ -16,8 +16,8 @@ A test build for the Sony FX3 (ILME-FX3, firmware 7.02). Changed here, against t
 - The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.2, based on Arcane Lantern's 0.3.1. Its catalogue is built locally
   and not signed with Arcane Lantern's release key.
 
-**Reports of this build:** please open them in this repository's issues, not in Arcane Lantern's: the app's report link still points
-there.
+**Reports of this build** go to this repository's issues, not to Arcane Lantern's: the app's report button opens them here. A
+RAM-only try's report sent to the original project earlier still counts for the install.
 
 ---
 

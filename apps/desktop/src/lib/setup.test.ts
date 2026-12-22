@@ -74,7 +74,9 @@ const ALL: SetupRecord = rec({ verdict: verdict(true), marked: true, reportLink:
 
 describe("the report link", () => {
   it("is an issue of the app's own repository, as the core says", () => {
-    expect(ISSUES).toBe("https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/");
+    expect(ISSUES).toBe("https://github.com/Stormbreaker-248/fx3-patch-kit/issues/");
+    expect(isReportLink("https://github.com/Stormbreaker-248/fx3-patch-kit/issues/1")).toBe(true);
+    expect(isReportLink("https://github.com/Stormbreaker-248/fx3-patch-kit/pull/1")).toBe(false);
     expect(isReportLink(LINK)).toBe(true);
     expect(isReportLink(" https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/7#issuecomment-1 ")).toBe(true);
     for (const bad of [

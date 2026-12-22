@@ -17,7 +17,9 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// Where reports go: an issue of the app's own repository (src/build.ts REPO_URL; a test holds the two the same).
-pub const ISSUES: &str = "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/";
+pub const ISSUES: &str = "https://github.com/Stormbreaker-248/fx3-patch-kit/issues/";
+/// Local change: a report sent to the original project (Arcane Lantern's) before this version had its own repository still counts.
+pub const UPSTREAM_ISSUES: &str = "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/";
 
 /// The gate's last line when a RAM-only try applied its card (loader/core/algate.c).
 pub const RAM_APPLIED: &str =
@@ -206,8 +208,9 @@ pub fn worked_words(put: u32, left_out: u32) -> String {
 
 /// A report link the rule takes: an issue of the app's own repository.
 pub fn is_report_link(url: &str) -> bool {
-    url.trim()
-        .strip_prefix(ISSUES)
+    let t = url.trim();
+    t.strip_prefix(ISSUES)
+        .or_else(|| t.strip_prefix(UPSTREAM_ISSUES))
         .map(|n| n.split(['#', '?', '/']).next().unwrap_or_default())
         .is_some_and(|n| {
             !n.is_empty()
@@ -469,6 +472,8 @@ mod tests {
 
     #[test]
     fn a_report_link_is_an_issue_of_the_apps_repository() {
+        assert!(is_report_link("https://github.com/Stormbreaker-248/fx3-patch-kit/issues/1"));
+        assert!(!is_report_link("https://github.com/Stormbreaker-248/fx3-patch-kit/issues/"));
         assert!(is_report_link(
             "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/12"
         ));
