@@ -1,7 +1,7 @@
 {
   "name": "arcane-lantern-patch-kit-desktop",
   "private": true,
-  "version": "0.3.1-6",
+  "version": "0.3.1-10",
   "description": "Arcane Lantern Patch Kit: desktop app (Windows, macOS, Linux)",
   "author": "Arcane Lantern (https://github.com/ArcaneLantern)",
   "license": "GPL-3.0-only",

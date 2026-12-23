@@ -22,9 +22,14 @@ That was loader 1.8. Loader 1.9, which the app carries since 0.3.0, takes the tw
 
 On macOS the app cannot take a camera's Mass Storage interface yet: macOS's own disk driver holds it, and the app stops there and says so. The camera's steps have run on Windows only. Linux builds and has not been tried on a camera.
 
-## The FX3's battery patch (local change)
+## The FX3's battery warning patches (local change)
 
-On the RAM patches screen, for the ILME-FX3 on 7.02: check, apply and put back over USB, gone after a cold boot. Version 1 (design `battpct_fx3_v1` by Maximapple: the percentage beside the icon, no third-party battery warning): check and apply ran on an FX3 on 23 December 2026; its put back has passed the emulator only. Version 2 (`battpct_inside_fx3_v1`, on top of version 1: a smaller number inside Sony's own battery frame) has its check and apply run on that FX3 the same day: the number stands centred inside the icon, with and without the cable (seen at 98 %); its put back has passed the emulator only. How both are made: [ram/README.md](../apps/desktop/src-tauri/ram/README.md).
+On the RAM patches screen, for the ILME-FX3 on 7.02: two patches, each with check, apply and put back over USB, gone after a cold boot. Both skip the third-party battery warning and show the percentage in stills, movie, playback and menus. Only one is on at a time, and a put back of either leaves only the firmware's own bytes.
+
+- **Battery Warning Patch - OEM Style**, Sony's own icon with the number beside it: the design `battpct_fx3_v1` by Maximapple and this repository's `battpct_gallery_fx3_v1` (playback and menus) and `battpct_beside_fx3_v1` (Sony's smaller icon there and in movie instead of the wide frame). All three ran on an FX3 on 23 December 2026.
+- **Battery Warning Patch - Custom Style**, a smaller number inside the battery, while charging too: the same first two designs and `battpct_inside_fx3_v3`. It ran on that FX3 the same day, in stills, movie and playback.
+
+Put back of both ran on that FX3 the same day: every place was written and read back as the firmware's own. In movie Sony's own display for a third-party battery is an empty frame without a number. Changing from one patch straight to the other has passed the emulator only. How they are made: [ram/README.md](../apps/desktop/src-tauri/ram/README.md).
 
 ## Everything else
 

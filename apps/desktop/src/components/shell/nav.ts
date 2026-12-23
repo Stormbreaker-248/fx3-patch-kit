@@ -72,7 +72,7 @@ export const NAV_PRIMARY: NavItem[] = [
     icon: Zap,
     blurb: "Temporary changes over USB: gone after a cold boot",
     readiness: "simulated",
-    state: "The Third-party battery patch for the FX3 is real: the desktop app sends it over USB (both versions have run on an FX3). Everything else here is a preview: the choices, rules and the plan are real to the A7 IV kit 2.2, but applying is acted out and nothing is sent.",
+    state: "The two Battery Warning Patches for the FX3 are real: the desktop app sends them over USB (both have run on an FX3, and so has their removal). Everything else here is a preview: the choices, rules and the plan are real to the A7 IV kit 2.2, but applying is acted out and nothing is sent.",
     waitsFor: USB,
   },
   {

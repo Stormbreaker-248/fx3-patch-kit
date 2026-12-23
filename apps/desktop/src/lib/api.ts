@@ -12,7 +12,7 @@ import { BUILD_ID, VERSION } from "@/build";
 import { PRODUCT_NAME } from "@/lib/edition";
 import { useApp } from "@/store/app";
 import type { ReportCamera } from "@/lib/report";
-import { RAM_STEPS, RAM_TITLE, type RamAction, type RamVersion, ramRunner } from "@/lib/ram";
+import { RAM_NAME, RAM_STEPS, type RamAction, type RamStyle, ramRunner, ramTitle } from "@/lib/ram";
 import { useRun, type RunAbout, type RunRequest } from "@/store/run";
 import { bodyById } from "@/lib/bodies";
 import { LOADER_MODE, LOADER_STEPS, loaderJobWrites, loaderRunner, type LoaderOutcome, type LoaderRequest } from "@/lib/loader";
@@ -304,13 +304,13 @@ export function startLoaderJob(
 }
 
 /**
- * The FX3's battery patch over USB, from the user's click (src-tauri/src/ram.rs; local addition). The caller asks the
+ * One of the FX3's two battery warning patches over USB, from the user's click (src-tauri/src/ram.rs; local addition). The caller asks the
  * person first for an apply and a put back. Desktop app only; false while another run has not ended.
  */
-export function startRamPatch(req: { action: RamAction; version: RamVersion; model: string; firmware: string }): boolean {
+export function startRamPatch(req: { action: RamAction; style: RamStyle; model: string; firmware: string }): boolean {
   if (!isTauri()) return false;
-  const about: RunAbout = { camera: currentCamera(), choice: `Third-party battery percentage and caution skip (battpct_fx3_v1${req.version === 2 ? " and battpct_inside_fx3_v1" : ""})`, route: "usb-kit" };
-  return useRun.getState().start({ title: RAM_TITLE[req.version][req.action], mode: req.action === "check" ? "verify" : "apply", steps: RAM_STEPS[req.version][req.action], about, journal: true }, ramRunner(req));
+  const about: RunAbout = { camera: currentCamera(), choice: `${RAM_NAME[req.style]} (battpct_fx3_v1, battpct_gallery_fx3_v1${req.style === "custom" ? ", battpct_inside_fx3_v3" : ""})`, route: "usb-kit" };
+  return useRun.getState().start({ title: ramTitle(req.style, req.action), mode: req.action === "check" ? "verify" : "apply", steps: RAM_STEPS[req.style][req.action], about, journal: true }, ramRunner(req));
 }
 
 /**

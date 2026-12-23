@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 
 // The one confirmation before anything is sent to a camera. How much it asks follows the risk (src/lib/confirm.ts):
-// the checklist and one click when every step has run on this camera; the firmware and YES typed when one has not.
+// the checklist and one click when every step has run on this camera; the firmware and YES typed when one has not, or when
+// the caller asks for it (local change, 2026-12-23: the battery warning patches).
 
 import { useEffect, useState } from "react";
 import { Zap } from "lucide-react";
@@ -27,6 +28,8 @@ export interface ConfirmRequest {
   askVideo?: boolean;
   /** The caller already had every checklist item ticked (the Start screen). */
   checklistDone?: boolean;
+  /** Ask the firmware and YES even when every step has run on this camera. */
+  typed?: boolean;
   confirmLabel?: string;
   onConfirm: () => void;
 }
@@ -52,7 +55,7 @@ export function ConfirmApply({ request, onClose }: { request: ConfirmRequest | n
   if (!request) return <Dialog open={false} />;
 
   const level = confirmLevel({ steps: request.steps });
-  const typed = level !== "check";
+  const typed = request.typed || level !== "check";
   const unproven = request.steps.filter((s) => s.status !== "works" && s.status !== "putback").length;
   // With one click the firmware is a checklist line; when typing is asked for, it is typed instead.
   const items = request.checklistDone ? [] : beforeARun(request.formats ?? null, typed ? undefined : firmware, menus);
@@ -72,7 +75,13 @@ export function ConfirmApply({ request, onClose }: { request: ConfirmRequest | n
           </DialogDescription>
         </DialogHeader>
 
-        {typed && (
+        {typed && unproven === 0 && (
+          <Note tone="info" title="This patch has run on this camera">
+            Each step still checks the camera's memory first and writes nothing if it differs. Type the firmware and YES to go ahead.
+          </Note>
+        )}
+
+        {unproven > 0 && (
           <Note tone="warn" title={unproven === n ? "This has not run on this camera yet" : `${unproven} of ${n} steps have not run on this camera yet`}>
             They are built and checked on a computer. Each step still checks the camera's memory first and writes nothing if it differs. Because of that
             you are asked to type the firmware and YES.
