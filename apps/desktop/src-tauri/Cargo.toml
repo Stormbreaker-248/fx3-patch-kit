@@ -3,7 +3,7 @@
 
 [package]
 name = "arcane-lantern-patch-kit"
-version = "0.3.1-1"
+version = "0.3.1-2"
 description = "Arcane Lantern Patch Kit"
 authors = ["Arcane Lantern <https://github.com/ArcaneLantern>"]
 license = "GPL-3.0-only"

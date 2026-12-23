@@ -19,7 +19,8 @@ use std::path::PathBuf;
 /// Where reports go: an issue of the app's own repository (src/build.ts REPO_URL; a test holds the two the same).
 pub const ISSUES: &str = "https://github.com/Stormbreaker-248/fx3-patch-kit/issues/";
 /// Local change: a report sent to the original project (Arcane Lantern's) before this version had its own repository still counts.
-pub const UPSTREAM_ISSUES: &str = "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/";
+pub const UPSTREAM_ISSUES: &str =
+    "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/";
 
 /// The gate's last line when a RAM-only try applied its card (loader/core/algate.c).
 pub const RAM_APPLIED: &str =
@@ -472,8 +473,12 @@ mod tests {
 
     #[test]
     fn a_report_link_is_an_issue_of_the_apps_repository() {
-        assert!(is_report_link("https://github.com/Stormbreaker-248/fx3-patch-kit/issues/1"));
-        assert!(!is_report_link("https://github.com/Stormbreaker-248/fx3-patch-kit/issues/"));
+        assert!(is_report_link(
+            "https://github.com/Stormbreaker-248/fx3-patch-kit/issues/1"
+        ));
+        assert!(!is_report_link(
+            "https://github.com/Stormbreaker-248/fx3-patch-kit/issues/"
+        ));
         assert!(is_report_link(
             "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/12"
         ));
