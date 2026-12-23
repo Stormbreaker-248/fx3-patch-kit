@@ -10,10 +10,15 @@ A test build for the Sony FX3 (ILME-FX3, firmware 7.02). Changed here, against t
   loader is still on flash and its counters (its self-removal rules), the loader's last report, and the Open Gate menu block's state in
   the camera application (why a choice was refused, the levels, File Format, NTSC/PAL). Tested offline in an emulator and run on an FX3.
 - **Third-party battery percentage** (`catalogue/features/third-party-battery/`): the design `battpct_fx3_v1` by Maximapple
-  (fx3-open-gate-test pull request #34) as a card feature, with his consent. **Untested: it has not run on a camera yet**; it will be
-  tested once the Open Gate menu runs reliably on the FX3.
+  (fx3-open-gate-test pull request #34) as a card feature, with his consent. **Untested as a card feature**; the same patch sent over USB has run on an FX3 (below).
+- **RAM patches screen**: that battery patch can also be sent straight over USB, with no card and no loader (check, apply, put back;
+  `apps/desktop/src-tauri/src/ram.rs` and `ram/`, with the FX3 kit's own libraries). Gone after a cold boot. Run on an FX3 on
+  2026-12-23: the percentage shows and counts down, and the warning stays away after switching off and on. **Version 2** (design
+  `battpct_inside_fx3_v1`, on top of it) draws a smaller percentage inside Sony's own battery frame, while charging too. Run on
+  the same FX3 on 2026-12-23: the number stands centred in the icon, with and without the cable. Put back of either version has run
+  in an emulator only.
 - **Set up the loader screen**: the steps on the camera for the install; the card's folder is asked for every time.
-- The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.1-2 (Arcane Lantern's 0.3.1, as of their commit 28a9de3 of 2026-12-23, with our second set of changes). Its catalogue is built locally
+- The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.1-6 (Arcane Lantern's 0.3.1, as of their commit 28a9de3 of 2026-12-23, with our sixth set of changes). Its catalogue is built locally
   and not signed with Arcane Lantern's release key.
 
 **Reports of this build** go to this repository's issues, not to Arcane Lantern's: the app's report button opens them here. A

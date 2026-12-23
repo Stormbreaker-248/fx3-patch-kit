@@ -186,12 +186,12 @@ type Invoke = <T>(cmd: string, args: Record<string, unknown>) => Promise<T>;
 interface ChannelLike<T> {
   onmessage: (m: T) => void;
 }
-interface Core {
+export interface LoaderCore {
   invoke: Invoke;
   channel: () => ChannelLike<LoaderEvent>;
 }
 
-const TAURI_CORE: Core = { invoke: (cmd, args) => tauriInvoke(cmd, args), channel: () => new Channel<LoaderEvent>() };
+const TAURI_CORE: LoaderCore = { invoke: (cmd, args) => tauriInvoke(cmd, args), channel: () => new Channel<LoaderEvent>() };
 
 /**
  * A runner (store/run.ts) that runs one loader job through the core and turns its events into the run screen's. A
@@ -203,7 +203,20 @@ function logReport(log: (line: string) => void, what: string, report: string) {
   for (const line of report.replace(/\n$/, "").split("\n")) log(`  | ${line}`);
 }
 
-export function loaderRunner(req: LoaderRequest, onOutcome?: (o: LoaderOutcome) => void, core?: Core) {
+export function loaderRunner(req: LoaderRequest, onOutcome?: (o: LoaderOutcome) => void, core?: LoaderCore) {
+  const request = { model: req.model, firmware: req.firmware, cardKey: req.cardKey?.trim() || null };
+  // Only an install carries the report's link: the core holds an install with the app's own key to it.
+  const link = req.job === "install" ? { reportLink: req.reportLink?.trim() || null, appPid: req.appPid ?? null } : {};
+  return sessionRunner(
+    (invoke, onEvent) =>
+      req.job === "fetch" ? invoke<LoaderOutcome>("loader_fetch", { request, onEvent }) : invoke<LoaderOutcome>("loader_run", { request: { ...request, ...link, job: req.job }, onEvent }),
+    onOutcome,
+    core,
+  );
+}
+
+/** A runner for one service session of the core: a loader job (above), or the RAM patch over USB (src/lib/ram.ts). */
+export function sessionRunner(call: (invoke: Invoke, onEvent: ChannelLike<LoaderEvent>) => Promise<LoaderOutcome>, onOutcome?: (o: LoaderOutcome) => void, core?: LoaderCore) {
   return async ({ onEvent, signal }: { onEvent: (e: RunEvent) => void; signal: AbortSignal }): Promise<void> => {
     const stamp = () => new Date().toTimeString().slice(0, 8);
     const log = (line: string) => onEvent({ kind: "log", line: `${stamp()}  ${line}` });
@@ -212,13 +225,7 @@ export function loaderRunner(req: LoaderRequest, onOutcome?: (o: LoaderOutcome) 
     const ch = channel();
     ch.onmessage = (e: LoaderEvent) => (e.kind === "log" ? log(e.line) : onEvent({ kind: "step", index: e.index, state: e.state }));
     try {
-      const request = { model: req.model, firmware: req.firmware, cardKey: req.cardKey?.trim() || null };
-      // Only an install carries the report's link: the core holds an install with the app's own key to it.
-      const link = req.job === "install" ? { reportLink: req.reportLink?.trim() || null, appPid: req.appPid ?? null } : {};
-      const o =
-        req.job === "fetch"
-          ? await invoke<LoaderOutcome>("loader_fetch", { request, onEvent: ch })
-          : await invoke<LoaderOutcome>("loader_run", { request: { ...request, ...link, job: req.job }, onEvent: ch });
+      const o = await call(invoke, ch);
       onOutcome?.(o);
       // The camera's reports go into the run's log, so the journal and a report the person makes keep them.
       for (const [i, s] of o.steps.entries()) if (s.report) logReport(log, `step ${i + 1} (${s.name})`, s.report);

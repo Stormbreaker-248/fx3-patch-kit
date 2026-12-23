@@ -12,6 +12,7 @@ import { Tooltip } from "@/components/ui/overlays";
 import { Badge } from "@/components/ui/badge";
 import { DemoBanner, Note, PageHeader, SectionTitle, StatusBadge, StatusDot } from "@/components/shell/bits";
 import { ToggleRow } from "@/components/feature/bits";
+import { BatteryRam } from "@/components/feature/BatteryRam";
 import { ConfirmApply, type ConfirmRequest } from "@/components/feature/ConfirmApply";
 import { CATEGORY_ICON, ExtOptions, SlotUsePanel, TrustBadge, kib, sumUses, usesText } from "@/components/feature/extensions";
 import { startRun } from "@/lib/api";
@@ -167,6 +168,7 @@ export function PatchesPage() {
           </Button>
         }
       />
+      <BatteryRam ask={setConfirm} />
       <DemoBanner page="patches" />
       {bodyId !== "a7iv" && (
         <Note tone="warn" className="mb-5" title={`The demo catalogue has RAM patches for the Alpha 7 IV only`}>

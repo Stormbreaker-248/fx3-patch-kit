@@ -17,7 +17,8 @@
 //! libraries through the engine; the interface asks the person first for every job that writes to the camera.
 //! The card: `card_key_info` and `card_key_make` (the person's own card key, made once and kept on this computer) and
 //! `card_make` / `card_read` (ALANTERN.BIN made from the catalogue, signed, checked as the body's loader checks it, written
-//! into the folder the person picked), in src/card.rs. Applying over USB and Pico flashing are still stubs in the interface
+//! into the folder the person picked), in src/card.rs. One RAM patch over USB: `ram_run` (the FX3's battery patch: check, apply,
+//! put back; src/ram.rs, a local addition). Applying the others over USB and Pico flashing are still stubs in the interface
 //! (`src/lib/api.ts`) and will move here as real commands one at a time.
 
 mod build_id;
@@ -25,6 +26,7 @@ mod card;
 mod catalogue;
 mod journal;
 mod loader;
+mod ram;
 mod trial;
 mod usb;
 
@@ -104,7 +106,8 @@ pub fn run() {
             card::card_make,
             card::card_read,
             loader::loader_run,
-            loader::loader_fetch
+            loader::loader_fetch,
+            ram::ram_run
         ])
         .run(tauri::generate_context!())
         .expect("Arcane Lantern Patch Kit could not start");

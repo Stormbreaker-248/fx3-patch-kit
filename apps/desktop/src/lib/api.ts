@@ -12,6 +12,7 @@ import { BUILD_ID, VERSION } from "@/build";
 import { PRODUCT_NAME } from "@/lib/edition";
 import { useApp } from "@/store/app";
 import type { ReportCamera } from "@/lib/report";
+import { RAM_STEPS, RAM_TITLE, type RamAction, type RamVersion, ramRunner } from "@/lib/ram";
 import { useRun, type RunAbout, type RunRequest } from "@/store/run";
 import { bodyById } from "@/lib/bodies";
 import { LOADER_MODE, LOADER_STEPS, loaderJobWrites, loaderRunner, type LoaderOutcome, type LoaderRequest } from "@/lib/loader";
@@ -300,6 +301,16 @@ export function startLoaderJob(
   }
   const about: RunAbout = { camera: currentCamera(), ...o.about };
   return useRun.getState().start({ ...base, about, journal: true }, loaderRunner(req, o.onOutcome));
+}
+
+/**
+ * The FX3's battery patch over USB, from the user's click (src-tauri/src/ram.rs; local addition). The caller asks the
+ * person first for an apply and a put back. Desktop app only; false while another run has not ended.
+ */
+export function startRamPatch(req: { action: RamAction; version: RamVersion; model: string; firmware: string }): boolean {
+  if (!isTauri()) return false;
+  const about: RunAbout = { camera: currentCamera(), choice: `Third-party battery percentage and caution skip (battpct_fx3_v1${req.version === 2 ? " and battpct_inside_fx3_v1" : ""})`, route: "usb-kit" };
+  return useRun.getState().start({ title: RAM_TITLE[req.version][req.action], mode: req.action === "check" ? "verify" : "apply", steps: RAM_STEPS[req.version][req.action], about, journal: true }, ramRunner(req));
 }
 
 /**

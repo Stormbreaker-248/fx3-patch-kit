@@ -22,6 +22,10 @@ That was loader 1.8. Loader 1.9, which the app carries since 0.3.0, takes the tw
 
 On macOS the app cannot take a camera's Mass Storage interface yet: macOS's own disk driver holds it, and the app stops there and says so. The camera's steps have run on Windows only. Linux builds and has not been tried on a camera.
 
+## The FX3's battery patch (local change)
+
+On the RAM patches screen, for the ILME-FX3 on 7.02: check, apply and put back over USB, gone after a cold boot. Version 1 (design `battpct_fx3_v1` by Maximapple: the percentage beside the icon, no third-party battery warning): check and apply ran on an FX3 on 23 December 2026; its put back has passed the emulator only. Version 2 (`battpct_inside_fx3_v1`, on top of version 1: a smaller number inside Sony's own battery frame) has its check and apply run on that FX3 the same day: the number stands centred inside the icon, with and without the cable (seen at 98 %); its put back has passed the emulator only. How both are made: [ram/README.md](../apps/desktop/src-tauri/ram/README.md).
+
 ## Everything else
 
-Everything else runs on demo data: no patch is applied to a camera over USB, the Card bundle and Keys screens sign nothing, no Pico is flashed. Each action is a stub behind `apps/desktop/src/lib/api.ts`, to be replaced one by one. Every screen says what on it is simulated or not there yet, and what it waits for.
+Everything else runs on demo data: no other patch is applied to a camera over USB, the Card bundle and Keys screens sign nothing, no Pico is flashed. Each action is a stub behind `apps/desktop/src/lib/api.ts`, to be replaced one by one. Every screen says what on it is simulated or not there yet, and what it waits for.

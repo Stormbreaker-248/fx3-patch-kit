@@ -352,7 +352,7 @@ pub fn prepare_fetch(
 
 // ---------------------------------------------------------------- judging a step's report
 
-fn line_starting(data: &[u8], lead: &str) -> Option<String> {
+pub fn line_starting(data: &[u8], lead: &str) -> Option<String> {
     data.split(|b| *b == b'\n')
         .find(|l| l.starts_with(lead.as_bytes()))
         .map(|l| String::from_utf8_lossy(l).chars().take(200).collect())
@@ -453,7 +453,7 @@ fn text(b: &[u8]) -> String {
     String::from_utf8_lossy(b).into_owned()
 }
 
-fn outcome(job: Job, plan: &[PlanItem], r: PlanReport) -> LoaderOutcome {
+fn outcome(done_message: &str, plan: &[PlanItem], r: PlanReport) -> LoaderOutcome {
     let ok = r.finished() && r.done == plan.len();
     let judged = r
         .stopped_at
@@ -469,7 +469,7 @@ fn outcome(job: Job, plan: &[PlanItem], r: PlanReport) -> LoaderOutcome {
             "STOPPED"
         },
         message: if ok {
-            job.done_message().into()
+            done_message.into()
         } else {
             r.stopped
                 .as_ref()
@@ -509,20 +509,42 @@ pub fn run_prepared(
     p: &Prepared,
     emit: &dyn Fn(LoaderEvent),
 ) -> LoaderOutcome {
+    run_plan(
+        t,
+        keys,
+        &p.plan,
+        &p.known,
+        &|name, r| judge(p.job, name, r),
+        p.job.done_message(),
+        emit,
+    )
+}
+
+/// A plan of pinned libraries in one session, each step's report judged by `judged_as` (the loader's jobs above; the RAM
+/// patch of src/ram.rs).
+pub fn run_plan(
+    t: &mut dyn Transport,
+    keys: &dyn KeySource,
+    plan: &[PlanItem],
+    known: &Known,
+    judged_as: &dyn Fn(&str, &StepReport) -> Verdict,
+    done_message: &str,
+    emit: &dyn Fn(LoaderEvent),
+) -> LoaderOutcome {
     let opts = StepOptions {
-        expect_deviceinfo: p.known.clone(),
+        expect_deviceinfo: known.clone(),
         ..Default::default()
     };
-    let count = p.plan.len();
+    let count = plan.len();
     emit(LoaderEvent::Step {
         index: 0,
         state: "running",
-        text: p.plan[0].name.clone(),
+        text: plan[0].name.clone(),
     });
     let mut judged = 0;
     let mut judge_step = |n: usize, item: &PlanItem, r: &StepReport| {
         judged = n;
-        let v = judge(p.job, &item.name, r);
+        let v = judged_as(&item.name, r);
         let (state, said) = match &v {
             Verdict::Done(t) => ("done", t.clone()),
             Verdict::Soft(t) | Verdict::Stop(t) => ("failed", t.clone()),
@@ -536,12 +558,12 @@ pub fn run_prepared(
             emit(LoaderEvent::Step {
                 index: n,
                 state: "running",
-                text: p.plan[n].name.clone(),
+                text: plan[n].name.clone(),
             });
         }
         v
     };
-    let r = run_plan_session(t, keys, &p.plan, &opts, &mut judge_step);
+    let r = run_plan_session(t, keys, plan, &opts, &mut judge_step);
     // A step that stopped in its session was never judged.
     if let Some(n) = r.stopped_at.filter(|n| *n > judged) {
         emit(LoaderEvent::Step {
@@ -557,7 +579,7 @@ pub fn run_prepared(
     for line in &r.log {
         emit(LoaderEvent::Log { line: line.clone() });
     }
-    outcome(p.job, &p.plan, r)
+    outcome(done_message, plan, r)
 }
 
 /// The RAM-only try's report, read back in a session on a camera already in service mode. No library is sent.
@@ -648,7 +670,7 @@ pub struct Refusal {
     pub message: String,
 }
 
-fn refusal(code: &'static str, message: impl Into<String>) -> Refusal {
+pub fn refusal(code: &'static str, message: impl Into<String>) -> Refusal {
     Refusal {
         code,
         message: message.into(),
@@ -713,7 +735,7 @@ fn model_check(
 }
 
 /// Every name the catalogue's firmware files give this body and firmware (empty: only its model).
-fn names_of<'a>(cat: &'a Catalogue, model: &str, firmware: &str) -> &'a [String] {
+pub fn names_of<'a>(cat: &'a Catalogue, model: &str, firmware: &str) -> &'a [String] {
     cat.firmware(model, firmware)
         .map(|f| f.names.as_slice())
         .unwrap_or(&[])
