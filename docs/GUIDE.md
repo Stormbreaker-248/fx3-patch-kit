@@ -75,6 +75,16 @@ The rules it is built to are in [loader/RULES.md](../loader/RULES.md); how it wo
 
 **Open Gate: the picture stays 16:9, or the clip does not open.** Choose the size in stills (photo) mode, then switch to movie. If you chose it while already in movie mode, switch to stills and back before recording. Check clips on a computer: nothing on the card changes how the camera plays 3:2 clips.
 
+**Open Gate: I changed File Format and the item reads Off, or a clip is missing.** Do not change File Format or the frame rate while a size is chosen: set the item to Off first, change, then choose the size again. A format change makes the camera load its own sensor tables again, while the recording side keeps the 3:2 size until the item is looked at again. A recording made in between may leave no file: a tester's A7R V lost clips this way, as far as we can tell (issue 16). If the camera will not switch off afterwards, take the battery out.
+
+**FX6: there is no Open Gate item under Rec Format.** Known (issue 18): on the FX6 this version's module looks at the wrong setting to decide whether it is for the camera's frequency, so the loader leaves it out. Nothing on the camera is changed by that. The corrected module comes with the next version, and is for 23.98p.
+
+**FX3: the camera restarts when I enter Movie with Open Gate chosen.** Known, on a tester's FX3 on PAL (issue 22); the cause is not found yet. Leave the Open Gate item Off on an FX3 for now. Separately, keep SteadyShot on Off or Standard with Open Gate on the FX3, FX3A, FX30 and A7S III: the state is not made for Active (the FX30's kit says so). That is not the cause of the restart: the tester's camera was on Standard. The restart puts the camera back to stock; two in a row inside a minute make an installed loader remove itself, which is what it is for.
+
+**Open gate from the menu shows hot or dead pixels.** The camera's own pixel correction is set up for the 16:9 picture, and in open gate it misses. Several of the USB kits have an optional step for it (`ddxbase`). The Open Gate menu on the card does not carry that step yet: it is being brought in, body by body, and until then footage from the menu's open gate can show such pixels.
+
+**The app refused my FX6 as an ILME-FX6V.** Version 0.3.0 did. The FX6's firmware serves three product names (ILME-FX6, ILME-FX6V, ILME-FX6T) and a camera gives the one it was sold as; from 0.3.1 the app takes each of them for the FX6.
+
 **Does the app update itself?** No. New versions are on the releases page.
 
 **Does my report count?** A report of a try in RAM counts for the loader on your camera. A feature on your camera gets its own result from a report of the feature itself, from an installed loader's card or from the camera's USB kit. The README's [Reporting](../README.md#reporting) says how reports are read.

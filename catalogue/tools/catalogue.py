@@ -128,9 +128,40 @@ class Report:
 
 # ---------------------------------------------------------------- firmware.toml
 
-def firmware_text(model, firmware, version_txt, version_txt_path, extracted_as, files):
+PRESETS = "0110_backup"                                     # the folder of an update that holds each product's stored settings
+
+
+def preset_names(root, model):
+    """The names this update's own files give the body, or None when they give only `model` (or the update has no presets).
+    One update can serve several product names: the FX6's holds the stored settings of the ILME-FX6, the ILME-FX6V and the
+    ILME-FX6T, and a camera says the one it was sold as. A name is a word like the model's own (the same letters before the
+    first hyphen) in a stored-settings file of the update."""
+    head = model.split("-")[0]
+    if not head or head == model:
+        return None
+    pat = re.compile(rb"(?<![A-Za-z0-9_.-])" + re.escape(head.encode("ascii")) + rb"-[A-Z0-9]{1,10}(?![A-Za-z0-9_-])")
+    names = set()
+    for d in sorted(q for q in Path(root).rglob(PRESETS) if q.is_dir()):
+        for f in sorted(q for q in d.rglob("*.bin") if q.is_file()):
+            names.update(m.group(0).decode("ascii") for m in pat.finditer(f.read_bytes()))
+    if not names or names == {model}:
+        return None
+    if model not in names:
+        raise Refused("this update's stored settings name %s, not %s: is it this camera's update?" % (", ".join(sorted(names)), model))
+    return sorted(names)
+
+
+def names_ok(names, model):
+    """firmware.toml's `names`, when it has the key: two or more names, sorted, the model among them."""
+    return (isinstance(names, list) and len(names) >= 2 and names == sorted(set(names)) and model in names
+            and all(isinstance(n, str) and C.MODEL_RE.match(n) for n in names))
+
+
+def firmware_text(model, firmware, version_txt, version_txt_path, extracted_as, files, names=None):
     top = {"model": model, "firmware": firmware, "version_txt": version_txt, "version_txt_path": version_txt_path,
            "extracted_as": extracted_as}
+    if names:
+        top["names"] = list(names)                             # every name the update's own files give this body (preset_names)
     tables = C.header_tables() + [(["files", name], files[name]) for name in sorted(files)]
     return C.dump_toml(top, tables, "Written by catalogue/tools/catalogue.py firmware: run it again rather than editing this file.\n"
                                     "extracted_as and the paths say where the extracted update is on the computer that checks it.")
@@ -167,9 +198,10 @@ def cmd_firmware(a):
         files[name] = {"sha256": C.sha256_file(p), "size": p.stat().st_size, "update_path": p.relative_to(root).as_posix()}
     if not files:
         raise Refused("name at least one file the features need: --file appFw.so")
-    text = firmware_text(model, firmware, version_txt, vt.relative_to(root).as_posix(), a.extracted_as, files)
-    print("%s: %s (version.txt %s; %s)" % (C.rel(fw_path), "written" if C.write_text(fw_path, text) else "unchanged", version_txt,
-                                          ", ".join(sorted(files))))
+    names = preset_names(root, model)
+    text = firmware_text(model, firmware, version_txt, vt.relative_to(root).as_posix(), a.extracted_as, files, names)
+    print("%s: %s (version.txt %s; %s%s)" % (C.rel(fw_path), "written" if C.write_text(fw_path, text) else "unchanged", version_txt,
+                                            ", ".join(sorted(files)), "; names " + ", ".join(names) if names else ""))
     return 0
 
 
@@ -415,7 +447,10 @@ def walk(firmware_root=None):
                 C.require_header(fw, C.rel(vd / "firmware.toml"))
                 if (fw.get("model"), fw.get("firmware")) != (model, firmware) or not VERSION_TXT_RE.match(fw.get("version_txt", "")):
                     raise Refused("%s: model, firmware and version_txt must match the folders" % C.rel(vd / "firmware.toml"))
-                text = firmware_text(model, firmware, fw["version_txt"], fw["version_txt_path"], fw["extracted_as"], fw["files"])
+                if "names" in fw and not names_ok(fw["names"], model):
+                    raise Refused("%s: names must be two or more names in order, the model among them" % C.rel(vd / "firmware.toml"))
+                text = firmware_text(model, firmware, fw["version_txt"], fw["version_txt_path"], fw["extracted_as"], fw["files"],
+                                     fw.get("names"))
                 if text != (vd / "firmware.toml").read_text(encoding="utf-8"):
                     raise Refused("%s: edited by hand; run catalogue.py firmware again" % C.rel(vd / "firmware.toml"))
             except (Refused, FileNotFoundError, KeyError) as e:
@@ -429,6 +464,10 @@ def walk(firmware_root=None):
                     vt = (where / fw["version_txt_path"]).read_text(encoding="ascii").strip()
                     if vt != fw["version_txt"]:
                         raise Refused("version.txt reads %s, firmware.toml says %s" % (vt, fw["version_txt"]))
+                    names = preset_names(where, model)
+                    if names != fw.get("names"):
+                        raise Refused("the update's stored settings give the names %s, firmware.toml says %s" % (
+                            ", ".join(names or [model]), ", ".join(fw.get("names") or [model])))
                 except (Refused, FileNotFoundError) as e:
                     rep.bad("%s: %s" % (C.rel(vd), e))
                     continue
@@ -931,6 +970,9 @@ def bodies_data(content):
              "line": cam["line"], "firmware": cam["firmware"], "kit": cam.get("kit"), "kit_version": cam.get("kit_version"),
              "stage": cam["stage"], "menus": cam["menus"], "plans": cam.get("plans", {})}
         b["read"] = [f for f in cam["firmware"] if (C.ROOT / "cameras" / model / f / "firmware.toml").is_file()]
+        names = sorted({n for f in b["read"] for n in C.load_toml(C.ROOT / "cameras" / model / f / "firmware.toml").get("names", [])})
+        if names:
+            b["names"] = names                                  # every name a read firmware's own files give this body
         bodies.append(b)
     return {"format": BODIES_FORMAT, "made_by": "catalogue/tools/catalogue.py bodies", "credit": C.CREDIT, "catalogue": content,
             "plans": [{"id": i, "label": label} for i, label in plan_columns()], "bodies": bodies}
@@ -954,7 +996,7 @@ def firmware_entry(model, firmware, docs, runs, feats, routes, classes, proven, 
     vd = C.ROOT / "cameras" / model / firmware
     fw = C.load_toml(vd / "firmware.toml")
     info = fw["files"].get("DeviceInfo.xml")
-    entry = {"firmware": firmware, "version_txt": fw["version_txt"],
+    entry = {"firmware": firmware, "version_txt": fw["version_txt"], **({"names": fw["names"]} if fw.get("names") else {}),
              "deviceinfo": {"size": info["size"], "sha256": info["sha256"]} if info else None,
              "loader": platform_view(vd, model, firmware) if (model, firmware) in loaders else None, "features": {}}
     for name in feats:

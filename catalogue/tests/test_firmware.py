@@ -121,6 +121,81 @@ class FirmwareCommand(M.MadeUpCamera):
         self.assertEqual(rc, 0, out + err)
 
 
+class NamesOfABody(M.MadeUpCamera):
+    """firmware.toml's `names`: every name the update's own stored-settings files give the body, when they give more than its
+    model. One update can serve several product names, and a camera says the one it was sold as."""
+
+    NAMES = 'names = ["TEST-1", "TEST-1T", "TEST-1V"]'
+
+    def presets(self, **folders):
+        for folder, words in folders.items():
+            f = self.update / "update" / "0110_backup" / "SYS" / folder / "A.bin"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b"".join(bytes(40) + w.encode("ascii") + bytes(3) for w in words))
+
+    def firmware(self):
+        return run("firmware", M.CAMERA, "--firmware", self.update, "--extracted-as", M.EXTRACTED_AS, "--file", "appFw.so")
+
+    def three(self):
+        # the model, two more names (one in two folders), and words that are no name of this body: a longer word that only holds
+        # the model, a tail in small letters, another product's, and the model as the end of another word
+        self.presets(ONE=[M.MODEL], ONEV=[M.MODEL + "V", "OTHER-9", "TEST-1v"], ONET=[M.MODEL + "T"], ONET_B=[M.MODEL + "T", "XTEST-1Q"])
+        rc, out, err = self.firmware()
+        self.assertEqual(rc, 0, err)
+        return out
+
+    def test_no_stored_settings_or_the_model_only_gives_no_names(self):
+        self.assertNotIn("names", C.load_toml(self.root / self.firmware_toml))
+        self.presets(ONE=[M.MODEL], ONE_B=[M.MODEL])
+        rc, out, _ = self.firmware()
+        self.assertIn("%s: unchanged" % self.firmware_toml, out)
+        self.assertNotIn("names", out)
+        self.assert_clean("--firmware-root", self.updates)
+
+    def test_every_name_the_stored_settings_give_is_listed_in_order(self):
+        out = self.three()
+        self.assertIn("%s: written" % self.firmware_toml, out)
+        self.assertIn("; names TEST-1, TEST-1T, TEST-1V)", out)
+        self.assertEqual(C.load_toml(self.root / self.firmware_toml)["names"], ["TEST-1", "TEST-1T", "TEST-1V"])
+        self.assertIn(self.NAMES, (self.root / self.firmware_toml).read_text(encoding="utf-8"))
+        self.assert_clean()
+        self.assert_clean("--firmware-root", self.updates)
+        rc, out, _ = self.firmware()
+        self.assertIn("%s: unchanged" % self.firmware_toml, out)
+
+    def test_the_names_are_held_to_the_update(self):
+        """A list changed by hand in the tool's own form passes the check without the firmware, as a guard's stock bytes do:
+        only the update's own files can say which names they give. With them it is reported."""
+        self.three()
+        for new, said in (('names = ["TEST-1", "TEST-1K", "TEST-1T", "TEST-1V"]', "firmware.toml says TEST-1, TEST-1K, TEST-1T, TEST-1V"),
+                          ('names = ["TEST-1", "TEST-1V"]', "firmware.toml says TEST-1, TEST-1V")):
+            with self.subTest(new=new), self.changed():
+                self.edit_text(self.firmware_toml, self.NAMES, new)
+                self.assert_clean()
+                self.assert_problem(self.vd, "the update's stored settings give the names TEST-1, TEST-1T, TEST-1V, " + said,
+                                    "--firmware-root", self.updates)
+        with self.changed():
+            self.edit_text(self.firmware_toml, self.NAMES + "\n", "")
+            self.assert_clean()
+            self.assert_problem(self.vd, "firmware.toml says TEST-1", "--firmware-root", self.updates)
+
+    def test_a_list_that_is_no_list_of_names_is_a_problem_without_the_firmware_too(self):
+        self.three()
+        for new in ('names = ["TEST-1V", "TEST-1"]', 'names = ["TEST-1T", "TEST-1V"]', 'names = ["TEST-1"]', 'names = ["TEST-1", "TEST-1", "TEST-1V"]',
+                    'names = ["TEST-1", "TEST 1V"]', 'names = "TEST-1V"'):
+            with self.subTest(new=new), self.changed():
+                self.edit_text(self.firmware_toml, self.NAMES, new)
+                self.assert_problem(self.firmware_toml, "names must be two or more names in order, the model among them")
+
+    def test_stored_settings_that_do_not_name_the_model_are_another_cameras(self):
+        before = (self.root / self.firmware_toml).read_bytes()
+        self.presets(ONEV=[M.MODEL + "V"], ONET=[M.MODEL + "T"])
+        rc, out, err = self.firmware()
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("this update's stored settings name TEST-1T, TEST-1V, not TEST-1", err)
+        self.assertEqual((self.root / self.firmware_toml).read_bytes(), before)
+
+
 class RecipeBuild(M.MadeUpCamera):
     def test_feature_file_holds_the_files_own_bytes(self):
         doc = C.load_json(self.root / self.feature_file)

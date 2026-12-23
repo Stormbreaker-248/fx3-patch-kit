@@ -178,6 +178,16 @@ class CompileTheCatalogue(CatalogueCopy):
                 self.assertEqual(b[key], info[key], key)
             self.assertEqual((b["kit"], b["kit_version"], b["plans"]), (info.get("kit"), info.get("kit_version"), info.get("plans", {})))
             self.assertEqual(b["read"], [f for f in info["firmware"] if (self.root / "cameras" / b["model"] / f / "firmware.toml").is_file()])
+            # every name a read firmware's own files give the body, when they give more than its model: the FX6's only
+            names = sorted({n for f in b["read"] for n in C.load_toml(self.root / "cameras" / b["model"] / f / "firmware.toml").get("names", [])})
+            self.assertEqual(b.get("names", []), names)
+            self.assertEqual(bool(names), b["model"] == "ILME-FX6", b["model"])
+        fx6 = next(b for b in data["bodies"] if b["model"] == "ILME-FX6")
+        self.assertEqual(fx6["names"], ["ILME-FX6", "ILME-FX6T", "ILME-FX6V"])
+        doc = self.compile()[1]
+        for cam in doc["cameras"]:
+            for fw in cam["firmware"]:
+                self.assertEqual(fw.get("names"), fx6["names"] if cam["model"] == "ILME-FX6" and fw["version_txt"] else None, cam["model"])
             self.assertLessEqual(set(b["plans"]), set(cols))
 
     def test_refused_while_check_has_problems(self):

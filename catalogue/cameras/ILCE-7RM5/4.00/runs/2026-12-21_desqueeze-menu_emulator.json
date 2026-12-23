@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "desqueeze-menu",
+ "design": "dsqmenu_v7_a7r5_v3",
+ "date": "2026-12-21",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader), with a card that carries this module with Big 6, the Log and gamut rows, the Open Gate menu's two modules and five test modules: the module applied as the loader's own interpreter applies it on the model of the camera application, its maps' values and pointers included, and the memory the gate left equals it byte for byte. The loader's interpreter also ran the card with this module's writes failing part-way, and with its first place and its last guard spoilt (loader/tests/test_records.py): it was put back or refused each time and nothing else changed. The records are made from the kit's own table of the design, each appFw.so place checked against this firmware's file.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-21 (loader/bodies/ILCE-7RM5/4.00/RESULT_emu_1.9_c1f47589.txt)"
+}

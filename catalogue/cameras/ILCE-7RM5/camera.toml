@@ -27,4 +27,4 @@ usb = "MENU › Setup › USB › USB Connection Mode"
 [plans]
 og4k = "test"
 big6 = "works"
-loader = "emulated"
+loader = "test"

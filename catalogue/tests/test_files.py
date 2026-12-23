@@ -170,7 +170,7 @@ class Toml(unittest.TestCase):
             with self.subTest(file=path.relative_to(CATALOGUE).as_posix()):
                 fw = C.load_toml(path)
                 self.assertEqual(K.firmware_text(fw["model"], fw["firmware"], fw["version_txt"], fw["version_txt_path"],
-                                                 fw["extracted_as"], fw["files"]), read(path))
+                                                 fw["extracted_as"], fw["files"], fw.get("names")), read(path))
 
 
 if __name__ == "__main__":

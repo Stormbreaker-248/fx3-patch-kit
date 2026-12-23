@@ -49,11 +49,15 @@ export interface FindOutcome {
 const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
 export const usbId = (c: Pick<UsbCamera, "vid" | "pid">) => `${hex(c.vid)}:${hex(c.pid)}`;
 
-/** The body whose model name appears, as a whole word, in the device's product name. */
+/** The model and every other name the catalogue's firmware files give a body (Body.names). */
+export const namesOf = (b: Body): string[] => [b.model, ...(b.names ?? []).filter((n) => n !== b.model)];
+
+/** The body one of whose names appears, as a whole word, in the device's product name. */
 export function matchBody(product: string | null, bodies: Body[] = BODIES): Body | null {
   if (!product) return null;
   const p = product.toUpperCase();
-  const hits = bodies.filter((b) => new RegExp(`(^|[^A-Z0-9-])${b.model.toUpperCase().replace(/[-]/g, "\\-")}($|[^A-Z0-9-])`).test(p));
+  const word = (n: string) => new RegExp(`(^|[^A-Z0-9-])${n.toUpperCase().replace(/[-]/g, "\\-")}($|[^A-Z0-9-])`).test(p);
+  const hits = bodies.filter((b) => namesOf(b).some(word));
   return hits.length === 1 ? hits[0] : null;
 }
 
@@ -159,7 +163,8 @@ export function identityOutcome(found: CameraIdentity | { error: string }, bodie
   const at = now.toISOString();
   if ("error" in found)
     return { identity: null, body: null, firmware: null, firmwareKnown: false, problem: "error", text: `Asking the camera didn't work: ${found.error}`, at };
-  const body = bodies.find((b) => b.model.toUpperCase() === found.model.trim().toUpperCase()) ?? matchBody(found.model, bodies);
+  const said = found.model.trim().toUpperCase();
+  const body = bodies.find((b) => namesOf(b).some((n) => n.toUpperCase() === said)) ?? matchBody(found.model, bodies);
   const firmware = firmwareOf(found.firmware);
   const base = { identity: found, body, firmware, at };
   if (!body)

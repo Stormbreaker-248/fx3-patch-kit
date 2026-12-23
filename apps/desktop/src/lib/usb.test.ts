@@ -4,6 +4,7 @@
 // Finding the camera: what the found devices mean, in words and in the app's connection state.
 
 import { describe, expect, it } from "vitest";
+import { BODIES } from "./bodies";
 import { type CameraIdentity, driverOutcome, findOutcome, firmwareOf, identityOutcome, matchBody, type UsbCamera, usbId } from "./usb";
 
 const cam = (o: Partial<UsbCamera> = {}): UsbCamera => ({
@@ -23,6 +24,12 @@ describe("matchBody", () => {
     expect(matchBody("ILCE-7M4")?.id).toBe("a7iv");
     expect(matchBody("Sony ILME-FX3 camera")?.id).toBe("fx3");
     expect(matchBody("ILCE-7M4X")).toBeNull();
+    // A body with more names than its model (the FX6's firmware files give three): each of them, and no longer or other one.
+    const fx6 = BODIES.find((b) => b.model === "ILME-FX6");
+    expect(fx6?.names).toEqual(["ILME-FX6", "ILME-FX6T", "ILME-FX6V"]);
+    for (const n of ["ILME-FX6", "ILME-FX6V", "Sony ILME-FX6T", "ilme-fx6v"]) expect(matchBody(n)?.id).toBe(fx6?.id);
+    for (const n of ["ILME-FX6VK", "ILME-FX6X", "ILME-FX"]) expect(matchBody(n)).toBeNull();
+    expect(BODIES.filter((b) => b.names).map((b) => b.model)).toEqual(["ILME-FX6"]);
     expect(matchBody("ILCE-7")).toBeNull();
     expect(matchBody("DSC")).toBeNull();
     expect(matchBody(null)).toBeNull();
@@ -104,6 +111,13 @@ describe("identityOutcome", () => {
     expect(o).toMatchObject({ firmware: "6.02", firmwareKnown: true, problem: null });
     expect(o.body?.id).toBe("a7iv");
     expect(o.text).toBe("The camera says it is the Alpha 7 IV on firmware 6.02. The app has that.");
+  });
+
+  it("a camera that gives another of its firmware's names is that body (an FX6 that says ILME-FX6V)", () => {
+    const o = identityOutcome(id({ model: "ILME-FX6V", firmware: "6.02" }), undefined, now);
+    expect(o.body?.model).toBe("ILME-FX6");
+    expect(o).toMatchObject({ firmware: "6.02", firmwareKnown: true, problem: null });
+    expect(identityOutcome(id({ model: "ILME-FX6VK", firmware: "6.02" }), undefined, now).problem).toBe("unknown-body");
   });
 
   it("another firmware: says which ones the app has", () => {

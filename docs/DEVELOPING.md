@@ -90,7 +90,7 @@ The app's **Developer mode** (Settings) is for your own unsigned extensions and 
 - **Not yet:**
   - Applying RAM patches, the Card bundle and Keys screens are still demo screens, and some option lists are still typed in.
   - No release is tagged yet, so no catalogue file has shipped signed by the release key ([RELEASING.md](RELEASING.md)). The installers are not code-signed: each release lists their SHA-256.
-  - Not run on a camera: the WinUSB route, macOS or Linux, the Pico patcher, any extension, the start-up loader's install on any body but the A7 IV (loader 1.9 brings it to the fifteen others, emulated only; its RAM-only try has run on testers' FX3, FX30 and A7 IV cameras, by their reports of 18 to 21 December 2026; on the A7 IV 1.9 runs installed since 17 December 2026).
+  - Not run on a camera: the WinUSB route, macOS or Linux, the Pico patcher, any extension, the start-up loader's install on any body but the A7 IV, one tester's FX30 and another's FX3 (loader 1.9 brings it to the others, emulated only; its RAM-only try has run on testers' FX3, FX30, A7 IV and A7R V cameras, by their reports of 18 to 22 December 2026; on the A7 IV 1.9 runs installed since 17 December 2026, on that FX30 by its owner's report of 22 December).
   - A feature whose modules a camera applied, but whose effect on that camera nobody has reported yet, stays `test` there.
 
 Each part's own README says exactly what has run and what hasn't.

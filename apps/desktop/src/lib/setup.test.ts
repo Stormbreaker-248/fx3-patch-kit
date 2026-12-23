@@ -30,6 +30,7 @@ import {
   trySeen,
   type TryVerdict,
   type WrittenCard,
+  startOfLog,
 } from "./setup";
 
 const LINK = "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/12";
@@ -271,5 +272,63 @@ describe("after the try: the wait, the words, and what to do now", () => {
   it("the demo's verdict never reads as a part of the card", () => {
     expect(demoVerdict(CARD).why).toMatch(/^everything on the card was put in place \(3 module\(s\)\)/);
     expect(demoVerdict(CARD).why).not.toMatch(/ of /);
+  });
+});
+
+// An installed gate's report as a status read gives it back, in a run's log: the lines of issue 21 (an FX30 on 6.01; the
+// second module's line as the same gate prints it in a try), each with the run's clock.
+const START_LOG = [
+  "03:51:50  Camera: 054c:0000 ILME-FX30 · Mass Storage · ready",
+  "03:51:56  The camera's report of the loader's status:",
+  ...[
+    "al_install 1.9 build c1f47589f24da1952bff608077f8a2f6: STATUS of the loader (reads only)",
+    "folder /etc/alboot: there",
+    "pid 534",
+    "  gates running now: 0",
+    "algate 1.9 build c1f47589f24da1952bff608077f8a2f6: the gate of ArcaneLantern Boot 1.9, installed on flash: it applies ALANTERN.BIN (never a try-out bundle)",
+    "[26.32] camera application: process 534, im.elf, parent 1, start time 169",
+    "[31.60] bundle check: 0 = sound, and for this camera",
+    "module 1 ogmenu-fx30-v1: applied (to write 11, there already 0, other 0, written 11)",
+    "module 2 ogmenu-pal-fx30-v1: skipped: for another state of the camera (its WHEN record does not hold); nothing written (to write 0, there already 0, other 0, written 0)",
+    "[31.93] applied 1, there already 0, skipped (for another state of the camera) 1, not applied for want of the slots 0, of 2",
+    "[92.05] the camera application stayed up 60 seconds: try notes cleared",
+    "[92.05] END: applied: see the modules above; the loader stays installed",
+    "DONE: status read; nothing is written",
+  ].map((l) => `03:51:56    | ${l}`),
+];
+
+describe("an installed loader's start, read back by a status read", () => {
+  const cat = withoutRecords(JSON.parse(readFileSync(new URL("../generated/catalogue.json", import.meta.url), "utf8")));
+  const fx30 = firmwareOf(cat, "ILME-FX30", "6.01");
+
+  it("is a report from the card: each module with its feature, design and camera file, and the loader that did it", () => {
+    const s = startOfLog(START_LOG, fx30);
+    const f = fx30?.features["open-gate-menu"];
+    expect(f?.modules).toEqual(["ogmenu-fx30-v1", "ogmenu-pal-fx30-v1"]);
+    expect(s?.loader).toEqual({ version: "1.9", build: "c1f47589f24da1952bff608077f8a2f6", state: "installed" });
+    expect(s?.items).toEqual([
+      { feature: "open-gate-menu", design: f?.design, file: f?.file, module: "ogmenu-fx30-v1", outcome: "applied" },
+      { feature: "open-gate-menu", design: f?.design, file: f?.file, module: "ogmenu-pal-fx30-v1", outcome: "skipped" },
+    ]);
+    expect(s?.seen).toBe("the installed loader's last start: 1 module(s) put in place, 1 left out (for another setting such as the other video system); the camera stayed up a minute");
+  });
+
+  it("says what it cannot: a module the catalogue does not know, a start whose minute is not over, a module refused", () => {
+    const early = START_LOG.filter((l) => !l.includes("stayed up") && !l.includes("END: "));
+    expect(startOfLog(early, fx30)?.seen).toContain("the report does not say yet that the camera stayed up a minute");
+    const other = START_LOG.map((l) => l.replace("module 1 ogmenu-fx30-v1", "module 1 somebody-elses-v9"));
+    const s = startOfLog(other, fx30);
+    expect(s?.items.map((i) => i.module)).toEqual(["ogmenu-pal-fx30-v1"]);
+    expect(s?.seen).toContain("1 module(s) this app's catalogue does not know");
+    const refused = START_LOG.map((l) => l.replace(": applied (to write 11, there already 0, other 0, written 11)", ": GUARD: a guard does not hold; nothing written"));
+    expect(startOfLog(refused, fx30)?.items[0]).toMatchObject({ outcome: "refused", reason: "GUARD: a guard does not hold; nothing written" });
+  });
+
+  it("is nothing else: a status read with no installed gate's report, a RAM-only gate's report, a log that is no status read", () => {
+    expect(startOfLog(START_LOG.filter((l) => !l.includes("| algate ")), fx30)).toBeNull();
+    expect(startOfLog(START_LOG.map((l) => l.replace("installed on flash", "started in RAM")), fx30)).toBeNull();
+    expect(startOfLog(START_LOG.filter((l) => !l.includes("STATUS of the loader")), fx30)).toBeNull();
+    expect(startOfLog(START_LOG.filter((l) => !l.includes("| module ")), fx30)).toBeNull();
+    expect(startOfLog([], fx30)).toBeNull();
   });
 });

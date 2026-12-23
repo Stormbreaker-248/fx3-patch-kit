@@ -1,0 +1,12 @@
+camera run, 2026-12-20, ILCE-7RM5 4.00, tester (issue 16): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/16)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.0; the model and firmware picked in the app
+NOTE  video not said; the dial on stills at the start; the run ended as not said
+NOTE  read by a maintainer, 2026-12-22: the first report from an A7R V. The issue gives the app's own report (its machine block: 4 put in place, 1 skipped, of 5) without the gate's lines; the camera took the PAL menu module (ogmenu-pal-r5-v1), so it is on PAL; the full app on Windows. What the tester saw of the features is in the issue; a RAM-only try gives no feature a result
+RAN   big6 (big6-a7r5-v1, big6_a7r5_v1): put in place
+RAN   log-gamut-rows (ppitems-blk-r5-v1, ppitems_r5_v1): put in place
+RAN   log-gamut-rows (ppitems-r5-v1, ppitems_r5_v1): put in place
+RAN   open-gate-menu (ogmenu-r5-v1, ogmenu_r5_v1): skipped (for another state of the camera)
+RAN   open-gate-menu (ogmenu-pal-r5-v1, ogmenu_r5_v1): put in place
+SEEN  (the tester's account, shortened by a maintainer) On PAL: four of five modules put in place, the NTSC menu module skipped, the camera application up through the 60 seconds. Open gate recorded at 3840x2560, 25p; both Log rows showed in the Picture Profile menu and clips were recorded with each; clips opened and were graded on a computer. Open Gate stayed after a switch-off and switch-on with the battery in. Big 6 opened from another custom key than the one assigned. No install was tried
+NOT   the install, a power-on start from an installed loader, a switch-off and switch-on: this is the RAM-only try alone
+RESULT works on the tester's word (4 applied, 1 skipped, of 5); a RAM-only try counts for the loader only, not for the features on its card

@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "desqueeze-menu",
+ "design": "dsqmenu_v7_a7r5_v3",
+ "date": "2026-12-09",
+ "on": "camera",
+ "who": "lynchseattle (contributor)",
+ "route": "usb-kit",
+ "result": "works",
+ "seen": "On one A7R V 4.00, with the stock 16:9 picture: the step's read-only check said ready, the apply was done, the menu, all nine ratios and the preview were checked on the camera, the check then said applied, the put back was done and the check read stock again, byte for byte. After a ratio is picked the eye sensor is covered for a moment, and the rear screen then shows the picture unsqueezed. The same places ran first on 2026-12-07 and 08 as an earlier build.",
+ "ref": "a7rv-open-gate-test pull request 6 (windows/tools/modding/a7r5/dsqmenu/README.md)"
+}

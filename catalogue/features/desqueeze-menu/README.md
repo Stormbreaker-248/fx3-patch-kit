@@ -8,7 +8,8 @@ Sony's De-Squeeze Display in the camera's own menu, for anamorphic lenses: choos
 
 **What it changes:** The De-Squeeze Display item and its ratios in the camera's own menu. It adds the item to the menu, a block in the loader's code slot that answers it, and the hooks that call the block. Where a
 body's firmware has no De-Squeeze item of its own (the ZV-E10 II), the item takes the place of a hidden one; each body's note
-says which. Its movie lines need the kit's rear-screen step, which writes the coprocessor, on the bodies whose note says so.
+says which. The ZV-E1's design is Maximapple's port and the A7R V's is lynchseattle's (each body's file and [NOTICE](../../../NOTICE)
+say so); on the A7R V, cover the eye sensor for a moment after picking a ratio, and the rear screen then shows the picture unsqueezed. Its movie lines need the kit's rear-screen step, which writes the coprocessor, on the bodies whose note says so.
 
 **Where the records come from.** The kit's design (`dsqmenu_v5` on the A7 IV; each body's file names its own) already says where every place is. Its card records are made by the
 loader's own converters from the kit's generated tables, and imported with `catalogue/tools/import_design.py`:

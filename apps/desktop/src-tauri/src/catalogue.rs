@@ -48,6 +48,10 @@ pub struct Camera {
 #[derive(Debug, Deserialize)]
 pub struct Firmware {
     pub firmware: String,
+    /// Every name this firmware's own files give the body, when they give more than its model: the FX6's update also
+    /// holds the stored settings of the ILME-FX6V and the ILME-FX6T, and a camera says the one it was sold as.
+    #[serde(default)]
+    pub names: Vec<String>,
     /// The DeviceInfo.xml the camera's service mode gives at the start of every session. It is the same file on every
     /// body and firmware read so far: it shows the service mode answers as the kits expect, not which body it is.
     pub deviceinfo: Option<FileFacts>,
@@ -298,7 +302,7 @@ mod tests {
     #[test]
     fn the_info_names_the_bodies_with_a_loader() {
         let text = br#"{"format":"alcatalogue/1","content":"abc","features":[{"id":"big6"}],"cameras":[
-            {"model":"M-1","name":"One","firmware":[{"firmware":"1.00","version_txt":"v","deviceinfo":null,"loader":{"installable":true,"recipe":"r"}},
+            {"model":"M-1","name":"One","firmware":[{"firmware":"1.00","version_txt":"v","names":["M-1","M-1V"],"deviceinfo":null,"loader":{"installable":true,"recipe":"r"}},
                                                     {"firmware":"2.00","version_txt":"v","deviceinfo":null,"loader":null}]}]}"#;
         let i = info(text, b"", RELEASE_KEYS);
         assert!(i.built_in && i.problem.is_none());

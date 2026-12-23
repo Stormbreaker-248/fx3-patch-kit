@@ -1,0 +1,25 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_fx3_v1",
+ "date": "2026-12-22",
+ "on": "camera",
+ "who": "tester (issue 22)",
+ "route": "card",
+ "result": "fails",
+ "seen": "On one FX3 7.02 on PAL, from the card with the loader installed: at each power-on start the installed gate put ogmenu-pal-fx3-v1 in place and the camera stayed up a minute. With XAVC S 4K at 25p, 4K 3:2 chosen in a still mode was taken (the block's levels all at the state, by the tester's read-only reading of its data page). Entering Movie then flashed pink, went black and the camera restarted, twice of two; once more the camera was found restarted, the clips ordinary 16:9. After a restart the camera is stock again in a still mode and the loader is still installed. The FX3 kit's own PAL report saw the same on entering Movie from a still mode. The cause is not found.",
+ "ref": "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/22",
+ "video": "pal",
+ "start": "stills",
+ "applied": true,
+ "loader": "1.9"
+}

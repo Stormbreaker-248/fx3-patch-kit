@@ -14,6 +14,9 @@ export interface Body {
   /** The short name the catalogue and the matrix use ("A7 IV"). */
   short: string;
   model: string;
+  /** Every name a read firmware's own files give this body, when they give more than its model (the FX6's: ILME-FX6,
+   *  ILME-FX6T, ILME-FX6V). A camera says the one it was sold as. */
+  names?: string[];
   family: string;
   /** The firmware the app offers for this body. */
   firmware: string[];

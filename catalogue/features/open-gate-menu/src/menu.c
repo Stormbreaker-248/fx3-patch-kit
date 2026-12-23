@@ -980,11 +980,51 @@ __attribute__((noinline)) static u32 install(void)
 }
 #endif
 
+#ifdef GET_CACHE_MS
+/* THE GETTER'S SHORT MEMORY (a body file's appfw.get_cache_ms; not compiled for a body that does not ask for it). Sony's menu asks the
+ * item for its value each time it draws the page, and each answer opens /dev/mem, takes a transfer buffer and reads the coprocessor. On
+ * the A6700 that made Movie Settings slow to scroll (a tester's report, issue 4). The answer of a whole read is kept for GET_CACHE_MS;
+ * the idea of keeping it is Maximapple's (their branch feat/ogmenu-cache-get).
+ * Data page +0x3ec `seen`: 0 nothing kept; else the kernel's clock in ms (its low 28 bits) << 4 | the state + 1. It is one word, so a
+ * reader never sees half of it. It is kept only after a whole read that found one settled state: no error, the three levels equal,
+ * nothing put right in that call, and no commit running or started meanwhile. It is dropped when Sony builds the main menu (og_page_vis),
+ * when a commit starts and when a commit fails; a commit that is taken keeps its own state. A kept answer is given only while no commit
+ * runs and it is younger than GET_CACHE_MS on the loader's clock (CLOCK_BOOTTIME, loader/core/algate.c); when the clock cannot be read
+ * or went back, the camera is read as before. So a state changed behind the block (the power switch) is seen at most that much later. */
+#define SEEN_AT 0x3ec
+_Static_assert(NST < 15u, "the kept word holds the state + 1 in four bits");
+static volatile u32 *seen_word(void) { return (volatile u32 *)(H.data + SEEN_AT); }
+static u32 now_ms(u32 *ms)
+{
+    long ts[2] = { 0, 0 };
+    if (sc2(113, 7, (long)ts)) return 0;                            /* clock_gettime(CLOCK_BOOTTIME, &ts) */
+    *ms = (u32)((u64)ts[0] * 1000u + (u64)ts[1] / 1000000u) & 0x0fffffffu;
+    return 1;
+}
+static u32 seen_get(u32 *s)
+{
+    u32 w = *seen_word(), ms;
+    if (!w || (w & 15u) > NST || !now_ms(&ms)) return 0;
+    if (((ms - (w >> 4)) & 0x0fffffffu) >= GET_CACHE_MS) return 0;      /* too old, or the clock went back */
+    *s = (w & 15u) - 1u;
+    return 1;
+}
+static void seen_put(u32 s)
+{
+    u32 ms;
+    *seen_word() = now_ms(&ms) ? ms << 4 | (s + 1u) : 0u;
+}
+#define SEEN_DROP() (*seen_word() = 0u)
+#else
+#define SEEN_DROP() ((void)0)
+#endif
+
 /* Movie Settings' visibility function (+0x20), called by Sony each time it builds the main menu: the first call installs the item. */
 u32 og_page_vis(void)
 {
     volatile struct data *d = DATA();
     d->vis++;
+    SEEN_DROP();
     if (!d->label) {
         d->label = 9;
         d->label = install();
@@ -1020,6 +1060,7 @@ static u32 fmt_allows(u32 k)
  * A commit that is refused for those words (E_DMM) in the half state leaves OFF, in either mode: the person asked for something.
  * After three tries in a row that did not end in one state (a guard not as in the files, a write that failed) the getter leaves the half
  * state alone; a commit that is taken starts the count again.
+ * (+0x3ec `seen` is the getter's short memory, where a body has it: see GET_CACHE_MS.)
  * Data page +0x3f0 `wake`: how many times a state was put right << 8 | the last outcome (1 the state again, 2 Off, 3 a guard not as in the
  * files: nothing written, 4 a write failed: everything written was put back); +0x3f4 `busy`: 1 while a commit runs; +0x3f8 `wtries`. */
 #define WAKE_AT 0x3f0
@@ -1057,13 +1098,23 @@ u32 og_avail(void) { return 0; }                 /* +0xa8: never greyed (see BLO
 /* +0x70: the leaf's own predicate (Sony's tests file format and frame rate): always listed */
 u32 og_cond(void) { return 1; }
 
-/* +0x78: the value staged while browsing, else the state level 5 holds (the sensor side decides what is recorded). */
+/* +0x78: the value staged while browsing, else the state level 5 holds (the sensor side decides what is recorded); on a body with the
+ * getter's short memory, the answer kept from the last whole read while it is young enough. */
 u32 og_get(void)
 {
     volatile struct data *d = DATA();
     label();
     d->gets++;
     if (d->staged) return VALUE[d->staged - 1];
+#ifdef GET_CACHE_MS
+    u32 was = d->commits, kept, put_right = 0;
+    if (!wake_word()[1] && seen_get(&kept)) {
+#if HAVE_SUBPAGE
+        cache_value(VALUE[kept]);
+#endif
+        return VALUE[kept];
+    }
+#endif
     struct io io;
     u32 lv[3] = { NONE, NONE, NONE }, r = io_open(&io, 0);
     if (r == E_OK) {
@@ -1076,7 +1127,12 @@ u32 og_get(void)
         if (r == E_OK) {
             decode(&io);
             if (read_now(&io, lv)) r = E_MEM;
-            else if (HALF(lv)) wake_repair(&io, lv, d, 0);
+            else if (HALF(lv)) {
+                wake_repair(&io, lv, d, 0);
+#ifdef GET_CACHE_MS
+                put_right = 1;
+#endif
+            }
         }
     }
     io_close(&io);
@@ -1084,6 +1140,10 @@ u32 og_get(void)
     u32 s = lv[2] < NST ? lv[2] : 0;
     d->last = s;
     d->gerr = r;
+#ifdef GET_CACHE_MS
+    if (r == E_OK && !put_right && lv[0] < NST && lv[0] == lv[1] && lv[1] == lv[2] && !wake_word()[1] && d->commits == was) seen_put(lv[0]);
+    else SEEN_DROP();
+#endif
 #if HAVE_SUBPAGE
     cache_value(VALUE[s]);
 #endif
@@ -1120,6 +1180,7 @@ static u32 commit_core(u32 alias, u32 *tp)
     for (u32 k = 0; k < NST; k++)
         if (ALIAS[k] == alias) t = k;
     d->staged = 0;
+    SEEN_DROP();
     *tp = t;
     d->commits = ((d->commits + 1) & 0xffffu) | (alias << 16);
     d->wrote = 0;
@@ -1151,6 +1212,10 @@ static u32 commit_core(u32 alias, u32 *tp)
     for (u32 l = 0; l < 3; l++) d->lv[l] = lv[l];
     d->err = r;
     d->last = lv[2];
+#ifdef GET_CACHE_MS
+    if (r == E_OK) seen_put(t);                                         /* before the layout call below, which asks the item again */
+    else SEEN_DROP();
+#endif
     if (RELAYOUT && r == E_OK && d->pad == 11 && sysmode() == 3) relayout();   /* the screen words were written (pad = 10 + 1) in movie mode: lay out again */
     return r == E_OK;
 }

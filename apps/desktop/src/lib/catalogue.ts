@@ -35,11 +35,13 @@ export interface CatalogueFeatureOnCamera {
   runs: CatalogueRun[];
   /** The memory its card records touch ("app", "cp", "avcam" …), kept when the records themselves are dropped (withoutRecords). */
   spaces?: string[];
+  /** Its card modules' names, as a card and a gate's report give them ("ogmenu-fx30-v1"), kept the same way. */
+  modules?: string[];
 }
 
 /** A feature's card records on one camera (catalogue.py target), as the file has them; the screens keep only their spaces. */
 interface FeatureTarget {
-  modules?: { ops?: { space?: string }[] }[];
+  modules?: { name?: string; ops?: { space?: string }[] }[];
 }
 
 export interface CatalogueLoader {
@@ -123,7 +125,8 @@ export function withoutRecords(raw: unknown): Catalogue | null {
           Object.entries(fw.features).map(([id, f]) => {
             const { target, ...rest } = f as CatalogueFeatureOnCamera & { target?: FeatureTarget | null };
             const spaces = [...new Set((target?.modules ?? []).flatMap((m) => (m.ops ?? []).map((o) => o.space ?? "app")))].sort();
-            return [id, { ...rest, spaces }];
+            const modules = (target?.modules ?? []).map((m) => (m.name ?? "").replace(/_/g, "-")).filter(Boolean);
+            return [id, { ...rest, spaces, modules }];
           }),
         ),
       })),
@@ -137,9 +140,16 @@ let loading: Promise<Catalogue | null> | null = null;
 /** The generated catalogue, or null when `npm run catalogue` has not made it. Loaded once. */
 export function loadCatalogue(): Promise<Catalogue | null> {
   const load = Object.values(files)[0];
-  loading ??= load ? load().then(withoutRecords, () => null) : Promise.resolve(null);
+  loading ??= (load ? load().then(withoutRecords, () => null) : Promise.resolve(null)).then((c) => {
+    loaded = c;
+    return c;
+  });
   return loading;
 }
+
+let loaded: Catalogue | null = null;
+/** The catalogue when a screen has loaded it already, else null: for code that cannot wait (a report being opened). */
+export const catalogueNow = (): Catalogue | null => loaded;
 
 /** The catalogue for a screen: undefined while it loads, null when it was not made. */
 export function useCatalogue(): Catalogue | null | undefined {

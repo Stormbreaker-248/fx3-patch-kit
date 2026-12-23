@@ -126,6 +126,62 @@ export function statusFacts(report: string): LoaderStatusFacts | null {
   };
 }
 
+/** One module of the card, as an installed gate's report gives it: a report item's word, as the core reads a try's
+ *  (src-tauri/src/trial.rs module_line). */
+export interface StartModule {
+  name: string;
+  outcome: "applied" | "skipped" | "refused" | "failed";
+  text: string;
+}
+
+/** What an installed loader's gate reported of its last start (loader/core/algate.c), as a status read gives it back. */
+export interface StartFacts {
+  version: string;
+  build: string;
+  modules: StartModule[];
+  applied: number;
+  already: number;
+  skipped: number;
+  noSlot: number;
+  of: number;
+  /** "the camera application stayed up 60 seconds" is in it. */
+  stayedUp: boolean;
+  /** The gate's END line, without "END: ". */
+  end: string | null;
+}
+
+/**
+ * The installed gate's own report in a status read's text, or null when there is none (no loader installed, or no start
+ * since the install). Only lines after the gate names itself as "installed on flash" count: a RAM-only gate's report is
+ * a try's, read by the core.
+ */
+export function startFacts(report: string): StartFacts | null {
+  const lines = report.split("\n").map((l) => l.trimStart().replace(/^\[\d+\.\d+\] /, ""));
+  const at = lines.findIndex((l) => /^algate \S+ build [0-9a-f]{32}: .*installed on flash/.test(l));
+  const gate = at < 0 ? null : /^algate (\S+) build ([0-9a-f]{32}): /.exec(lines[at]);
+  if (!gate) return null;
+  const f: StartFacts = { version: gate[1], build: gate[2], modules: [], applied: 0, already: 0, skipped: 0, noSlot: 0, of: 0, stayedUp: false, end: null };
+  for (const l of lines.slice(at + 1)) {
+    const m = /^module \d+ (\S+): (.*)$/.exec(l);
+    const counts = /^applied (\d+), there already (\d+), skipped \(for another state of the camera\) (\d+), not applied for want of the slots (\d+), of (\d+)$/.exec(l);
+    if (m) {
+      const text = m[2];
+      const outcome =
+        text === "applied" || text.startsWith("applied (") || text.startsWith("applied already")
+          ? "applied"
+          : text.startsWith("skipped")
+            ? "skipped"
+            : text.startsWith("FAILED") || text.startsWith("written in the same call")
+              ? "failed"
+              : "refused";
+      f.modules.push({ name: m[1], outcome, text });
+    } else if (counts) [f.applied, f.already, f.skipped, f.noSlot, f.of] = counts.slice(1).map(Number);
+    else if (l.startsWith("the camera application stayed up 60 seconds")) f.stayedUp = true;
+    else if (l.startsWith("END: ")) f.end = l.slice(5);
+  }
+  return f.modules.length ? f : null;
+}
+
 type Invoke = <T>(cmd: string, args: Record<string, unknown>) => Promise<T>;
 interface ChannelLike<T> {
   onmessage: (m: T) => void;

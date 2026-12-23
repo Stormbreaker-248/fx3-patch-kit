@@ -15,7 +15,7 @@
 model = "ILCE-6700"
 firmware = "2.00"
 magic = 0x3736474f                      # the block's first word ("OG67")
-design = { ntsc = "ogmenu_a67_v1", pal = "ogmenu_pal_a67_v1" }   # the module of each family
+design = { ntsc = "ogmenu_a67_v2", pal = "ogmenu_pal_a67_v2" }   # the module of each family (v2: the getter's short memory, below)
 
 [appfw]
 data_delta = 0x10000
@@ -24,6 +24,10 @@ system_mode = 0x2f6f630
 file_format = 0x8d36024
 vdf_layout = 0x34943c4
 relayout = 0
+get_cache_ms = 1000                     # the getter keeps its answer one second (menu.c GET_CACHE_MS). A tester's A6700 was slow to
+                                        # scroll Movie Settings with the item listed (issue 4): Sony's page asks the item for its value
+                                        # on every redraw, and each answer read the coprocessor. Not yet shown on a camera that this
+                                        # is the cause, nor that this cures it; the first version (v1) had no such memory.
 page = 0x4bd38c0
 page_menu_id = 35
 page_count0 = 29

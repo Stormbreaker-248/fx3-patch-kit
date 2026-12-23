@@ -1,0 +1,9 @@
+camera run, 2026-12-22, ILME-FX30 6.01, tester (issue 20): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/20)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.1; the model and firmware picked in the app
+NOTE  video not said; the dial on stills at the start; the run finished
+NOTE  read by a maintainer, 2026-12-22: a third tester's FX30, on NTSC (it took ogmenu-fx30-v1); the log in the issue ends with the gate's own lines (looked, landed; applied 1, skipped 1, of 2; the camera application stayed up 60 seconds; END); app 0.3.1 built from source, the Setup edition on Windows. The same camera's install is issue 21
+RAN   open-gate-menu (ogmenu-fx30-v1, ogmenu_fx30_v1): put in place
+RAN   open-gate-menu (ogmenu-pal-fx30-v1, ogmenu_fx30_v1): skipped (for another state of the camera)
+SEEN  The try worked: 1 module applied, 1 skipped (the PAL version), and the camera stayed up a minute. Open Gate shows up in Movie Settings and I set it to 4K 3:2. I recorded an 8.5 second clip in XAVC S 4K 24p. The file is 3840x2560 at 23.98p and decodes without errors on a PC. I have not tested longer clips or in-camera playback.
+NOT   the install, a power-on start from an installed loader, a switch-off and switch-on: this is the RAM-only try alone
+RESULT works on the tester's word (1 applied, 1 skipped, of 2); a RAM-only try counts for the loader only, not for the features on its card

@@ -5,6 +5,7 @@ firmware = "6.02"
 version_txt = "49186_18.2026091001"
 version_txt_path = "0700_part_image/dev/nflasha3/initrd.img.unpacked/version.txt"
 extracted_as = "fx6_602"
+names = ["ILME-FX6", "ILME-FX6T", "ILME-FX6V"]
 
 [format]
 name = "alcat/1"

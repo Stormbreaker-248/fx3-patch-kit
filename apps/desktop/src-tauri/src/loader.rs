@@ -664,22 +664,35 @@ impl From<Refusal> for LoaderOutcome {
 /// Whom the camera says it is, in Mass Storage: its answer to the model query (`queried`), or, when it answered only busy
 /// (None), the product name of its USB descriptor. Ok: the line to log before it is switched to service mode. A job that
 /// writes needs one of the two to name `model`; one that only reads goes on without either, as the kits do.
+/// `names`: every name this firmware's own files give the body (the catalogue's `names`; empty when they give only the
+/// model). The FX6's update serves the ILME-FX6, the ILME-FX6V and the ILME-FX6T, and a camera says the one it was sold as
+/// (issue 18: an FX6 that names itself ILME-FX6V). No other name is taken for the model.
 fn model_check(
     queried: Option<&str>,
     descriptor: Option<&str>,
     model: &str,
+    names: &[String],
     writes: bool,
 ) -> Result<String, Refusal> {
     use alpk_engine::usb::modelinfo::busy_text;
     let descriptor = descriptor.map(str::trim).filter(|d| !d.is_empty());
+    let is = |n: &str| n == model || names.iter().any(|x| x == n);
+    let said = |n: &str| {
+        if n == model {
+            n.to_string()
+        } else {
+            format!("{n} (a name this firmware's own files give the {model})")
+        }
+    };
     match (queried, descriptor) {
-        (Some(m), _) if m != model => Err(refusal(
+        (Some(m), _) if !is(m) => Err(refusal(
             "STEP_REFUSED",
             format!("The camera says it is a {m}, not the {model} this was set up for. Nothing was sent."),
         )),
-        (Some(m), _) => Ok(format!("The camera says it is a {m}; switching it to service mode")),
-        (None, Some(d)) if d == model => Ok(format!(
-            "The camera did not answer the model query (busy); its USB descriptor names it a {d}: switching it to service mode"
+        (Some(m), _) => Ok(format!("The camera says it is a {}; switching it to service mode", said(m))),
+        (None, Some(d)) if is(d) => Ok(format!(
+            "The camera did not answer the model query (busy); its USB descriptor names it a {}: switching it to service mode",
+            said(d)
         )),
         (None, _) if !writes => Ok(
             "The camera did not give its model (busy); this job writes nothing, so it goes on as the kits do, without it: switching it to service mode"
@@ -699,6 +712,13 @@ fn model_check(
     }
 }
 
+/// Every name the catalogue's firmware files give this body and firmware (empty: only its model).
+fn names_of<'a>(cat: &'a Catalogue, model: &str, firmware: &str) -> &'a [String] {
+    cat.firmware(model, firmware)
+        .map(|f| f.names.as_slice())
+        .unwrap_or(&[])
+}
+
 /// No camera in a mode a job can use: "CAMERA_BETWEEN" when one is between its USB modes (after a service session it
 /// shows as another device for a while), else "NO_CAMERA".
 fn none_found(between: &[alpk_engine::usb::Between]) -> Refusal {
@@ -713,10 +733,11 @@ fn none_found(between: &[alpk_engine::usb::Between]) -> Refusal {
     )
 }
 
-/// The one camera, switched to service mode and opened. In Mass Storage its model is asked first and must be `model`
-/// ([`model_check`]: a camera that answers only busy is named by its USB descriptor).
+/// The one camera, switched to service mode and opened. In Mass Storage its model is asked first and must be `model`, or
+/// one of `names` ([`model_check`]: a camera that answers only busy is named by its USB descriptor).
 pub fn open_service(
     model: &str,
+    names: &[String],
     writes: bool,
     emit: &dyn Fn(LoaderEvent),
 ) -> Result<Box<dyn Transport>, Refusal> {
@@ -752,7 +773,7 @@ pub fn open_service(
             ModelAnswer::Model(m) => Some(m.model.as_str()),
             ModelAnswer::Busy => None,
         };
-        let line = model_check(queried, found.product.as_deref(), model, writes)?;
+        let line = model_check(queried, found.product.as_deref(), model, names, writes)?;
         emit(LoaderEvent::Log { line });
         usb::switch_to_service(t.as_mut()).map_err(stopped)?;
         drop(t);
@@ -887,7 +908,12 @@ fn job_on_camera(
             r.index.version, r.index.build_id, p.model, p.firmware
         ),
     });
-    let mut t = open_service(&p.model, p.job.writes(), emit)?;
+    let mut t = open_service(
+        &p.model,
+        names_of(r.cat, &p.model, &p.firmware),
+        p.job.writes(),
+        emit,
+    )?;
     Ok(run_prepared(t.as_mut(), &r.keys, &p, emit))
 }
 
@@ -906,7 +932,12 @@ fn fetch_on_camera(
         &Resources(r.root.clone()),
     )
     .map_err(|m| refusal("STEP_REFUSED", m))?;
-    let mut t = open_service(&request.model, false, emit)?;
+    let mut t = open_service(
+        &request.model,
+        names_of(r.cat, &request.model, &request.firmware),
+        false,
+        emit,
+    )?;
     let mut o = fetch_prepared(t.as_mut(), &r.keys, starter, &known, emit);
     // The final report: what it says of the try, and a try that worked with this computer's own key is kept.
     if let (true, Some(report), Some(key)) = (o.final_report, o.report.as_deref(), r.key) {
@@ -1013,25 +1044,91 @@ mod tests {
     #[test]
     fn the_model_comes_from_the_query_or_when_busy_from_the_usb_descriptor() {
         // Answered: it must be the model, whatever the job and the descriptor.
-        assert!(model_check(Some(MODEL), None, MODEL, true).is_ok());
-        let wrong = model_check(Some("ILCE-7SM3"), Some(MODEL), MODEL, false).unwrap_err();
+        assert!(model_check(Some(MODEL), None, MODEL, &[], true).is_ok());
+        let wrong = model_check(Some("ILCE-7SM3"), Some(MODEL), MODEL, &[], false).unwrap_err();
         assert_eq!(wrong.code, "STEP_REFUSED");
         assert!(wrong.message.contains("ILCE-7SM3"));
         // Busy: the descriptor names it, so a job that writes goes on, and the log says where the model came from.
-        let line = model_check(None, Some(" ILCE-7M4 "), MODEL, true).unwrap();
+        let line = model_check(None, Some(" ILCE-7M4 "), MODEL, &[], true).unwrap();
         assert!(
             line.contains("USB descriptor names it a ILCE-7M4"),
             "{line}"
         );
         // Busy and the descriptor names another body, or none: a job that writes is refused, one that reads goes on.
         for d in [Some("ILCE-1"), None, Some("  ")] {
-            let r = model_check(None, d, MODEL, true).unwrap_err();
+            let r = model_check(None, d, MODEL, &[], true).unwrap_err();
             assert_eq!(r.code, "STEP_REFUSED");
             assert!(r.message.contains("busy"), "{}", r.message);
-            assert!(model_check(None, d, MODEL, false)
+            assert!(model_check(None, d, MODEL, &[], false)
                 .unwrap()
                 .contains("writes nothing"));
         }
+    }
+
+    #[test]
+    fn a_name_the_firmwares_own_files_give_the_body_counts_as_the_model_and_no_other_does() {
+        // Issue 18: an FX6 names itself ILME-FX6V in its USB descriptor while it answers busy to the model query.
+        let fx6 = "ILME-FX6";
+        let names: Vec<String> = ["ILME-FX6", "ILME-FX6T", "ILME-FX6V"]
+            .map(String::from)
+            .to_vec();
+        let line = model_check(None, Some("ILME-FX6V"), fx6, &names, true).unwrap();
+        assert!(
+            line.contains(
+                "names it a ILME-FX6V (a name this firmware's own files give the ILME-FX6)"
+            ),
+            "{line}"
+        );
+        let line = model_check(Some("ILME-FX6T"), None, fx6, &names, true).unwrap();
+        assert!(line.contains("says it is a ILME-FX6T (a name"), "{line}");
+        // The model itself reads as before.
+        let line = model_check(Some(fx6), None, fx6, &names, true).unwrap();
+        assert_eq!(
+            line,
+            "The camera says it is a ILME-FX6; switching it to service mode"
+        );
+        // A name that is not in the list is refused as before: a longer name, a shorter one, another body, another case.
+        for other in [
+            "ILME-FX6VK",
+            "ILME-FX",
+            "ILME-FX3",
+            "ILME-FX30",
+            "ilme-fx6v",
+            "ILCE-7M4",
+        ] {
+            let r = model_check(None, Some(other), fx6, &names, true).unwrap_err();
+            assert_eq!(r.code, "STEP_REFUSED", "{other}");
+            let r = model_check(Some(other), Some("ILME-FX6V"), fx6, &names, false).unwrap_err();
+            assert!(r.message.contains(other), "{}", r.message);
+        }
+        // The list is this body's and firmware's only: without it the same camera is refused, and the list of another body
+        // does not make an FX6V an FX3.
+        assert!(model_check(None, Some("ILME-FX6V"), fx6, &[], true).is_err());
+        assert!(model_check(
+            None,
+            Some("ILME-FX6V"),
+            "ILME-FX3",
+            &["ILME-FX3".to_string()],
+            true
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn the_catalogue_built_into_the_app_gives_the_fx6_its_names_and_no_other_body_any() {
+        let cat = crate::catalogue::built_in().expect("the catalogue");
+        assert_eq!(
+            names_of(cat, "ILME-FX6", "6.02"),
+            ["ILME-FX6", "ILME-FX6T", "ILME-FX6V"]
+        );
+        for cam in &cat.cameras {
+            for f in &cam.firmware {
+                if cam.model != "ILME-FX6" {
+                    assert!(f.names.is_empty(), "{} {}", cam.model, f.firmware);
+                }
+            }
+        }
+        assert!(names_of(cat, "NO-SUCH", "1.00").is_empty());
     }
 
     /// Made-up libraries, one per file name; the starter, status and install libraries carry a key field.

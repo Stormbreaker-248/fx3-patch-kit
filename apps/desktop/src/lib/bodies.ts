@@ -29,6 +29,7 @@ interface BodiesFile {
     menus: BodyMenus;
     plans: Record<string, Status>;
     read: string[];
+    names?: string[];
   }[];
 }
 
@@ -45,6 +46,7 @@ export function bodiesFrom(file: BodiesFile | null): Body[] {
     name: b.full_name,
     short: b.name,
     model: b.model,
+    ...(b.names?.length ? { names: b.names } : {}),
     family: b.family,
     firmware: b.firmware,
     read: b.read,

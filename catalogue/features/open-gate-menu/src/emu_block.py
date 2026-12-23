@@ -78,6 +78,7 @@ class Body:
         self.mk_own = "mktext_lib" in lo and lo["mktext_lib"] != lo.get("lib", "libObj.so")
         self.fmtw = b["appfw"].get("format_words")                                      # setting words (the FX6's) in place of File Format
         self.no_mode = "system_mode" not in b["appfw"]                                  # no stills mode: always movie
+        self.keep_ms = b["appfw"].get("get_cache_ms", 0)                                # the getter's short memory (0: none)
         self.libmpr = self.files.data["libmpr.so"]
         self.cpapp = find_file(firmware, "cpapp-b.bin")
         self.avcam = find_file(firmware, "av-cam.bin")
@@ -165,6 +166,9 @@ class Emu:
         b = X.body
         self.mu = mu = U.Uc(U.UC_ARCH_ARM64, U.UC_MODE_ARM)
         self.calls, self.fds, self.maps, self.fail = [], {}, {}, dict(fail or {})
+        # the kernel's clock (clock_gettime): it moves a minute at every reading unless a case holds it, so the getter's short memory
+        # (GET_CACHE_MS) is always too old in the cases that are not about it, and they run as on a body without it
+        self.clock_ms, self.clock_step = 0x4A06229DEBD55AB3, 60_000
         self.lib = dict({"dlsym": True, "guard": True, "impl": True, "table": True, "lm": True, "alloc": True}, **(lib or {}))
         if X.fmtw and not isinstance(fmt, dict):
             fmt = X.fmt_ok(1)
@@ -379,6 +383,9 @@ class Emu:
     def h_xfer(self, mu, a, s, _):
         d, src, dst, n = self.r(0) & 0xFFFFFFFF, self.r(1), self.r(2), self.r(3) & 0xFFFFFFFF
         self.calls.append(("xfer", d, src if d == 0 else dst, n))
+        if getattr(self, "bump_commits", 0):                     # a commit elsewhere, seen by its count in the data page (+8)
+            self.bump_commits = 0
+            mu.mem_write(DATA + 8, struct.pack("<I", struct.unpack("<I", mu.mem_read(DATA + 8, 4))[0] + 1))
         va = MAPVA + (PHYS & 0xFFF)
         if d == 0:
             assert dst == PHYS and n <= 4096 and src % 64 == 0 and n % 64 == 0
@@ -459,6 +466,14 @@ class Emu:
                     return mu.reg_write(X0, 0)
             mu.mem_write(off, data)
             return mu.reg_write(X0, cnt)
+        if n == 113:                                             # clock_gettime(CLOCK_BOOTTIME): only a block built with GET_CACHE_MS asks
+            assert X.keep_ms and self.r(0) == 7, "a clock reading the block should not make"
+            self.calls.append(("clock", self.r(0)))
+            if self.fail.get("clock"):
+                return mu.reg_write(X0, (-22) & 0xFFFFFFFFFFFFFFFF)
+            self.clock_ms += self.clock_step
+            mu.mem_write(self.r(1), struct.pack("<qq", self.clock_ms // 1000, self.clock_ms % 1000 * 1_000_000))
+            return mu.reg_write(X0, 0)
         raise AssertionError("unexpected system call %d" % n)
 
     def call(self, entry, *args):
@@ -478,6 +493,7 @@ class Emu:
     def data(self):
         d = dict(zip(DATA_NAMES, struct.unpack("<20I", self.mu.mem_read(DATA, 80))))
         d["wake"], d["busy"], d["wtries"], d["dmmput"] = struct.unpack("<IIII", self.mu.mem_read(DATA + 0x3F0, 16))
+        d["seen"] = struct.unpack("<I", self.mu.mem_read(DATA + 0x3EC, 4))[0]
         return d
 
     def screen_words(self):
@@ -494,6 +510,10 @@ class Emu:
 
     def devmem(self):
         return sum(1 for c in self.calls if c[0] == "openat" and c[1] == "/dev/mem")
+
+    def whole_reads(self):
+        """How many times the block set itself up to read the camera: each time opens /dev/mem for its transfer buffer once."""
+        return sum(1 for c in self.calls if c[0] == "openat" and c[1] == "/dev/mem" and int(c[2], 16) & 0x101000 == 0x101000)
 
 
 def with_byte(e, key, value):
@@ -637,7 +657,129 @@ def cases(X):
         dmm_cases(X, mk, case, names, n, A0, fmt_ok, fmt_bad)
     else:
         no_dmm_cases(X, mk, case, names, n, A0, fmt_ok)
+    if X.keep_ms:
+        keep_cases(X, mk, case, names, n, A0, fmt_ok, fmt_bad)
+    else:
+        e = mk(state=n - 1)
+        v = [e.call("og_get") for _ in range(3)]
+        case("no short memory on this body: three gets, three whole reads, the clock never asked, the word at +0x3ec left zero",
+             v == [n - 1] * 3 and e.whole_reads() == 3 and not e.n("clock") and e.data()["seen"] == 0)
     return out, fails
+
+
+def keep_cases(X, mk, case, names, n, A0, fmt_ok, fmt_bad):
+    """The getter's short memory (the body file's appfw.get_cache_ms, menu.c GET_CACHE_MS). The clock stands still here unless a case
+    moves it. A whole read is one setting-up of the block to read the camera (Emu.whole_reads)."""
+    F = X.F
+    ttl = X.keep_ms
+    half = lambda k: {L19: k, L16: 0, L5: 0}
+    cpw = lambda e: [c for c in e.calls if c[0] == "xfer" and c[1] == 1]
+
+    def still(e):
+        e.clock_step = 0
+        return e
+
+    def to_state(e, s):                       # the camera changed behind the block: every level's bytes those of state s
+        for key in F.order:
+            e.put(key, F.val[s][key])
+    kept = lambda e: (e.data()["seen"] & 15) - 1
+    for s in range(n):
+        e = still(mk(state=s))
+        first, reads, xf = e.call("og_get"), e.whole_reads(), e.n("xfer")
+        more = [e.call("og_get") for _ in range(50)]
+        d = e.data()
+        case("keep: in %s, 50 more gets inside %d ms: the same answer each time, /dev/mem not opened again, the coprocessor not read again, "
+             "nothing written, everything released (one whole read is %d transfers here)" % (names[s], ttl, xf),
+             first == s and more == [s] * 50 and reads == 1 and e.whole_reads() == 1 and e.n("xfer") == xf and kept(e) == s and d["gets"] == 51
+             and not cpw(e) and not e.lm_writes() and e.released() and e.only_sites_changed())
+    k = n - 1
+    e = still(mk(state=k))
+    e.call("og_get")
+    e.clock_ms += ttl - 1
+    v1, r1 = e.call("og_get"), e.whole_reads()
+    e.clock_ms += 1
+    v2, r2 = e.call("og_get"), e.whole_reads()
+    v3, r3 = e.call("og_get"), e.whole_reads()
+    case("keep: one ms before its age the kept answer is given; at its age the camera is read again, and that answer kept anew",
+         (v1, r1, v2, r2, v3, r3) == (k, 1, k, 2, k, 2))
+    e = still(mk(state=k))
+    e.call("og_get")
+    to_state(e, 0)
+    v1 = e.call("og_get")
+    e.clock_ms += ttl
+    v2 = e.call("og_get")
+    case("keep: the camera changed behind the block (%s to Off): the old answer for at most %d ms, then Off" % (names[k], ttl),
+         (v1, v2) == (k, 0) and e.whole_reads() == 2 and kept(e) == 0)
+    e = still(mk(state=k))
+    e.mu.mem_write(DATA + 0x10, struct.pack("<I", 1))            # the item installed already: the page's function installs nothing
+    e.call("og_get")
+    to_state(e, 0)
+    vis = e.call("og_page_vis")
+    dropped = e.data()["seen"] == 0
+    v = e.call("og_get")
+    case("keep: Sony builds the main menu (the page's visibility function): the kept answer is dropped, the next get reads the camera",
+         vis == 1 and dropped and v == 0 and e.whole_reads() == 2 and e.data()["vis"] == 1)
+    for t in range(n):
+        s = (t + 1) % n
+        e = still(mk(state=s, fmt=fmt_ok(t)))
+        e.call("og_get")
+        r, reads = e.call("og_commit", A0 + t), e.whole_reads()
+        v = [e.call("og_get") for _ in range(5)]
+        case("keep: commit %s -> %s: the commit's own state is the kept answer (5 gets, no whole read), every level %s" % (names[s], names[t], names[t]),
+             r == 1 and v == [t] * 5 and e.whole_reads() == reads and kept(e) == t and e.levels() == {l: t for l in L})
+    e = still(mk(state=0, sysmode=1, fmt=fmt_ok(k)))
+    e.call("og_get")
+    r, d = e.call("og_commit", A0 + k), e.data()
+    reads = e.whole_reads()
+    v = e.call("og_get")
+    case("keep: a commit that is refused (the mode) drops the kept answer: the next get reads the camera",
+         r == 0 and d["err"] != 0 and d["seen"] == 0 and v == 0 and e.whole_reads() == reads + 1)
+    e = still(mk(state=0, fmt=fmt_ok(k), fail={"cp_write_at": next(iter(sorted(level_lines(X, L5)))), "cp_persist": 1}))
+    e.call("og_get")
+    r, d = e.call("og_commit", A0 + k), e.data()
+    reads = e.whole_reads()
+    v = e.call("og_get")
+    case("keep: a commit whose write fails (everything put back) drops the kept answer: the next get reads the camera (Off)",
+         r == 0 and d["err"] != 0 and d["seen"] == 0 and v == 0 and e.whole_reads() == reads + 1 and e.levels() == {l: 0 for l in L})
+    e = still(mk(state=k))
+    e.call("og_get")
+    e.call("og_set", 0)
+    v, d = e.call("og_get"), e.data()
+    case("keep: a value staged while browsing wins over the kept answer, and the kept answer stays", v == 0 and d["staged"] == 1 and kept(e) == k and e.whole_reads() == 1)
+    e = still(mk(state=k, fail={"clock": 1}))
+    v = [e.call("og_get") for _ in range(4)]
+    case("keep: the clock cannot be read: every get reads the camera, nothing is kept", v == [k] * 4 and e.whole_reads() == 4 and e.data()["seen"] == 0)
+    e = still(mk(state=k))
+    e.call("og_get")
+    e.clock_ms -= 5000
+    v = e.call("og_get")
+    case("keep: the clock went back: the camera is read again", v == k and e.whole_reads() == 2)
+    e = still(mk(state=k))
+    e.call("og_get")
+    e.mu.mem_write(DATA + 0x3F4, struct.pack("<I", 1))
+    v, reads, d = e.call("og_get"), e.whole_reads(), e.data()
+    case("keep: while a commit runs (the word busy) the kept answer is not given and the read's answer is not kept", v == k and reads == 2 and d["seen"] == 0)
+    for lv, what in ((half(k), "the half state after the power switch, where no choice may be made"),
+                     ({L19: k, L16: k, L5: 0}, "a mixed state")):
+        e = still(mk(levels=lv, sysmode=1, fmt=fmt_ok(k)))
+        v = [e.call("og_get") for _ in range(3)]
+        case("keep: %s is never kept: three gets, three whole reads" % what, e.whole_reads() == 3 and e.data()["seen"] == 0 and len(set(v)) == 1)
+    e = still(mk(levels=half(k), sysmode=2, fmt=fmt_ok(k)))
+    v1, d1 = e.call("og_get"), e.data()
+    reads = e.whole_reads()
+    v2, d2 = e.call("og_get"), e.data()
+    v3 = e.call("og_get")
+    case("keep: the get that puts the half state right keeps nothing; the next get reads the camera (%s) and keeps that" % names[k],
+         v1 == k and d1["seen"] == 0 and d1["wake"] == 0x101 and v2 == k and e.whole_reads() == reads + 1 and kept(e) == k and v3 == k)
+    e = still(mk(state=k))
+    e.call("og_get")
+    e.mu.mem_write(DATA + 0x3EC, struct.pack("<I", (e.data()["seen"] & ~15) | 15))
+    v = e.call("og_get")
+    case("keep: a kept word that names no state is not believed: the camera is read", v == k and e.whole_reads() == 2 and kept(e) == k)
+    e = still(mk(state=k))
+    e.bump_commits = 1                        # a commit starts and ends while this get reads the camera (the commit count moves)
+    v, d = e.call("og_get"), e.data()
+    case("keep: a commit that started while the get was reading: the read's answer is given, not kept", v == k and d["seen"] == 0 and e.whole_reads() == 1)
 
 
 def level_lines(X, lv):

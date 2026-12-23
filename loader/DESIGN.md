@@ -2771,7 +2771,7 @@ card. On the fifteen other bodies both points stay open until the first install 
 ArcaneLantern Boot 1.9 is installed on the owner's A7 IV with the app's card key, card sequence 5 on the camera. Uninstall it
 before any firmware update, settings reset or service command.
 
-### 32.4 The RAM-only try on testers' cameras (2026-12-18 to 2026-12-21)
+### 32.4 The RAM-only try on testers' cameras (2026-12-18 to 2026-12-22)
 
 The repository went public on 2026-12-18. The first reports of the RAM-only try from cameras other than the owner's came in as
 issues, each made by the app (`alreport/2`) from the camera's own report. Each was read by a maintainer and kept with
@@ -2785,11 +2785,15 @@ A RAM-only try counts for the loader only: no feature's run record comes from th
 | 10 | FX30 6.01 (another camera) | the guards hold; INJECT done; the NTSC module applied, the PAL one skipped; stayed up 60 seconds | works |
 | 11 | A7 IV 6.02 (a tester's) | the coprocessor writer, 6 jobs (37 reads of lines, 7 lines written); 5 applied, 1 skipped, of 6; stayed up 60 seconds; the gate stays for the battery session | works |
 | 14 | A7 IV 6.02 (another tester's, on PAL) | the coprocessor writer, 6 jobs (36 reads of lines, 6 lines written); the PAL menu module applied, the NTSC one skipped; 5 applied, 1 skipped, of 6; stayed up 60 seconds | works |
+| 16 | A7R V 4.00 (on PAL) | the app's report: 4 put in place, 1 skipped (the NTSC menu module), of 5: Big 6, the Log and gamut rows' two modules, the PAL Open Gate menu; no gate lines in the issue | works |
+| 17 | A7 IV 6.02 (the camera of issue 14 again) | a card of nine modules: the coprocessor writer, 6 jobs (37 reads of lines, 7 lines written); 8 applied, 1 skipped, of 9; stayed up 60 seconds | works |
+| 19 | FX30 6.01 (the camera of issue 10 again, app 0.3.1) | looked, landed; the NTSC module applied, the PAL one skipped; stayed up 60 seconds | works |
+| 20 | FX30 6.01 (a third camera) | looked, landed; the NTSC module applied, the PAL one skipped; stayed up 60 seconds | works |
 
 - **What this shows.** On the FX3 and the FX30 the starter, the gate, the inject and the interpreter ran on a camera as they ran
   in the emulation, with a card of one menu module; on two more A7 IVs the coprocessor writer ran too, and on one of them the PAL menu module was put in place, which the owner's NTSC camera never takes. All five were on Windows.
-- **What it does not show.** No install, no power-on start from an installed loader and no switch-on has been reported on any
-  body but the A7 IV. In every report the model and firmware were picked in the app; the loader's own files for that body took
+- **What it does not show.** No install, no power-on start from an installed loader and no switch-on had been reported on any
+  body but the A7 IV when this was written (21 December; the first one since is 32.5). In every report the model and firmware were picked in the app; the loader's own files for that body took
   on the camera, which is the check that counts. The Plans tab's loader cell is `test` on the FX3 and the FX30 until an
   install and a start are reported there.
 - **Not kept.** Three more reports whose logs end the same way came in as problem reports (an A6700 2.00, a ZV-E1 2.02, and the
@@ -2798,3 +2802,177 @@ A RAM-only try counts for the loader only: no feature's run record comes from th
 - **What the reports showed about the app.** The sentence "applied 9 of 10 module(s) (1 for another state of the camera)" was
   read as a failure by two people; the try's report was read before the gate's 60 seconds were over by one; and macOS could not
   claim the camera's Mass Storage interface at all (its own disk driver holds it). Those are the app's faults, not the loader's.
+
+### 32.5 The first install on another body: an FX30 (2026-12-22, a tester's report)
+
+Issue 21: the tester of issue 20 installed 1.9 on their FX30 6.01 through the app's rule, after their own RAM-only try and its
+report, and sent the lines of a status read made after the first power-on start. Kept as
+`loader/bodies/ILME-FX30/6.01/RESULT_camera_1.9_c1f47589_2026-12-22_2.txt`, written by hand from the issue (below: why).
+
+| What | The installed gate's own lines, read back by the status read |
+|---|---|
+| The facts the install wrote | `/etc/alboot/facts`, 59 bytes: process 534 and the card driver's nodes `mmca-char`, `mmcb-char`, `mmcc-char`: the three names the emulation's sandbox gives this body |
+| The start, after a battery pull, a card in slot 1 | Sony's check over and `/etc` read-write; the camera application is process 534 (`im.elf`, parent 1), the id the RAM-only try gave; counters 0, 0, 0; boot mode NORM; the bundle sound and for this camera (sequence 2, 2 modules); try note taken; `ogmenu-fx30-v1` applied (11 written), the PAL module skipped; the camera application stayed up 60 seconds, the try notes cleared; the loader stays installed |
+| The tester's word | Open Gate shows in Movie Settings, set to 4K 3:2; an 11 second clip at 3840x2560, 23.98p, decodes on a computer |
+
+- **What this shows.** The install library took a second body's facts on the camera itself, the process id was the same at two
+  starts there as on the A7 IV (32.1 asked whether it would be), and the installed gate read the facts, waited out Sony's
+  check, applied the card and cleared its note on an FX30 as in that body's emulation.
+- **Not tried there:** a start with no card (Rule A on this body's markers, the open point of 32.1), Remove, a switch-off and
+  switch-on, a PAL start, long clips. The tester says so.
+- **The Plans tab.** The FX30's loader cell is `works`: the criterion written in 32.4 (an install and a start reported). The
+  A7R V's is `test`, as the FX3's and FX30's became with their first RAM-only try (issue 16).
+- **The Open Gate menu on the FX30** has its first camera run from the card (`ogmenu_fx30_v1`, the tester's clip), kept as a
+  run record on the owner's word.
+- **Why by hand.** The app's report of a status read named no route and no items, so `import-report` refused it ("none of the
+  report's features is in the catalogue"). From 0.3.1 a status read whose lines hold an installed gate's own report of its
+  last start makes a report from the card: each module the gate names, with its feature, design and camera file from the
+  catalogue, what the gate did with it, and the loader as installed (`apps/desktop/src/lib/setup.ts` `startOfLog`, read by
+  the same rules as the core reads a try's report). `import-report` already took such a report: tried on this issue's text
+  with that block, it writes the FX30's record.
+
+### 32.6 An FX3 installed, and the Open Gate menu's fault there (2026-12-22, a tester's problem report)
+
+Issue 22, from the tester of issue 6 (FX3 7.02, PAL), with the app's logs and readings from a read-only library of their own (the
+block's data page as `menu.c` lays it out, `/proc/uptime`); the maintainers have not read or run that library. Kept by hand as
+`loader/bodies/ILME-FX3/7.02/RESULT_camera_1.9_c1f47589_2026-12-22.txt`.
+
+- **The loader.** A RAM-only try (process 531; the PAL module applied), the install through the app's rule (the card driver's
+  three nodes; the facts read back; the load line last), then a power-on start after a battery pull at which the installed gate
+  applied the card and cleared its note, and the same again after each of two restarts. An install of 18 December was found
+  gone on the 22nd though Remove was never used; the camera had restarted twice that day, so Rule B is the likely cause, by the
+  tester's reading (no report of it was kept). The Plans tab's loader cell for the FX3 is `works`.
+- **The Open Gate menu.** XAVC S 4K at 25p; 4K 3:2 chosen in a still mode: the commit was taken (levels 1/1/1, 268 spans, the
+  screen's words). Entering Movie then flashed pink, went black and the camera restarted: uptime 908 s before, 140 s after, the
+  block's page all zero again. Twice of two; a first time the camera was found restarted without the tester having seen it. The
+  feature's record on the FX3 is `fails` from the card, on the owner's word.
+- **Not the loader's.** After a restart the loader was still installed, its counters empty, and it applied the card again. A
+  restart more than a minute after the loader acted is not counted by Rule B.
+- **What it matches.** The item's state on the FX3 is its kit's default apply byte for byte (`ogsq_fx3_v2`, `outsz2560_fx3_v1`,
+  `ogfile2560_hs_s_fx3_v3`, the screen step). That kit's notes say the live view may be glitchy when Movie is entered from a
+  still mode, and its PAL 25p report saw a restart on two of four such entries; an apply over USB with the camera left in Movie
+  gave a good clip, once. The tester compared the PAL sensor values the menu writes with that report's design: 17 of 18 cells the
+  same, the 18th differing in one frame-length field. So the values are not the first suspect; when they meet the camera is.
+- **Open.** What the FX3 does on the way from a still mode into Movie with the state in place, which the A7 IV takes; whether
+  the FX3A (the same design) and the FX30 on PAL do the same; why the item took 4K 3:2 at 59.94p on 18 December (it looks at the
+  File Format, not at the frame rate); that the item never says why it refuses. Until the first is answered the item's own
+  words, the guide and the release notes say to leave it Off on an FX3.
+- **A lead that did not hold: SteadyShot Active.** In the FX3 7.02's coprocessor program the drive-mode selectors (`0x407b2c`
+  for the 24p family, its sibling for 30p and 25p) take a fourth argument from the state object (+0x6a4); when it is 2 they
+  return `0x28c0` and `0x2820` (after trying `0x2880`), else `0x8c0` and `0x820`. Read here from the maintainers' own copy
+  after Maximapple pointed to it on the issue. One kit's notes (the ZV-E1's, a contributor's) name that second set SteadyShot
+  Active, and the item's FX3 state writes the first set only, so on Active the camera would have read stock 16:9 sensor
+  tables against a 3:2 output. The tester answered the same day: SteadyShot was on Standard at both restarts. Maximapple
+  then traced the state's writers in the FX3's program and found none that sets that word, the A7R V kit's notes read the
+  same set as the raw modes, and the FX30 kit's rule against Active is about the picture's margin (Active asks for a larger
+  picture than the open-gate records hold), not about these modes. So the second set does not explain the restart, and what
+  it is for on the FX3 is not known.
+- **A rule the item had left out.** The item's words say SteadyShot Off or Standard on the FX3, FX3A, FX30 and A7S III: the
+  FX30 kit's rule, and what the FX3 and A7S III kits ask for when a dump of the 4K state is taken.
+- **Where the restart stands.** The coprocessor has a forced exception after repeated sensor refresh errors (a string in
+  its program says so; Maximapple's reading of the code around it). What raises it on the way from a still mode into Movie
+  cannot be told without a reading from a camera. The item stays Off on an FX3.
+- **The app.** The Setup screen keeps "worked, marked, report link" in the interface's own storage, so another build of the app
+  does not see a try the core has kept (the tester ran the try again for that reason). Noted, not changed here.
+
+## 33. After the first reports: the A7R V's De-Squeeze menu and the A6700's getter (2026-12-21; neither has run on a camera from a card)
+
+Two things from the first public round (32.4): a contributor's pull request proposed catalogue files for 47 body and feature pairs
+(pull request 7, Maximapple), and a tester's A6700 was slow to scroll Movie Settings with the Open Gate item listed (issue 4). What
+came in on this day is what passes the catalogue's own route for it: made by the importer or the builder from the body's own
+files, the loader's interpreter on the body's card, then the whole emulation.
+
+### 33.1 The A7R V's De-Squeeze menu, from its kit's own design
+
+The design `dsqmenu_v7_a7r5_v3` is lynchseattle's port of the A7 IV's `dsqmenu_v7` and the A7C II's block (a7rv-open-gate-test,
+pull request 6). It ran on an A7R V 4.00 over the USB kit on 2026-12-09: the item, all nine ratios and the preview, applied and
+put back to stock. The pull request to this repository carried a file of it without naming its author or that result.
+
+- **Imported, not copied.** `import_design.py` made the inputs from the kit's own table (`AL_TABLES` names the kit's helper
+  folder), with every appFw.so place checked against the A7R V's own file: 78 records, a block of one page in the code slot and
+  one page in the data slot. A 40-byte preview stub sits in a run of 0xff bytes of appFw.so and calls Sony's own routine until
+  its pointer is bound to the block. The file in the pull request has the same records, byte for byte.
+- **The loader's interpreter** (`loader/tests/test_records.py`) on the A7R V's card, which now holds Big 6, the De-Squeeze menu,
+  the Log and gamut rows and the Open Gate menu: ALL PASS. The menu's module applies with the others; with its first and its
+  middle write failing part-way it is put back; with its first place or its last guard spoilt it is refused; each time only the
+  earlier modules' bytes are changed.
+- **The whole emulation** (27.4, loader 1.9) with that card: ALL PASS, 120 checks. The card held Big 6, the De-Squeeze menu, the Log and gamut rows' two modules, the Open Gate
+  menu's two and five test modules; nine applied, as the reference says (the PAL menu module and one test state skipped). The
+  menu's eight map keys held the values its tree records expect. The memory the RAM-only gate and the installed gate left equals
+  the reference byte for byte: 28 pages of the camera application (24 of appFw.so) and both slots. The loader's build is the
+  same, so its expected list did not change; the result file was written again.
+- **Run records.** The emulation's, and lynchseattle's camera result over the USB kit. The feature has code of its own, so a
+  result over the USB kit leaves the card and RAM routes at `test` on this body.
+- **Not taken.** The kit's second build of the design (`dsqmenu_v7_a7r5_v3og`, for an applied open gate: the 3:2 preview
+  rectangles). The pull request's A7CR file: a compiled block of the A7C II's with bytes changed by hand and no source, which
+  writes the coprocessor from inside the block where no check of a card sees it. The A7CR's menu is built from source by the
+  feature's builder or not at all.
+
+After picking a ratio on the A7R V, the eye sensor is covered for a moment and the rear screen then shows the picture unsqueezed
+(the kit's note); the feature file's note says so.
+
+### 33.2 The A6700's getter keeps its answer (`ogmenu_a67_v2`)
+
+**What was reported.** On a tester's A6700 the RAM-only try worked (the menu module applied) and Movie Settings became slow to
+scroll (issue 4, with a video). Sony's page asks each item for its value when it draws. The block's getter answered each time by
+setting itself up to read the camera: `/dev/mem` opened twice (the transfer buffer, the av-cam window), a transfer buffer taken,
+and the state read through the coprocessor: 138 transfers for one answer in the block's emulator on this body. That this is what
+made the page slow is read from the code, not shown on a camera.
+
+**What changed.** A body file may ask the block to keep its answer for a short time (`appfw.get_cache_ms`, at most 2000; the
+A6700's asks for 1000). `menu.c` compiles that part only when the builder defines `GET_CACHE_MS`:
+
+- one word of the data page (+0x3ec `seen`): 0, or the kernel's clock in ms (28 bits) << 4 | the state + 1. One aligned word, so
+  no reader sees half of it;
+- kept only after a whole read that found one settled state: no error, the three levels equal, nothing put right in that call,
+  no commit running, and the commit count the same as when the read began;
+- dropped when Sony builds the main menu (the page's visibility function), when a commit starts and when a commit fails; a
+  commit that is taken keeps its own state, before its layout call asks the item again;
+- given only while no commit runs and it is younger than the body's time on `CLOCK_BOOTTIME`, the gate's own clock; when the
+  clock cannot be read, or went back, the camera is read as before;
+- a state changed behind the block is seen at most that much later. That is the power switch: the coprocessor starts stock, the
+  getter puts the half state right at its next whole read. A person has to open the menu to see the item, which drops the
+  kept answer first.
+
+The idea of keeping the answer is Maximapple's (their branch `feat/ogmenu-cache-get`, which keeps it with a generation count and
+compare-and-swap on every body). This is a smaller form: one word, plain stores, a switch per body. One case it does not close:
+a getter stopped between its last check and its store for the whole length of a commit on another thread would keep the state it
+read before that commit, for at most the body's time. Whether Sony's menu ever calls the two from different threads is not known.
+
+**Every other body is unchanged.** The twelve other body files were built again from the changed `menu.c`: each module is byte
+for byte the catalogue's. The A6700's block grew from 24,544 to 24,944 bytes, so its code block is seven pages (it was six) and
+its module has one more write record.
+
+| Check | Result |
+|---|---|
+| Block cases, `src/emu_block.py`, per family | 147 pass: the first version's 129 (the emulator's clock moves a minute at every reading, so in them every answer is a whole read, as before) and 18 of the short memory |
+| The 18 | 50 more gets inside the time: one whole read, no transfer; the age to the ms; a change behind the block seen after the time; dropped at the main menu; a commit's own state kept, both ways; a refused commit and a commit whose write fails drop it; a staged value wins; the clock failing; the clock going back; the word busy; the half state and a mixed state never kept; the get that puts the half state right keeps nothing; a kept word that names no state; a commit count that moved during the read |
+| Sony's own menu code of the A6700 with the block (Arcane Lantern's research tools), per family | 133 of 133 |
+| The loader's whole emulation with the menu on the card | ALL PASS, 120 checks: the NTSC module applied after its WHEN record read the NTSC state, the PAL module skipped; the memory the RAM-only gate and the installed gate left equals the reference byte for byte (7 pages of the camera application, 6 of appFw.so, and both slots); the loader's build is the same, its expected list unchanged |
+
+Each body without the switch gained one block case: three gets are three whole reads, the clock is never asked, the word at
++0x3ec stays zero.
+
+**Status.** `ogmenu_a67_v2` has an emulator run record; the first version's record no longer counts (a record is of one design).
+Nothing of the menu has run from a card on an A6700. The tester of issue 4 is asked to try it from RAM and report whether the
+page still drags.
+
+### 33.3 The names a firmware's own files give a body: an FX6 that says ILME-FX6V (issue 18)
+
+A tester's FX6 answered busy to the model query and named itself `ILME-FX6V` in its USB descriptor. The app's check before a
+job that writes wanted `ILME-FX6`, the catalogue's model, and refused the RAM-only try before step 1; the read-only status read
+went on, as it does without a model. The catalogue's FX6 was made from an update that serves three product names.
+
+- **Where the names are.** The FX6 6.02 update holds stored settings for five products in its `0110_backup` folder: `CHAPLIN`
+  (ILME-FX6), `CHAPLINV` and `CHAPLINV_HIBIKI2` (ILME-FX6V), `CHAPLINT` and `CHAPLINT_HIBIKI2` (ILME-FX6T). Each file names
+  its model. Maximapple found them (issue 18); read again here from the maintainers' own extracted update.
+- **Catalogue data, not a pair in the app.** `catalogue.py firmware` now reads every name of the model's kind in the update's
+  stored-settings files and writes them as `names` in `firmware.toml` when they are more than the model itself;
+  `check --firmware-root` holds the list to the update, and refuses an update whose settings do not name the model at all. On
+  the other fifteen bodies the files give the model only, so their `firmware.toml` did not change.
+- **The app.** The core's check before a job takes the model or any of that firmware's names, in the model query's answer and
+  in the descriptor, and logs which; any other name is refused as before (`ILME-FX6VK`, another body's, another case). The
+  interface's match of a found camera to a body takes the same names.
+- **Not known:** what an FX6 answers to the model query when it is not busy, and whether an FX6 sold as ILME-FX6T behaves as
+  the others; the loader's own check on the camera (its build for the body, `/version.txt`) is unchanged and still decides
+  there. The FX6 tester is asked to try again.

@@ -9,6 +9,7 @@
 
 import { REPO_URL, UPSTREAM_URL } from "@/build";
 import type { Catalogue, CatalogueFirmware, LoaderOffer } from "@/lib/catalogue";
+import { type StartFacts, startFacts } from "@/lib/loader";
 import type { ItemOutcome, ReportItem, ReportKind, ReportLoader } from "@/lib/report";
 
 /** Where reports go: an issue of the app's own repository (src-tauri/src/trial.rs ISSUES is the same). */
@@ -217,6 +218,50 @@ export function tryItems(fw: CatalogueFirmware | null, card: WrittenCard, verdic
       ...(seen && (seen.outcome === "refused" || seen.outcome === "failed") ? { reason: seen.text } : {}),
     };
   });
+}
+
+/** The report's items for an installed loader's start: each module the gate's report names, with the feature whose card
+ *  module it is (the catalogue's names), its design and camera file, and what the gate did. A module the catalogue does not
+ *  know for this body is left out: the count says so. */
+export function startItems(fw: CatalogueFirmware | null, start: StartFacts): { items: ReportItem[]; unknown: number } {
+  const items: ReportItem[] = [];
+  for (const m of start.modules) {
+    const hit = Object.entries(fw?.features ?? {}).find(([, f]) => f.modules?.includes(m.name));
+    if (!hit) continue;
+    const [feature, f] = hit;
+    items.push({ feature, design: f.design ?? null, file: f.file ?? null, module: m.name, outcome: m.outcome, ...(m.outcome === "refused" || m.outcome === "failed" ? { reason: m.text } : {}) });
+  }
+  return { items, unknown: start.modules.length - items.length };
+}
+
+/** What the app read of an installed loader's last start, for the report's own line. */
+export function startSeen(start: StartFacts, unknown = 0): string {
+  const put = start.applied + start.already;
+  const bad = start.modules.filter((m) => m.outcome === "refused" || m.outcome === "failed").length;
+  return [
+    `the installed loader's last start: ${put} module(s) put in place`,
+    start.skipped ? `, ${start.skipped} left out (for another setting such as the other video system)` : "",
+    bad ? `, ${bad} refused or failed` : "",
+    start.stayedUp ? "; the camera stayed up a minute" : "; the report does not say yet that the camera stayed up a minute",
+    unknown ? `; ${unknown} module(s) this app's catalogue does not know` : "",
+  ].join("");
+}
+
+/** The choice a report of an installed loader's start names. */
+export const START_CHOICE = "The installed loader's last start, from a status read";
+
+/**
+ * A status read's log (the run's lines, each with its clock) that holds an installed loader's own report of its last
+ * start, as a report's facts: from the card, each module with what the gate did, and the loader that did it. Null for any
+ * other log. Until 0.3.1 such a report named no route and no items, so nothing could be recorded from it (issue 21).
+ */
+export function startOfLog(log: string[], fw: CatalogueFirmware | null): { items: ReportItem[]; loader: ReportLoader; seen: string } | null {
+  const text = log.map((l) => l.replace(/^\d\d:\d\d:\d\d {2}(?: {2}\| )?/, "")).join("\n");
+  if (!/^al_install \S+ build [0-9a-f]{32}: STATUS of the loader/m.test(text)) return null;
+  const facts = startFacts(text);
+  if (!facts) return null;
+  const { items, unknown } = startItems(fw, facts);
+  return { items, loader: { version: facts.version, build: facts.build, state: "installed" }, seen: startSeen(facts, unknown) };
 }
 
 /** The loader that ran the try: the catalogue's build for this body, as the report names it. */

@@ -6,7 +6,9 @@
 
 import { create } from "zustand";
 import { currentCamera } from "@/lib/api";
+import { catalogueNow, firmwareOf } from "@/lib/catalogue";
 import type { Ended, ReportSource } from "@/lib/report";
+import { START_CHOICE, startOfLog } from "@/lib/setup";
 import { SITES } from "@/lib/sites";
 import { useApp } from "@/store/app";
 import { type ActiveRun, stepText } from "@/store/run";
@@ -50,16 +52,20 @@ export function reportFromRun(run: ActiveRun, kind: ReportSource["kind"], result
   const outcome = r
     ? runOutcomeText({ code: r.code, mode: run.mode, message: r.message, done: r.done, failedAt: r.failedAt, total: run.steps.length }).title
     : "not finished";
+  // A status read that shows an installed loader's last start is a report of that start, from the card (lib/setup.ts).
+  const cam = run.about.camera;
+  const start = run.real && r?.ok && !run.about.route ? startOfLog(run.log, cam ? firmwareOf(catalogueNow(), cam.model, cam.firmware) : null) : null;
   return {
     kind,
     result,
     note: "",
     camera: run.about.camera,
-    choice: run.about.choice ?? run.title,
-    items: run.about.items,
-    route: run.about.route,
+    choice: start ? START_CHOICE : (run.about.choice ?? run.title),
+    items: start ? start.items : run.about.items,
+    route: start ? "card" : run.about.route,
     start: run.about.start,
-    loader: run.about.loader,
+    loader: start ? start.loader : run.about.loader,
+    ...(start ? { seen: start.seen } : {}),
     probe: run.about.probe,
     session: run.session,
     ended: endedOf(run),

@@ -1,0 +1,25 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_fx30_v1",
+ "date": "2026-12-22",
+ "on": "camera",
+ "who": "tester (issue 21)",
+ "route": "card",
+ "result": "works",
+ "seen": "On one FX30 6.01 (NTSC), from the card with the loader installed: at a power-on start after a battery pull the installed gate put ogmenu-fx30-v1 in place (the PAL module skipped) and the camera stayed up a minute. Open Gate showed in Movie Settings and was set to 4K 3:2. An 11 second clip recorded in 4K 24p is 3840x2560 at 23.98p, H.264 10-bit 4:2:2; it decodes without errors on a computer and the picture looks good. Not tried: long clips, playing clips in the camera, a start with no card.",
+ "ref": "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/21",
+ "video": "ntsc",
+ "applied": true,
+ "app": "0.3.1",
+ "loader": "1.9"
+}

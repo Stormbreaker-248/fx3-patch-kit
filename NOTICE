@@ -130,6 +130,26 @@ that file's run record; the A7 IV and A7C II designs of the feature port
 those two places. yanispap keeps the copyright in those steps, licensed
 under GPL-3.0-only as they were contributed.
 
+The A7R V's De-Squeeze menu records
+(catalogue/cameras/ILCE-7RM5/4.00/desqueeze-menu.json) come from the design
+dsqmenu_v7_a7r5_v3 by lynchseattle (a7rv-open-gate-test, pull request 6), a
+port of Arcane Lantern's A7 IV design and A7C II block, with lynchseattle's
+camera result in that file's run records. lynchseattle keeps the copyright
+in that port, licensed under GPL-3.0-only as it was contributed. Maximapple
+proposed that the catalogue hold it (pull request 7).
+
+The Open Gate menu block can keep its getter's answer for a short time
+(catalogue/features/open-gate-menu/src/menu.c, GET_CACHE_MS; first for the
+A6700). The idea is Maximapple's, from their branch feat/ogmenu-cache-get,
+after a tester reported a slow menu on an A6700. The code is Arcane
+Lantern's own.
+
+The catalogue lists every name a firmware's own files give a body
+(firmware.toml `names`; first the FX6's: ILME-FX6, ILME-FX6T, ILME-FX6V).
+alexdknv reported that an FX6 names itself ILME-FX6V (issue 18), and
+Maximapple found the three names in the FX6 update's stored settings. The
+code is Arcane Lantern's own.
+
 The Windows driver install in crates/engine/src/usb/winsetup.rs follows
 libwdi by Pete Batard (https://github.com/pbatard/libwdi), LGPL-3.0, the
 library inside Zadig: its catalog attributes and its signing steps. On a

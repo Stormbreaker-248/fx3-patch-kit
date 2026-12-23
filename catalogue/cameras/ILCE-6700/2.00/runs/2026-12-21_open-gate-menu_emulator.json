@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_a67_v2",
+ "date": "2026-12-21",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader), with a card that carries this module and its PAL counterpart and five test modules: the module applied as the loader's own interpreter applies it, after its WHEN record read the NTSC state, the PAL module skipped, and the memory the gate left equals it byte for byte. This second version is the first one's states and places with the getter's short memory: the block keeps the item's answer for one second, so Sony's page does not make it read the coprocessor at every redraw (138 transfers a read in the block's emulator). Its block's cases (147 per family: the first version's 129 and 18 of the short memory) and Sony's own menu code of this body run on it (133 checks per family) pass. The first version was tried from RAM on a tester's A6700 (issue 4): the try worked and Movie Settings was slow to scroll. That the reads were the cause, and that this version cures it, is not shown on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-21 (loader/bodies/ILCE-6700/2.00/RESULT_emu_1.9_c1f47589.txt)"
+}
