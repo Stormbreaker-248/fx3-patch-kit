@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# The Noise Reduction and Roll Lock menu's places in the ZV-E1 2.02 (ZV-E1). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ZV-E1-2.02.toml). What each key is: ILCE-7M4-6.02.toml.
+
+model = "ZV-E1"
+firmware = "2.02"
+magic = 0x315a524e                      # "NRZ1"
+design = "nrsw_zv_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x4b2142
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cbz r1 -> movs r1, #1
+at = 0x3806c6
+old = "f1b1"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x380a88
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # ldrh r1, [r2, r1] -> uxtb r1, r1 (the gain is then 132)
+at = 0x4d8a3c
+old = "515a"
+new = "c9b2"
+
+[[left]]                                # the USB kit's temporal step: the byte Sony's code tests, saved by the camera
+part = "temporal"
+address = 0x19967e5
+count = 1
+stock = 0
+value = 1
+
+[[left]]                                # the USB kit's spatial step (CamNrOnOff)
+part = "luminance"
+address = 0x2040959
+count = 1
+stock = 0
+value = 1
+
+[roll.gate]                             # the Roll Lock, five places, in the order they are written. beq -> nop: the roll filter always takes
+at = 0xa9c240                           # Sony's own path for a held axis
+old = "5ed0"
+new = "00bf"
+
+[roll.xy_a]                             # ldrh r2, [r2] -> movs r2, #0
+at = 0xa9cd68
+old = "1288"
+new = "0022"
+
+[roll.xy_b]                             # ldrh r0, [r0] -> movs r0, #0
+at = 0xa9cd74
+old = "0088"
+new = "0020"
+
+[roll.angle_1]                          # ldrsh.w r0, [r0] -> mov.w r0, #0 (the instruction's first half)
+at = 0xa9cd82
+old = "b0f9"
+new = "4ff0"
+
+[roll.angle_2]                          # the same
+at = 0xa9cd90
+old = "b0f9"
+new = "4ff0"
+
+[item]
+data_index = 0x708
+option0 = 5610
+on_text = 0x200a024
+off_text = 0x200a00f
+
+[hook]
+record = 0x54cf7e0
+at = 0x20
+old = 0x1d2dcf4
+
+[mode_change]
+sub = 0x28a6768
+outer = 0x28a67b8

@@ -10,6 +10,7 @@ import {
   Compass,
   FileUp,
   FlaskConical,
+  History,
   KeyRound,
   LifeBuoy,
   MapPin,
@@ -24,6 +25,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { RESTART_TITLE } from "@/lib/keptlog";
 import { navigate, type PageId } from "@/lib/router";
 import { useApp } from "@/store/app";
 import { openFeedback } from "@/store/report";
@@ -66,6 +68,7 @@ export function CommandPalette() {
     { id: "try-ext", label: "Try extensions in RAM", hint: "RAM patches", icon: FlaskConical, run: go("patches") },
     { id: "new-key", label: "Create a signing key", hint: "Keys", icon: KeyRound, run: go("keys", { new: "1" }) },
     { id: "verify", label: "Verify my camera", hint: "SD loader", icon: ShieldCheck, run: go("loader") },
+    { id: "restart", label: RESTART_TITLE, hint: "SD loader", icon: History, run: go("loader") },
     { id: "wiring", label: "Pico wiring", hint: "Pico patcher", icon: Cable, run: go("pico", { tab: "wiring" }) },
     { id: "power", label: "Power the patcher board (power bank, battery)", hint: "Pico patcher", icon: Battery, run: go("pico", { tab: "power" }) },
     { id: "sites", label: "Where each change goes (site map)", hint: "Support matrix", icon: MapPin, run: go("support", { tab: "sites" }) },

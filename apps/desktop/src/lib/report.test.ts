@@ -146,6 +146,22 @@ describe("buildReport", () => {
     expect(buildReport(base()).full).not.toContain("The app read:");
   });
 
+  it("gives what the camera's own log says one line, cleaned, and leaves the facts block as it is", () => {
+    const restart = "The camera's own log (read 2026-12-25 09:05:07, ILCE-7M4 6.02): 1 restart since the log was last cleared, 1 of them after a crash; newest crash: task CAM_VD_SEQUENCE, cause data abort, pc 0x00432342, lr 0x00432335.";
+    const r = buildReport(base({ kind: "problem", restart }));
+    expect(r.full.split("\n")).toContain(restart);
+    expect(r.text.split("\n")).toContain(restart);
+    const facts = (o: Partial<ReportSource>) => readMachineBlock(buildReport(base({ kind: "problem", ...o })).full);
+    expect(facts({ restart })).toEqual(facts({}));
+    const dirty = buildReport(base({ restart: "The camera's own log: task X serial: 3812345\nat C:\\Users\\jane\\x" }));
+    expect(dirty.full).not.toMatch(/3812345|jane/);
+    expect(dirty.full).toMatch(/^The camera's own log: task X serial: .*$/m);
+    expect(dirty.removed.serials + dirty.removed.folders).toBeGreaterThan(0);
+    // An idea is about no run; and without a reading there is no such line.
+    expect(buildReport(base({ kind: "idea", restart })).full).not.toContain("own log");
+    expect(buildReport(base()).full).not.toContain("own log");
+  });
+
   it("carries a facts block that reads back the same", () => {
     const r = buildReport(base());
     const m = readMachineBlock(r.full);

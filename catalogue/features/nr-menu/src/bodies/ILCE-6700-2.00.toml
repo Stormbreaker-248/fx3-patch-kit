@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# The Noise Reduction and Roll Lock menu's places in the A6700 2.00 (ILCE-6700). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ILCE-6700-2.00.toml). What each key is: ILCE-7M4-6.02.toml.
+
+model = "ILCE-6700"
+firmware = "2.00"
+magic = 0x3736524e                      # "NR67"
+design = "nrsw_a67_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x4b2a06
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cbz r1 -> movs r1, #1
+at = 0x380daa
+old = "f1b1"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x38116c
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # ldrh r1, [r2, r1] -> uxtb r1, r1 (the gain is then 132)
+at = 0x4d9338
+old = "515a"
+new = "c9b2"
+
+[roll.gate]                             # the Roll Lock, five places, in the order they are written. beq -> nop: the roll filter always takes
+at = 0xa9e68c                           # Sony's own path for a held axis
+old = "5ed0"
+new = "00bf"
+
+[roll.xy_a]                             # ldrh r2, [r2] -> movs r2, #0
+at = 0xa9f1b4
+old = "1288"
+new = "0022"
+
+[roll.xy_b]                             # ldrh r0, [r0] -> movs r0, #0
+at = 0xa9f1c0
+old = "0088"
+new = "0020"
+
+[roll.angle_1]                          # ldrsh.w r0, [r0] -> mov.w r0, #0 (the instruction's first half)
+at = 0xa9f1ce
+old = "b0f9"
+new = "4ff0"
+
+[roll.angle_2]                          # the same
+at = 0xa9f1dc
+old = "b0f9"
+new = "4ff0"
+
+[item]
+data_index = 0x708
+option0 = 5610
+on_text = 0x204e07c
+
+[hook]
+record = 0x4b67ac8
+at = 0x20
+old = 0x2351858
+
+[mode_change]
+sub = 0x2f6f658
+outer = 0x2f6f6a8

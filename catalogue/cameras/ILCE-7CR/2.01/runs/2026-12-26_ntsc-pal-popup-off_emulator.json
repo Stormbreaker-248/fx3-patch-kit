@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "ntsc-pal-popup-off",
+ "design": "ntscpal_a7cr_v1",
+ "date": "2026-12-26",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader, 120 checks), with a card that carries every feature the catalogue has for this body that the card builder takes (big6, brightmag, cardspeed-off, desqueeze-menu, hevc-25p, histogram-level-overlay, log-gamut-rows, nr-menu, ntsc-pal-popup-off, open-gate-menu, shutter-angle, third-party-battery-pct) and five test modules: each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. Sony's own function that chooses the first screen was run too, with and without the change (16,520 cases on the 15 bodies with this feature, none failed): where the message is due, the changed code does what Sony's own does when it leaves the message out. It has not run on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-26 (loader/bodies/ILCE-7CR/2.01/RESULT_emu_1.9_c1f47589.txt)"
+}

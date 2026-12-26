@@ -18,7 +18,10 @@ export interface RunOutcomeText {
 export const BETWEEN_WAIT =
   "Wait: it usually comes back to Mass Storage by itself within 3 minutes. If it hasn't, unplug the USB cable and plug it in again";
 
-const onCamera = (mode: RunMode) => mode === "apply" || mode === "try" || mode === "install" || mode === "remove" || mode === "verify";
+/** "Why did the camera restart?": what it reads must still be there at the next try. */
+const KEEP_THE_LOG = "Try again. Until the log has been read, do not switch the camera off, and leave the battery in: both can clear it.";
+
+const onCamera = (mode: RunMode) => mode === "apply" || mode === "try" || mode === "install" || mode === "remove" || mode === "verify" || mode === "read-log";
 
 export function runOutcomeText({
   code,
@@ -35,6 +38,9 @@ export function runOutcomeText({
   failedAt?: number;
   total: number;
 }): RunOutcomeText {
+  // Reading the image processor's log changes nothing, and the cold boot advised below would clear that log.
+  if (mode === "read-log" && (code === "STEP_REFUSED" || (code === "STOPPED" && message && message !== "Stopped")))
+    return { tone: "problem", title: "The log was not read", what: message ? message.charAt(0).toUpperCase() + message.slice(1) : "Nothing was changed.", next: KEEP_THE_LOG };
   switch (code) {
     case "OK":
       return {
@@ -46,7 +52,9 @@ export function runOutcomeText({
             ? "Unplug the cable, then turn the dial to movie. To undo everything: battery out for 10 seconds."
             : mode === "try"
               ? "Leave the camera on. In a minute, read the try's report back; then see whether the card's changes are there."
-              : undefined,
+              : mode === "read-log"
+                ? "Close this window: the whole answer is on the screen behind it."
+                : undefined,
       };
     case "STOPPED":
       // A reason in the message: the app or the camera stopped it (a check before or during the session), not the person.
@@ -55,6 +63,14 @@ export function runOutcomeText({
           tone: "problem",
           title: "Stopped before the end",
           what: message.charAt(0).toUpperCase() + message.slice(1),
+        };
+      // The loader's try and install put the gate on the RAM disk first; a stop there leaves it lying unused.
+      if (done > 0 && (mode === "try" || mode === "install"))
+        return {
+          tone: "neutral",
+          title: "Stopped",
+          what: `You stopped it after ${done} of ${total} steps, so ${mode === "try" ? "the try did not start" : "nothing was installed"}. What was sent lies unused on the camera's RAM disk.`,
+          next: "Start it again when you like. To clear what was sent, take the battery out for 10 seconds.",
         };
       return {
         tone: "neutral",
@@ -73,7 +89,9 @@ export function runOutcomeText({
         next:
           mode === "flash"
             ? "Hold BOOTSEL while you plug the board in, then try again."
-            : "Check that the camera is on, the cable carries data, and USB Connection Mode is Mass Storage. Then try again.",
+            : mode === "read-log"
+              ? `Check that the cable carries data, and USB Connection Mode is Mass Storage. ${KEEP_THE_LOG}`
+              : "Check that the camera is on, the cable carries data, and USB Connection Mode is Mass Storage. Then try again.",
       };
     case "CAMERA_BETWEEN":
       return {

@@ -1,0 +1,81 @@
+{
+ "$comment": "Made by features/histogram-level-overlay/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "histogram-level-overlay",
+ "model": "ILCE-1M2",
+ "firmware": "4.00",
+ "recipe": {
+  "file": "features/histogram-level-overlay/recipe.py",
+  "version": 2,
+  "build": "c0ce9cc37f30be4fc58cf3cbe1087567"
+ },
+ "inputs": {
+  "design": "histlevel_a1m2_v1",
+  "evf_row": "0x3d48978",
+  "evf_cols": 4,
+  "lcd_row": "0x3d4eb2c",
+  "lcd_cols": 4
+ },
+ "files": {
+  "appFw.so": "d04cc70b41382a147ef5c67d7e86ba706d66526aee17619767b07cbb416b77ca"
+ },
+ "target": {
+  "model": "ILCE-1M2",
+  "firmware": "4.00",
+  "version_txt": "34023_06.2025100701",
+  "modules": [
+   {
+    "name": "histlevel_a1m2_v1",
+    "kind": "patchset",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3d48978",
+      "bytes": "000001"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3d4eb2c",
+      "bytes": "000001"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3d4897b",
+      "old": "00",
+      "new": "01"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3d4eb2f",
+      "old": "00",
+      "new": "01"
+     }
+    ]
+   }
+  ]
+ }
+}

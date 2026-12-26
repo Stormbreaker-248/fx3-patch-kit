@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 """Tests of the card reader (core/fatro.c): one file out of the root folder of a FAT32 or exFAT card, read straight from the blocks.
 ArcaneLantern Boot, session AL2, 2026-12-06. Nothing here touches a camera or a real card.
@@ -17,6 +18,7 @@ must end every time, with an answer, without reading outside the card.
 Writes loader\\tests\\RESULT_test_fatro.txt.
 """
 import hashlib
+import os
 import random
 import struct
 import subprocess
@@ -30,6 +32,7 @@ OUT = LOADER / "out" / "fat"
 sys.path.insert(0, str(HERE))
 from support import ZIG  # noqa: E402
 NAME = "ALANTERN.BIN"
+LINUX_NATIVE = sys.platform.startswith("linux") or "--linux-native" in sys.argv
 results = []
 
 
@@ -39,9 +42,24 @@ def ok(cond, text):
     return bool(cond)
 
 
-def wsl_path(p):
+def wsl_path(p, linux_native=None):
+    if LINUX_NATIVE if linux_native is None else linux_native:
+        return str(Path(p).resolve())
     p = str(Path(p).resolve())
     return "/mnt/" + p[0].lower() + p[2:].replace("\\", "/")
+
+
+def bash_cmd(script, linux_native=None):
+    if LINUX_NATIVE if linux_native is None else linux_native:
+        return ["bash", "-c", script]
+    return ["wsl.exe", "-e", "bash", "-c", script]
+
+
+def root_bash_file_cmd(path, linux_native=None):
+    native = LINUX_NATIVE if linux_native is None else linux_native
+    if native:
+        return ["bash", wsl_path(path, True)]
+    return ["wsl.exe", "-u", "root", "-e", "bash", wsl_path(path, False)]
 
 
 def run(cmd, **kw):
@@ -192,9 +210,10 @@ def main():
     warn = ["-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I", "core", "-I", "tests"]
     r = run(ZIG + ["-O2"] + warn + ["core/fatro.c", "tests/fatcheck_main.c", "-o", str(LOADER / "out/fatcheck.exe")], cwd=str(LOADER))
     ok(r.returncode == 0, "the reader builds for this PC with every warning an error" + ("" if r.returncode == 0 else ":\n" + r.stderr[-3000:]))
-    r = run(["wsl.exe", "-e", "bash", "-c", "cd '%s' && gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -std=gnu11 -Wall -Wextra -Werror "
-             "-D_FILE_OFFSET_BITS=64 -I core -I tests core/fatro.c tests/fatcheck_main.c -o out/fatcheck_san" % wsl_path(LOADER)])
-    ok(r.returncode == 0, "the reader builds in WSL with the address and undefined-behaviour sanitizers" + ("" if r.returncode == 0 else ":\n" + r.stderr[-3000:]))
+    r = run(bash_cmd("cd '%s' && gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -std=gnu11 -Wall -Wextra -Werror "
+             "-D_FILE_OFFSET_BITS=64 -I core -I tests core/fatro.c tests/fatcheck_main.c -o out/fatcheck_san" % wsl_path(LOADER)))
+    where = "natively on Linux" if LINUX_NATIVE else "in WSL"
+    ok(r.returncode == 0, "the reader builds %s with the address and undefined-behaviour sanitizers" % where + ("" if r.returncode == 0 else ":\n" + r.stderr[-3000:]))
     stub = LOADER / "out/fat_stub.c"
     stub.write_text('#include "fatro.h"\nvoid _start(void) { volatile int e = fat_open(0, 0) + fat_find(0, 0, 0, 0) + (int)fat_read(0, 0, 0, 0, 0) + fat_volume(0, 0, 0, 0, 0, 0); (void)e; for (;;) { } }\n',
                     encoding="utf8", newline="\n")
@@ -221,7 +240,10 @@ def main():
                    'umount $W/m && cp $W/%s.img "$S/%s.img" || echo "%s UMOUNT-FAILED" >> $P/kernel.txt' % (n, n, n), "rm -f $W/%s.img" % n]
     sh += ['cp $W/kernel.txt "$S/"', "rm -rf $W"]
     (OUT / "kernel.sh").write_text("\n".join(sh) + "\n", encoding="utf8", newline="\n")
-    r = run(["wsl.exe", "-u", "root", "-e", "bash", wsl_path(OUT / "kernel.sh")])
+    if LINUX_NATIVE and hasattr(os, "geteuid") and os.geteuid() != 0:
+        ok(False, "running kernel.sh natively on Linux requires root (loop mounts); re-run as root")
+        return finish()
+    r = run(root_bash_file_cmd(OUT / "kernel.sh"))
     kern = dict(l.split() for l in (OUT / "kernel.txt").read_text().splitlines() if len(l.split()) == 2)
     expect_n = sum(1 for kind in kinds for scene, _ in SCENES
                    if not ((scene.startswith("deep") and kind not in ("fat32", "exfat")) or (scene == "full" and not kind.startswith("exfat"))))
@@ -239,8 +261,8 @@ def main():
         if how == "native":
             r = run([str(LOADER / "out/fatcheck.exe")] + [names[0] + ".img", NAME] + [n + ".img" for n in names[1:]], cwd=str(OUT))
         else:
-            r = run(["wsl.exe", "-e", "bash", "-c", "cd '%s' && ASAN_OPTIONS=detect_leaks=0 ../fatcheck_san %s.img %s %s" % (
-                wsl_path(OUT), names[0], NAME, " ".join(n + ".img" for n in names[1:]))])
+            r = run(bash_cmd("cd '%s' && ASAN_OPTIONS=detect_leaks=0 ../fatcheck_san %s.img %s %s" % (
+                wsl_path(OUT), names[0], NAME, " ".join(n + ".img" for n in names[1:]))))
         got = {}
         for line in r.stdout.splitlines():
             parts = line.split()
@@ -280,8 +302,8 @@ def main():
         for w, f in (("mbr", wrap_mbr), ("gpt", wrap_gpt)):
             (OUT / ("%s_%s.img" % (n, w))).write_bytes(f(vol))
             cases.append(("%s_%s" % (n, w), kern[n]))
-    r = run(["wsl.exe", "-e", "bash", "-c", "cd '%s' && ASAN_OPTIONS=detect_leaks=0 ../fatcheck_san %s.img %s %s" % (
-        wsl_path(OUT), cases[0][0], NAME, " ".join(c[0] + ".img" for c in cases[1:]))])
+    r = run(bash_cmd("cd '%s' && ASAN_OPTIONS=detect_leaks=0 ../fatcheck_san %s.img %s %s" % (
+        wsl_path(OUT), cases[0][0], NAME, " ".join(c[0] + ".img" for c in cases[1:]))))
     got = {Path(l.split()[0]).stem: l.split()[1:] for l in r.stdout.splitlines()}
     ok(all(got.get(n, [""] * 3)[2:3] == [sha] for n, sha in cases), "behind an MBR and behind a GPT: the same bytes (%d cards)%s" % (len(cases), "" if r.returncode == 0 else r.stderr[-500:]))
 
@@ -315,7 +337,7 @@ def main():
                 o = rng.choice(hot)
                 blob += struct.pack("<QB", o, rng.choice((0, 1, 2, 0xff, 0x80, img[o] ^ (1 << rng.randrange(8)), rng.randrange(256))))
         (OUT / "dmg.bin").write_bytes(blob)
-        r = subprocess.run(["wsl.exe", "-e", "bash", "-c", "cd '%s' && ASAN_OPTIONS=detect_leaks=0 timeout 300 ../fatcheck_san --damage %s.img %s dmg.bin" % (wsl_path(OUT), n, NAME)],
+        r = subprocess.run(bash_cmd("cd '%s' && ASAN_OPTIONS=detect_leaks=0 timeout 300 ../fatcheck_san --damage %s.img %s dmg.bin" % (wsl_path(OUT), n, NAME)),
                            capture_output=True, text=True)
         lines = r.stdout.split("\n")[:-1]
         total += k

@@ -15,15 +15,13 @@
 model = "ILCE-6700"
 firmware = "2.00"
 magic = 0x3736474f                      # the block's first word ("OG67")
-design = { ntsc = "ogmenu_a67_v2", pal = "ogmenu_pal_a67_v2" }   # the module of each family (v2: the getter's short memory, below)
+design = { ntsc = "ogmenu_a67_v5", pal = "ogmenu_pal_a67_v5" }   # the module of each family (v2: the getter's short memory; v3: hot pixels and playback, below; v4: the settings and steps below; v5: more sizes and rates, below)
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x176b3d0
 system_mode = 0x2f6f630
 file_format = 0x8d36024
-vdf_layout = 0x34943c4
-relayout = 0
 get_cache_ms = 1000                     # the getter keeps its answer one second (menu.c GET_CACHE_MS). A tester's A6700 was slow to
                                         # scroll Movie Settings with the item listed (issue 4): Sony's page asks the item for its value
                                         # on every redraw, and each answer read the coprocessor. Not yet shown on a camera that this
@@ -91,12 +89,30 @@ rows_off = 0x500
 desc_len = 0xb0
 
 [appfw.rec_frame_rate]
-items = [[0x22f6324, 0x23420d4], [0x22f6404, 0x2341f4c]]
+# Sony's own Rec Frame Rate items, one for each File Format: in Movie the item takes no choice while the one the camera shows is greyed (while recording, ...)
+formats = [5, 6, 7, 8, 9, 10]
+items = [[0x22f6324, 0x23420d4], [0x22f6404, 0x2341f4c], [0x22f64e4, 0x2341d54], [0x22f65c4, 0x2341b5c],
+         [0x22f66a4, 0x23419d4], [0x22f6784, 0x234184c]]
 
 [appfw.ntsc_pal]
 place = 0x8d0ed48
 ntsc = [96, 3768, 3768]
 pal = [96, 3769, 3769]
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is): the frame rate, S&Q, Super 35, the camera's mode
+names = 0x491c840
+types = 0x389e170
+ranges = 0x38ce880
+records = 0x4818090
+record_bytes = 80
+kept = 4                                # the person's own choice is this many bytes after the value in use
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+mode = 0x4e3a9d8
+format = 0x4e420c0
+rec = 0x4e42160
+mode_to = 0x7d8                         # the field of a mode step that says which mode it enters
+raw_out = 0x19ca5e0                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]
 inst = 0x18dfcc
@@ -129,23 +145,85 @@ symbol = "_ZN3mpr4EditEPv"              # a function defined in libmpr.so only: 
 dmm = "dmmwb_a6700_v1"                  # L13: the movie raw write buffer's size (four words)
 screen = "lcdfill_a6700_v2"             # S16: the whole 3:2 picture on the 3:2 rear screen, and the focus-frame rectangles
 
-# The state is the kit's default apply (L13, L5, L16, L19): the 4K window 5952x3876 (a contributor's port, rebuilt in our helper; its
-# first steps ran on a tester's A6700, the whole apply was reported working without logs), with our encoder design. Its level 5 writes
-# the stored records of the five 4K drive modes that share the window (which of them Sony's 24p menu setting picks was not traced), in
-# their NTSC or PAL timing; the block writes all five, as the kit does. The kit's 5.76K state is an enlargement of a smaller window and
-# its 50p state is PAL only with the contributed encoder design: neither is a row here.
+# The state is the kit's exact 3:2 one (open_gate_3x2_test: L13, T5, L16, L19): the window 5952x3968 from sensor row 94, the FX30's and the ZV-E10 II's
+# too, with our encoder design. Two A6700s recorded with it over USB at 25p: TaoirTTV's (a6700-open-gate-test, contrib/real57-og57n32: 696 frames in
+# XAVC S 4K) and antodellarte's (pull request 27 there, in XAVC S-I 4K). Up to v4 the item had the kit's default window, 5952x3876 from row 214, of
+# resaviewsgit's port: that picture is 2.4% too tall in the clip. Level 5 writes the stored records of the five 4K drive modes that share the window (which
+# of them Sony's 24p menu setting picks was not traced), in their NTSC or PAL timing; the block writes all five, as the kit does.
+#
+# v3 adds the dead and hot pixel step (ddxbase by Maximapple, a6700-open-gate-test pull request 26; the FX30's body file says how it works and why `order`
+# and `hooks` are here) and the third Rec Frame Rate item (issue 27, found by Maximapple). The open-gate window begins at column 134, two past a
+# multiple of four, and the hardware takes a window's edge in steps of four: that step alone corrects two pixels too far to the right. The FX30 has the
+# same window, and its kit's step has a second routine for it; ddxcopy (src/hotpixel/) is one for this body, written after that one. Both steps
+# are emulated only, held against Sony's functions in the camera's own program.
+# The item's own clips play in the camera: this body's player opens a decoder made for 4096 x 2160, and the kit's step avdec8k gives it the
+# A7 IV's own 8K decode channel (four instructions and one table entry of av-cam.bin). The same words ran on an FX30, whose 3:2 clips
+# play with that step alone (fx30-open-gate-test issue 27), and an FX3; here they are emulated only. The kit's other three playback steps
+# (pbaspect, pbformat, pbmpr), with which its author played clips on an A6700, are left out: the three routines they change are the same, word for word, on the A7 IV, which plays 3840 x
+# 2560 clips as it is, and on the FX30.
+#
+# v5: a 5.7K row, and XAVC S-I 4K is taken. `takes` in each state says which formats and rates it is made for.
+# - 5.7K is TaoirTTV's og57n32 (contrib/real57-og57n32 of the A6700 kit), byte for byte: the same window, and the first scaler gives out all 5760 x 3840
+#   where the kit's own 5.7K apply enlarges a picture 4,336 pixels wide. Over USB it recorded 372 frames in XAVC S-I 4K at 25p on their A6700, which got very
+#   hot. Its two picture records are the FX30's (og57n_fx30_v1, which recorded on several FX30s) but for three addresses of the program. The output size, its
+#   buffers and the encoder's rows are the kit's 5.7K steps, of resaviewsgit's port, who records with them at 24p and 25p; no logs were
+#   seen. They also write that XAVC S and XAVC HS may drop pictures at this size, and recommend XAVC S-I 4K. ogfile57m1 is for that: no B pictures in
+#   the long-GOP formats, and the HEVC clip's edit list starting at its first picture. With B pictures the camera holds more pictures at once than it
+#   has room for: an A7 IV recorded two of every twelve twice, and none after this change. The other bodies' 5.7K step has it built in. On the
+#   A6700 it is emulated only, and the bit rates stay the contributed step's.
+# - Its clips play in the camera with avdec8k and the FX2's two steps (play57, play57end, by yanispap) at this body's places: emulated only.
+# - 29.97p is gudelgado1's find on the FX30 (github.com/gudelgado1/fx30-opengate-4k), whose sensor, mode and window are the same: the camera gives a picture in
+#   mode 0x880 one vertical period, 16.7 ms, and reading the full height takes 18.8. How many periods a picture has is a byte of the sensor's parameter table,
+#   which only the camera's own timing calculator reads: with 2 a picture has 33.4 ms, 13.8 more than it needs. ogsq880n30 is that byte and the 23 bytes of the
+#   stored record that the calculator then gives. ogfile2560_30p and ogfilesi2560 (v2) have the encoder's rows. It records on gudelgado1's FX30; nobody has
+#   run it on an A6700. 5.7K at 29.97p would be more pixels a second than these cameras record.
+# - HD from 6K: at 59.94p and 50p in Full HD the camera reads only part of the sensor's lines (mode 0xb20). hd1080pos lets the two places that choose the mode
+#   answer 0x820, the 4K one, which reads all 5952 columns. By gudelgado1 on the FX30 (fx30-open-gate-test pull request 34), who recorded with it at 59.94p, and
+#   brought to this body by jeromykovatana (a6700-open-gate-test pull request 21). Emulated only here. It works with Sony's own window only, so it is a row of its own.
+# - PAL: the 4K row takes 50p too. It is the kit's 50p state (open_gate_50p_apply; the port's author worked it out), which ran over USB on two A6700s: 25p
+#   and 50p in XAVC S 4K (TaoirTTV, a6700-open-gate-test issue 3), 50p in XAVC HS 4K 4:2:2 10-bit, 18.24 s with every frame (InhyukChoi03, issue 28).
+#   Those runs had the kit's default window. The camera's 4K 50p mode is 0x820, which has the window of 25p: with the exact one 0.4 ms of each picture's 20 are
+#   left (it ran at 50p on t2r05's FX30s). With four of Sony's lens types (0x8017, 0x8018, 0x8019, 0x801f) the camera takes mode 0x830 instead, which reads 5612
+#   columns; ogsq50 makes that one 3732 rows high, 0.5 ms left. ogfile2560_50p is the 50p part of the contributed encoder design, unchanged; those rows work with
+#   both encoder cores. encmem gives the
+#   encoder's memory blocks the order that goes with them: 4:2:2 10-bit in XAVC HS 4K needs the largest one. Every 25p row fits that order too (the
+#   camera's own codec program, emulated). The hot pixel steps serve the 50p window as well. XAVC S-I 4K at 50p is not offered: nobody has recorded it.
+#   NTSC: 59.94p has no such row, a picture there lasts 16.7 ms and the full height takes 18.8.
+# - Every size also carries the step for the clip's information (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's
+#   codec record; after Maximapple's xml3x2 and lynchseattle's xmlmeta and codeclevel). Emulated only.
+# The tables of the states lie in data pages behind the block's own (src/ogmenu.py, Konst).
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32, PAL, both sizes, with the kit's default window). zafrec is
+# made by the rule that Sony's own pairs of records follow: for that window it gives Himpq's four words, for this one the FX30's. zafrec50 holds Himpq's three
+# for the 50p mode, and the same change in that mode's second record, which their pull request leaves out.
 [families.ntsc]
 mode = 0x8c0
-more = [0x820, 0x880, 0x890, 0x8d0]
+more = [0x820, 0x880, 0x890, 0x8d0]     # 0x880: 29.97p; 0x820: Full HD at 59.94p (the 4K 59.94p mode, with Sony's own window)
+order = ["ogfile2560_hs_s_a6700_v2", "ogfile2560_30p_a6700_v1", "ogfilesi2560_a6700_v2", "ogfile57r260_a6700_v1", "ogfile57m1_a6700_v1", "clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1", "avdec8k_a6700_v1", "play57_a6700_v1", "play57end_a6700_v1", "outsz2560_a6700_v1", "og57cp_a6700_v2", "ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1", "ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1", "zafrec_a6700_v2", "ogsq32_a6700_v1", "ogsq880n30_a6700_v1", "og57n32_a6700_v2", "hd1080pos_a6700_v1"]
+hooks = [["clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1"], ["ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1"], ["ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_a6700_v1", l16 = "outsz2560_a6700_v1", l19 = "ogfile2560_hs_s_a6700_v2", formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (24/30p)", l5 = ["ogsq32_a6700_v1", "ogsq880n30_a6700_v1"], l16 = ["outsz2560_a6700_v1", "ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1", "ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1", "zafrec_a6700_v2"], l19 = ["ogfile2560_hs_s_a6700_v2", "ogfile2560_30p_a6700_v1", "ogfilesi2560_a6700_v2", "clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1", "avdec8k_a6700_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"], "XAVC S-I 4K" = ["24P", "30P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (24p)", l5 = "og57n32_a6700_v2", l16 = ["og57cp_a6700_v2", "ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1", "ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1", "zafrec_a6700_v2"], l19 = ["ogfile57r260_a6700_v1", "ogfile57m1_a6700_v1", "clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1", "avdec8k_a6700_v1", "play57_a6700_v1", "play57end_a6700_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P"], "XAVC S-I 4K" = ["24P"] } },
+  { name = "HD from 6K", label = "HD from 6K (60p)", shape = "16:9", l5 = "hd1080pos_a6700_v1", l16 = [], l19 = [], takes = { "XAVC S HD" = ["60P"] } },
 ]
 
-[families.pal]
+[families.pal]                         # 25p: not in XAVC HS 4K, which offers 50p and 100p
 mode = 0x8c0
-more = [0x820, 0x880, 0x890, 0x8d0]
+more = [0x820, 0x830, 0x880, 0x890, 0x8d0]      # 0x820: 50p; 0x830: 50p with four lens types
+order = ["ogfile2560_hs_s_a6700_v2", "ogfilesi2560_a6700_v1", "ogfile2560_50p_a6700_v1", "encmem_a6700_v1", "ogfile57r260_a6700_v1", "ogfile57m1_a6700_v1", "clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1", "avdec8k_a6700_v1", "play57_a6700_v1", "play57end_a6700_v1", "outsz2560_a6700_v1", "og57cp_a6700_v2", "ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1", "ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1", "zafrec_a6700_v2", "zafrec50_a6700_v1", "ogsq32_a6700_v1", "og57n32_a6700_v2", "ogsq50_a6700_v1", "hd1080pos_a6700_v1"]
+hooks = [["clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1"], ["ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1"], ["ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_a6700_v1", l16 = "outsz2560_a6700_v1", l19 = "ogfile2560_hs_s_a6700_v2", formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (25/50p)", l5 = ["ogsq32_a6700_v1", "ogsq50_a6700_v1"], l16 = ["outsz2560_a6700_v1", "ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1", "ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1", "zafrec_a6700_v2", "zafrec50_a6700_v1"], l19 = ["ogfile2560_hs_s_a6700_v2", "ogfilesi2560_a6700_v1", "ogfile2560_50p_a6700_v1", "encmem_a6700_v1", "clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1", "avdec8k_a6700_v1"], takes = { "XAVC HS 4K" = ["50P"], "XAVC S 4K" = ["25P", "50P"], "XAVC S-I 4K" = ["25P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (25p)", l5 = "og57n32_a6700_v2", l16 = ["og57cp_a6700_v2", "ddxcopy_a6700_cave_v1", "ddxcopy_a6700_commit_v1", "ddxbase_a6700_cave_v1", "ddxbase_a6700_commit_v1", "zafrec_a6700_v2"], l19 = ["ogfile57r260_a6700_v1", "ogfile57m1_a6700_v1", "clipinfo_a6700_cave_v1", "clipinfo_a6700_commit_v1", "avdec8k_a6700_v1", "play57_a6700_v1", "play57end_a6700_v1"], takes = { "XAVC S 4K" = ["25P"], "XAVC S-I 4K" = ["25P"] } },
+  { name = "HD from 6K", label = "HD from 6K (50p)", shape = "16:9", l5 = "hd1080pos_a6700_v1", l16 = [], l19 = [], takes = { "XAVC S HD" = ["50P"] } },
 ]
+
+[[leftover]]                            # the scaler unit-count byte the kit's 5.7K step sets, which the camera saves (menu.c left_ok): 3 is accepted, the next choice puts 0 back
+area = "coprocessor"
+address = 0x199eeb0
+stock = 0
+value = 3

@@ -20,7 +20,7 @@ catalogue/
     feature.toml                   name, version, category, class, routes; use: how to use it and check it, in the app's words
     recipe.py                      checks a camera's inputs in its own files and makes the records
     README.md                      what it does, how the places were found, what is inferred
-  plans.toml                       the Plans tab's columns (where the public kits stand, in their own words)
+  plans.toml                       the Plans tab's columns (where the public kits stand, by their pages and their testers)
   cameras/ILCE-7M4/
     camera.toml                    what the app shows of the body: names, line, order, the firmware it offers, public kit,
                                    where the kit stands, menu paths, and its Plans cells

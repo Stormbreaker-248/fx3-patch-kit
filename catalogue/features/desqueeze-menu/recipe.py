@@ -3,9 +3,9 @@
 
 """De-Squeeze menu recipe: the De-Squeeze Display item and its ratios in the camera's own menu.
 
-The design's card records, imported from the kit (catalogue/tools/import_design.py), through the shared records recipe
-(catalogue/tools/records.py): every place in appFw.so is checked against the camera's own file, its stock bytes read back from
-it; records in the coprocessor's RAM and the av-cam image keep the bytes the kit recorded.
+The design's card records through the shared records recipe (catalogue/tools/records.py): every place in appFw.so is checked against the
+camera's own file, its stock bytes read back from it. Two sources: on the A7 IV, A7C II, FX2, A7R V, ZV-E1 and ZV-E10 II the records are the USB
+kits', imported with catalogue/tools/import_design.py; on the A7S III, A7CR and A6700 they are built here, by src/dsqmenu.py.
 
     python catalogue/features/desqueeze-menu/recipe.py build MODEL/FIRMWARE --firmware DIR [--inputs inputs.json]
 """

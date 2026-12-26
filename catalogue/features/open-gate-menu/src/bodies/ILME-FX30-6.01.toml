@@ -15,15 +15,13 @@
 model = "ILME-FX30"
 firmware = "6.01"
 magic = 0x3033474f                      # the block's first word ("OG30")
-design = { ntsc = "ogmenu_fx30_v1", pal = "ogmenu_pal_fx30_v1" }   # the module of each family
+design = { ntsc = "ogmenu_fx30_v5", pal = "ogmenu_pal_fx30_v5" }   # the module of each family (v2: the kit's hot-pixel step; v3: playback, below; v4: the settings and steps below; v5: more sizes and rates, below)
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x15930e0
 system_mode = 0x292fe28
 file_format = 0x831db70
-vdf_layout = 0x2dcffe4
-relayout = 0
 page = 0x4391d98                        # Movie Settings (sub-page 31): title, visibility +0x20, product flags, count +0x44, children +0x50
 page_menu_id = 31
 page_count0 = 36
@@ -38,7 +36,9 @@ layout = "fx3"
 leaf_array = 0x480fe10                  # leaf by number (util_instance slot 2): 0x4b8 entries, every number up to 0x4b7 in use
 option_array = 0x4806ec0                # option by number (slot 189): every number up to 0x1045 in use
 leaf = 0x4368940                        # Viewfinder Magnifi. (leaf 792 = the item's number)
-rows = [0x436f500, 0x436f598]           # its rows: options 0x93b, 0x93c
+rows = [0x436f500, 0x436f598, 0x437b660, 0x437b6f8]  # its rows: options 0x93b, 0x93c; and, for the other choices, the rows of options 0x95d and 0x95e (moved)
+moved = { table = 0x308def0, leaf = 806, options = [0x95d, 0x95e] }   # Sony's option -> leaf table, and the hidden leaf (806, 7 rows) whose
+                                        # options the item borrows: its own leaf has two rows. The table's entries are pointed at the item's leaf
 group_table = 0x308cc10                 # number -> page (slot 85): Viewfinder Magnifi. on Finder/Monitor (0x33), Movie Settings' children on 0
 group_old = 0x33
 
@@ -61,12 +61,30 @@ rows_off = 0x500
 desc_len = 0xa0
 
 [appfw.rec_frame_rate]
-items = [[0x1de4680, 0x1e2f630], [0x1de4760, 0x1e2f4a8]]
+# Sony's own Rec Frame Rate items, one for each File Format: in Movie the item takes no choice while the one the camera shows is greyed (while recording, ...)
+formats = [5, 6, 7, 8, 9, 10, 11]
+items = [[0x1de4680, 0x1e2f630], [0x1de4760, 0x1e2f4a8], [0x1de4840, 0x1e2f2b0], [0x1de4920, 0x1e2f0b8],
+         [0x1de4a00, 0x1e2ef30], [0x1de4ae0, 0x1e2eda8], [0x1de4bc0, 0x1e2ebe8]]
 
 [appfw.ntsc_pal]
 place = 0x820d938
 ntsc = [91, 3458, 3458]
 pal = [91, 3459, 3459]
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is): the frame rate, S&Q, Super 35, the camera's mode
+names = 0x411b7b0
+types = 0x31bbd50
+ranges = 0x31e92b8
+records = 0x402eb90
+record_bytes = 88
+kept = 4                                # the person's own choice is this many bytes after the value in use
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+mode = 0x46ee090
+format = 0x46f4798
+rec = 0x46f47e8
+mode_to = 0x6d8                         # the field of a mode step that says which mode it enters
+raw_out = 0x179a3cc                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]
 inst = 0x16ebc8
@@ -91,24 +109,89 @@ symbol = "_ZN3mpr4EditEPv"              # a function defined in libmpr.so only: 
 screen = "lcd32dsq_fx30_v1"             # the FX30 kit's rear-screen step (S16): the 3:2 picture with the focus frames, De-Squeeze Display
                                         # no raw write buffer step: the FX30 kit's apply has none (L5, L16, L19, S16)
 
-# The state is the FX30 kit's apply (v2: L5 ogsq_fx30_v2, sensor variant A, L16 outsz2560_fx30_v1, L19 ogfile2560_hs_s_fx30_v2). Testers
-# reported (the kit's issues, 2026-11-26/27, NTSC and PAL): XAVC S 4K at 23.98p and 25p records the whole 3840x2560 picture; XAVC HS 4K
-# 4:2:2 10-bit restarts the camera when recording starts (cause not found), so the rows here apply in XAVC S 4K (7) only. Its level 5 writes
+# The 4K state began as the FX30 kit's apply (v2: L5 ogsq_fx30_v2, sensor variant A, L16 outsz2560_fx30_v1, L19 ogfile2560_hs_s_fx30_v2). Testers
+# reported (the kit's issues, 2026-11-26/27, NTSC and PAL): XAVC S 4K at 23.98p and 25p records the whole 3840x2560 picture. Its level 5 writes
 # the stored records of the five 4K drive modes that share the window, in the camera's timing variant (60 Hz, 50 Hz); the block writes all
-# five, as the kit does. After a power switch the FX30 drops the image processor's part of the kit's patch (the kit's note); the kit's 5.7K
-# state has not run on a camera: not a row here.
+# five, as the kit does. After a power switch the FX30 drops the image processor's part of the kit's patch (the kit's note).
+#
+# v2 adds the kit's dead and hot pixel step to the state (ddxbase_fx30_v1 by Maximapple, fx30-open-gate-test pull request 35; over USB it
+# ran on testers' FX30s, that kit's issues 46 and 49). In open gate the camera's stored defect-pixel entries, made for the 16:9 rows, are
+# read as full-sensor places, so its pixel correction misses; the step sends the open-gate modes to Sony's own full-sensor defect table and
+# leaves the stock modes alone. It is two kit steps at level 16: a routine in a free place of the coprocessor's program (cave), then the
+# two branches into it (commit). `order` keeps the kit's order with the cave before the commit, and the reverse toward Off; `hooks` names
+# the pair, so the builder checks the order and the emulator holds every run to it: a branch is never in place without the whole routine.
+# v1 (without the step) worked from the card on a tester's FX30 (issue 21); v2 has not run on a camera from the menu.
+#
+# v3: the item's own clips play in the camera (the kit's avdec8k_fx30_v1: this body's player opens a decoder made for 4096 x 2160; four
+# instructions and one table word of av-cam.bin give it the A7 IV's 8K decode channel). Over USB it ran on a tester's FX30: 3:2 and 16:9
+# clips play, recording works afterwards, HDMI shows the 3:2 picture stretched (fx30-open-gate-test issue 27). And the third Rec Frame
+# Rate item (issue 27, found by Maximapple).
+#
+# v5: more sizes, rates and formats. `takes` in each state says which formats and rates it is made for. None of it has run from the menu.
+# - 29.97p is by gudelgado1 (github.com/gudelgado1/fx30-opengate-4k), who records the full height with it on an FX30 6.01, in XAVC S 4K and XAVC S-I 4K,
+#   with no picture lost. The camera uses drive mode 0x880 for it and gives a picture one vertical period, 16.7 ms; reading the full height takes 18.8.
+#   How many periods a picture has is a byte of the sensor's parameter table, which only the camera's own timing calculator reads: with 2 a picture has
+#   33.4 ms, 13.8 more than it needs. ogsq880n30 is that byte and the 19 bytes of the stored record that the calculator then gives. ogfile2560_30p has the
+#   encoder's rows. 5.7K at 29.97p would be more pixels a second than these cameras record.
+# - 50p (PAL) is by t2r05 (fx30-open-gate-test issues 13 and 29, pull request 14), who recorded with it over USB on firmware 6.00 (XAVC HS 4K up to
+#   706 s, XAVC S 4K up to 169 s, no picture lost) and 6.01 (25 clips in XAVC HS 4K). Drive mode 0x820 has the window of 25p, and 0.4 ms of each picture's
+#   20 are left. With four of Sony's lens types (0x8017, 0x8018, 0x8019, 0x801f) the camera takes mode 0x830 instead, which reads 5612 columns: ogsq830 gives
+#   it 3732 rows, the same as on the A6700 (0.5 ms left). ogfile2560_50p has the rows of resaviewsgit's design for the A6700 at this body's places.
+#   At 50p XAVC HS 4K in 4:2:2 10-bit restarted t2r05's camera: it needs 59.0 MB of encoder memory, and the kit's order of the blocks gives it 50.8.
+#   encmem is the order for two encoder cores, which gudelgado1 uses too: every row of this item fits it (the camera's own codec program, emulated).
+# - XAVC HS 4K at 24p in the 4K row: with the kit's state three cameras restarted when it was chosen inside Movie (the kit's issues 1, 5 and 10), a fourth
+#   recorded in it (issue 12). gudelgado1's state records in it and survives that change. Beside the memory order it has the rows for 4:2:0 8-bit
+#   (ogfile2560_hs8), and the kit's state had the stale line count that zafrec cures (below). Which of the three was the cause is not shown.
+# - XAVC S-I 4K: ogfilesi2560 has gudelgado1's values, who records with them at 24p, 25p and 29.97p. The FX3's step, moved here by idontcare001 (the kit's
+#   issue 18), kept the H.264 level of 3840 x 2160 and froze the camera. jeromykovatana worked out the same values offline (the kit's pull request 37).
+# - HD from 6K: at 59.94p and 50p in Full HD the camera reads every other line or so of the sensor (mode 0xb20). hd1080pos lets the two places that choose
+#   the mode answer 0x820, the 4K one, which reads all 5952 columns. By gudelgado1 (the kit's issue 33 and pull request 34), who recorded with it at 59.94p on
+#   an FX30 6.01: 32% more sharpness, less flicker, the same field of view. At 50p nobody has run it. It works with Sony's own window only, so it is a row of its own.
+# - HDMI shows the 3:2 picture in its true shape: hdmi32, by gudelgado1 (the kit's pull request 38), who ran it with a recorder; turbojosh22 recorded 57 minutes
+#   that way (the kit's issue 49). Its code takes the place of Sony's own De-Squeeze correction for HDMI with Info. Display On, which does not act while a 3:2 size is on.
+# - 5.7K is the kit's state. Over USB it records on testers' FX30s (fx30-open-gate-test issues 16, 20, 24, 26 and 49: at 24p one clip of 75 minutes, one of
+#   57 in XAVC HS 4K; at 25p two clips).
+# - ddxbase_fx30_cave_v2 is Maximapple's routine with three words changed: it serves mode 0x830 too.
+# The hidden leaf this item takes over has two rows of its own; the other two are options 0x95d and 0x95e, borrowed from another hidden leaf (`moved` above:
+# leaf 806, which stays hidden).
+# The kit's coprocessor step for 5.7K set a byte the camera saves at a normal switch-off; with it S&Q in HD at 240 fps restarted a tester's
+# camera, also after a battery pull (issue 31, the cause found by jeromykovatana). og57cp_fx30_v2 leaves that byte alone and has not run;
+# [[leftover]] clears one that was left. The 5.7K clips play in the camera with the FX2's two steps (play57, play57end, by yanispap) at this
+# body's places: emulated only.
+# Every size also carries the step for the clip's information (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's codec
+# record; after Maximapple's xml3x2 and lynchseattle's xmlmeta and codeclevel). Emulated only. The tables of the states lie in data pages behind
+# the block's own (src/ogmenu.py, Konst).
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32). Made for this body by the rule that Sony's own pairs of
+# records follow, and checked with Sony's two routines from this body's program: emulated only.
 [families.ntsc]
 mode = 0x8c0
-more = [0x820, 0x880, 0x890, 0x8d0]
+more = [0x820, 0x880, 0x890, 0x8d0]     # 0x880: 29.97p; 0x820: Full HD at 59.94p (the 4K 59.94p mode, with Sony's own window)
+order = ["ogfile2560_hs_s_fx30_v2", "ogfile2560_30p_fx30_v1", "ogfile2560_hs8_fx30_v1", "ogfilesi2560_fx30_v1", "encmem_fx30_v1", "ogfile57r300m1_fx30_v4", "clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1", "avdec8k_fx30_v1", "play57_fx30_v1", "play57end_fx30_v1", "outsz2560_fx30_v1", "og57cp_fx30_v2", "ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1", "zafrec_fx30_v1", "hdmi32_fx30_v1", "ogsq_fx30_v2", "ogsq880n30_fx30_v1", "og57n_fx30_v1", "hd1080pos_fx30_v1"]
+hooks = [["clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1"], ["ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_fx30_v2", l16 = "outsz2560_fx30_v1", l19 = "ogfile2560_hs_s_fx30_v2", formats = [7] },
+  { name = "4K 3:2", label = "4K 3:2 (24/30p)", l5 = ["ogsq_fx30_v2", "ogsq880n30_fx30_v1"], l16 = ["outsz2560_fx30_v1", "ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1", "zafrec_fx30_v1", "hdmi32_fx30_v1"], l19 = ["ogfile2560_hs_s_fx30_v2", "ogfile2560_30p_fx30_v1", "ogfile2560_hs8_fx30_v1", "ogfilesi2560_fx30_v1", "encmem_fx30_v1", "clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1", "avdec8k_fx30_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"], "XAVC S-I 4K" = ["24P", "30P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (24p)", l5 = "og57n_fx30_v1", l16 = ["og57cp_fx30_v2", "ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1", "zafrec_fx30_v1", "hdmi32_fx30_v1"], l19 = ["ogfile57r300m1_fx30_v4", "clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1", "avdec8k_fx30_v1", "play57_fx30_v1", "play57end_fx30_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P"] } },
+  { name = "HD from 6K", label = "HD from 6K (60p)", shape = "16:9", l5 = "hd1080pos_fx30_v1", l16 = [], l19 = [], takes = { "XAVC S HD" = ["60P"] } },
 ]
 
-[families.pal]
+[families.pal]                          # 25p: not in XAVC HS 4K, which offers 50p and 100p
 mode = 0x8c0
-more = [0x820, 0x880, 0x890, 0x8d0]
+more = [0x820, 0x830, 0x880, 0x890, 0x8d0]      # 0x820: 50p; 0x830: 50p with four lens types
+order = ["ogfile2560_hs_s_fx30_v2", "ogfile2560_50p_fx30_v1", "ogfile2560_hs8_fx30_v1", "ogfilesi2560_fx30_v1", "encmem_fx30_v1", "ogfile57r300m1_fx30_v4", "clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1", "avdec8k_fx30_v1", "play57_fx30_v1", "play57end_fx30_v1", "outsz2560_fx30_v1", "og57cp_fx30_v2", "ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1", "zafrec_fx30_v1", "zafrec50_fx30_v1", "hdmi32_fx30_v1", "ogsq_fx30_v2", "og57n_fx30_v1", "ogsq830_fx30_v1", "hd1080pos_fx30_v1"]
+hooks = [["clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1"], ["ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_fx30_v2", l16 = "outsz2560_fx30_v1", l19 = "ogfile2560_hs_s_fx30_v2", formats = [7] },
+  { name = "4K 3:2", label = "4K 3:2 (25/50p)", l5 = ["ogsq_fx30_v2", "ogsq830_fx30_v1"], l16 = ["outsz2560_fx30_v1", "ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1", "zafrec_fx30_v1", "zafrec50_fx30_v1", "hdmi32_fx30_v1"], l19 = ["ogfile2560_hs_s_fx30_v2", "ogfile2560_50p_fx30_v1", "ogfile2560_hs8_fx30_v1", "ogfilesi2560_fx30_v1", "encmem_fx30_v1", "clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1", "avdec8k_fx30_v1"], takes = { "XAVC HS 4K" = ["50P"], "XAVC S 4K" = ["25P", "50P"], "XAVC S-I 4K" = ["25P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (25p)", l5 = "og57n_fx30_v1", l16 = ["og57cp_fx30_v2", "ddxbase_fx30_cave_v2", "ddxbase_fx30_commit_v1", "zafrec_fx30_v1", "hdmi32_fx30_v1"], l19 = ["ogfile57r300m1_fx30_v4", "clipinfo_fx30_cave_v1", "clipinfo_fx30_commit_v1", "avdec8k_fx30_v1", "play57_fx30_v1", "play57end_fx30_v1"], takes = { "XAVC S 4K" = ["25P"] } },
+  { name = "HD from 6K", label = "HD from 6K (50p)", shape = "16:9", l5 = "hd1080pos_fx30_v1", l16 = [], l19 = [], takes = { "XAVC S HD" = ["50P"] } },
 ]
+
+[[leftover]]                            # the scaler unit-count byte the kit's 5.7K step sets, which the camera saves (menu.c left_ok): 3 is accepted, the next choice puts 0 back
+area = "coprocessor"
+address = 0x155d630
+stock = 0
+value = 3

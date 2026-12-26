@@ -1,0 +1,9 @@
+camera run, 2026-12-22, ILCE-7CM2 2.01, tester (issue 26): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/26)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.1; the model and firmware picked in the app
+NOTE  video not said; the dial on stills at the start; the run finished
+RAN   big6 (big6-c2-v1, big6_c2_v1): put in place
+RAN   desqueeze-menu (dsqmenu-c2-v1, dsqmenu_c2_v1): put in place
+RAN   open-gate-menu (ogmenu-c2-v1, ogmenu_c2_v1): put in place
+RAN   open-gate-menu (ogmenu-pal-c2-v1, ogmenu_c2_v1): skipped (for another state of the camera)
+SEEN  The try put 3 modules in place and the camera stayed up a minute. 4K open gate works: two clips checked on a computer, both 3840x2560, 23.98p, H.264 10-bit 4:2:2, 4 s and 16 s, no decode errors. 5.7K did not work: the record button did not seem to start a recording, and the card has a 5760x3840 HEVC file of 33.6 MB with no video frames in it (duration 1 frame in the XML). One try only; I do not know the card's speed or whether 5.7K was chosen in stills mode. Big 6 and De-Squeeze: in place, results not noted.
+RESULT partly on the tester's word (3 applied, 1 skipped, of 4); a RAM-only try counts for the loader only, not for the features on its card

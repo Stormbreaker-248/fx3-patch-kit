@@ -7,7 +7,8 @@ line = "Cinema Line"
 order = 13
 firmware = ["2.02"]
 kit = "fx3-open-gate-test"
-stage = "The FX3's kit, built for its own files; no FX3A report yet"
+kit_version = "1.6"
+stage = "The FX3's kit: 3840×2560 records at 25p, 4224×2816 at 29.97p"
 
 [format]
 name = "alcat/1"
@@ -24,7 +25,9 @@ version = "MENU › Setup › Setup Option › Version"
 usb = "MENU › Setup › USB › USB Connection Mode"
 
 [plans]
-og4k = "test"
-ogbig = "test"
+og4k = "works"
+ogbig = "works"
 dsq = "test"
+nr = "test"
+codec = "test"
 loader = "emulated"

@@ -7,8 +7,8 @@ line = "Alpha"
 order = 10
 firmware = ["4.00"]
 kit = "a9iii-open-gate-test"
-kit_version = "0.5"
-stage = "Front-end research"
+kit_version = "0.15"
+stage = "The whole 3:2 picture records, squeezed into 16:9 and with manual focus; a real 3840×2560 file is built, not run"
 
 [format]
 name = "alcat/1"
@@ -25,4 +25,6 @@ version = "MENU › Setup › Setup Option › Version"
 usb = "MENU › Setup › USB › USB Connection Mode"
 
 [plans]
+og4k = "test"
+og57 = "test"
 loader = "emulated"

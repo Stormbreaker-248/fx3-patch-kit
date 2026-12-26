@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_fx30_v2",
+ "date": "2026-12-22",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader), with a card that carries this module and its PAL counterpart and five test modules: the module applied as the loader's own interpreter applies it, after its WHEN record read the NTSC state, the PAL module skipped, and the memory the gate left equals it byte for byte. This second version is the first one's state with the FX30 kit's dead and hot pixel step (ddxbase_fx30_v1 by Maximapple: a routine in a free place of the coprocessor's program, then two branches into it), written in the kit's order. Its block's cases (116 per family: the first version's 107 and 9 of the order and the hooks; after each of 4,287 coprocessor writes no branch stood without its whole routine) and Sony's own menu code of this body run on it (107 checks per family) pass. The first version worked from the card on a tester's FX30 (issue 21), and the kit's step has run on testers' FX30s over USB; this version has not run on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-22 (loader/bodies/ILME-FX30/6.01/RESULT_emu_1.9_c1f47589.txt)"
+}

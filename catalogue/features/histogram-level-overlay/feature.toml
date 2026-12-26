@@ -1,0 +1,19 @@
+id = "histogram-level-overlay"
+name = "Level on the histogram screen"
+version = "1.0.0"
+category = "display"
+summary = "Shows the camera's own level on the histogram screen of the DISP button too, in the viewfinder and on the rear screen."
+use = "Press DISP until the histogram shows: the camera's level is now on that screen too, in the viewfinder and on the rear screen. If the histogram screen never comes, switch it on first in the camera's menu, under DISP (Screen Disp) Set. Right after a battery change the level may be missing there: press DISP until you are round again. It is there as long as this feature is on the card; there is no switch for it in the camera. The other screens, your settings, pictures and clips stay as they are."
+class = "data"
+when = ["session"]
+routes = ["card", "ram"]
+
+[format]
+name = "alcat/1"
+build = "376f944dc9aa76e2fe57eb9ad677fbb3"
+
+[credit]
+by = "Arcane Lantern"
+url = "https://github.com/ArcaneLantern"
+licence = "GPL-3.0-only"
+terms = "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"

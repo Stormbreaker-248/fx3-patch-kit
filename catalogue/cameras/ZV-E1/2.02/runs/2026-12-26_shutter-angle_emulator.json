@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "shutter-angle",
+ "design": "shutterangle_zv_v1",
+ "date": "2026-12-26",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader, 120 checks), with a card that carries every feature the catalogue has for this body that the card builder takes (brightmag, cardspeed-off, desqueeze-menu, hevc-25p, histogram-level-overlay, log-gamut-rows, nr-menu, ntsc-pal-popup-off, open-gate-menu, shutter-angle, third-party-battery-pct) and five test modules: each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. The routine was run inside this body's own program, 216,717 checks: every angle at every frame rate, a new rate by every way the camera has, the wheel with a camera that answers late, C1, and what the screen shows; where the angle is not in charge, the camera does what it does without it. This form has not run on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-26 (loader/bodies/ZV-E1/2.02/RESULT_emu_1.9_c1f47589.txt)"
+}

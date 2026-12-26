@@ -7,7 +7,7 @@ line = "Alpha"
 order = 3
 firmware = ["2.01"]
 kit = "a7cii-open-gate-test"
-kit_version = "1.0"
+kit_version = "1.2"
 stage = "4K, 5.7K and the De-Squeeze menu work"
 
 [format]
@@ -31,4 +31,4 @@ ogbig = "test"
 dsq = "works"
 codec = "test"
 big6 = "works"
-loader = "emulated"
+loader = "test"

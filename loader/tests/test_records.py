@@ -142,10 +142,10 @@ def explained(mods, answers, changed, mem):
             want.update(w)
             trees += t
     tree_values = {k: v for k, v in trees}
-    model = mem
+    model = mem.copy()                                  # one copy for the whole look: reading fills the copy's page cache, never `mem`'s
 
     def now(a):
-        return changed[a][1] if a in changed else model.copy().read(a, 1)[0]
+        return changed[a][1] if a in changed else model.read(a, 1)[0]
 
     for a, (_old, new) in sorted(changed.items()):
         if a in want:
@@ -167,7 +167,7 @@ def explained(mods, answers, changed, mem):
 
     def page(p):
         if p not in pages:
-            pg = model.copy().page(p)
+            pg = model.page(p)
             pages[p] = None if pg is None else bytearray(pg)
             if pages[p] is not None:
                 for a, (_o, n) in changed.items():

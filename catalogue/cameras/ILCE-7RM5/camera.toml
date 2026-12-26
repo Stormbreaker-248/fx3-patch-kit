@@ -7,8 +7,8 @@ line = "Alpha"
 order = 5
 firmware = ["4.00"]
 kit = "a7rv-open-gate-test"
-kit_version = "0.1"
-stage = "Test ladder, then 3840×2560"
+kit_version = "0.4"
+stage = "3840×2560 works at 24p, and with two pull requests at 25p and 59.94p; De-Squeeze works"
 
 [format]
 name = "alcat/1"
@@ -25,6 +25,8 @@ version = "MENU › Setup › Setup Option › Version"
 usb = "MENU › Setup › USB › USB Connection Mode"
 
 [plans]
-og4k = "test"
+og4k = "works"
+dsq = "works"
+codec = "test"
 big6 = "works"
 loader = "test"

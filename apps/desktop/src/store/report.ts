@@ -11,6 +11,7 @@ import type { Ended, ReportSource } from "@/lib/report";
 import { START_CHOICE, startOfLog } from "@/lib/setup";
 import { SITES } from "@/lib/sites";
 import { useApp } from "@/store/app";
+import { restartForReport } from "@/store/keptlog";
 import { type ActiveRun, stepText } from "@/store/run";
 import { runOutcomeText } from "@/lib/runText";
 
@@ -22,7 +23,8 @@ interface ReportStore {
 
 export const useReport = create<ReportStore>()((set) => ({
   source: null,
-  open: (source) => set({ source }),
+  // Whatever screen opened it: when the camera's own log was read in this session, the report says what it said.
+  open: (source) => set({ source: { ...source, restart: source.restart ?? restartForReport(source) } }),
   close: () => set({ source: null }),
 }));
 

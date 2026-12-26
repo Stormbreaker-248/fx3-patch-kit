@@ -1,0 +1,426 @@
+{
+ "$comment": "Made by apps/desktop/camera/recipe.py from the cameras' own files: run it again rather than editing this file.",
+ "format": "alkeptlog/1",
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "log": {
+  "at": "0xe0000",
+  "bytes": 131072
+ },
+ "bodies": [
+  {
+   "model": "ILCE-1",
+   "firmware": "4.00",
+   "version_txt": "39185_14.2025110501",
+   "files": {
+    "cpapp-b.bin": "5c8528f46f5a8aa49179089c82b5944ef6b260a859e30a93f53a9b46c4208b12",
+    "libsencore.so": "4fc3e93e9b5709d775255e9202a1745958679d2077cfdd5fc2a414173435a1da",
+    "tomco.txt": "2a51c104695392454a930da8368fac53101efd10b862f9538eb6994b7da948ef"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x42b1ba",
+    "lr": "0x42b1ad",
+    "from": "0x42b39f",
+    "frames": "r10",
+    "stamp": 4
+   },
+   "log_read": true,
+   "switch_clears_log": true
+  },
+  {
+   "model": "ILCE-1M2",
+   "firmware": "4.00",
+   "version_txt": "34023_06.2025100701",
+   "files": {
+    "cpapp-b.bin": "96b41427958c1b412b3e15c5bd9b51e34657ae1e1246344438b8368031ca4859",
+    "libsencore.so": "451be2666adcfb75eb49c379fa75f53b48e3a609121b2a7faf55583575faa453",
+    "tomco.txt": "ae714b2c343ce4f2492dc9cdc34af0c868f5ca318db565c7cf65ff14dfc47013"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x509c76",
+    "lr": "0x509c69",
+    "from": "0x509f33",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": true,
+   "switch_clears_log": true
+  },
+  {
+   "model": "ILCE-6700",
+   "firmware": "2.00",
+   "version_txt": "32001_06.2025052401",
+   "files": {
+    "cpapp-b.bin": "61b7fe5c0ce227ea865d799b81fe77ae359b7c5dcd39d13c9c2241d9cad23559",
+    "libsencore.so": "62241744565abf87a683c94ea8e22357aaf3d5b10adecb0821f0a42192409ba7",
+    "tomco.txt": "02b202a9b4fbf7bdcbe93d032bfe475a21859019a3c02d1766ac133a779650d3"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4b364a",
+    "lr": "0x4b363d",
+    "from": "0x4b382b",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": false,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILCE-7CM2",
+   "firmware": "2.01",
+   "version_txt": "32014_05.2025101101",
+   "files": {
+    "cpapp-b.bin": "f5a477588698ef965748903b8959a39ce4f59ffd4aee4d4234ef1670f56a1428",
+    "libsencore.so": "3362d4b6e03dc517b04f1eb04d4199ff16d33f6e8f1bfddce657a375778d79e7",
+    "tomco.txt": "02b202a9b4fbf7bdcbe93d032bfe475a21859019a3c02d1766ac133a779650d3"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4bf302",
+    "lr": "0x4bf2f5",
+    "from": "0x4bf4e3",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": false,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILCE-7CR",
+   "firmware": "2.01",
+   "version_txt": "32013_05.2025101101",
+   "files": {
+    "cpapp-b.bin": "2160603247968bb1e620c06f1448bf56fea6e37cb077c780a99b83082c416d67",
+    "libsencore.so": "3362d4b6e03dc517b04f1eb04d4199ff16d33f6e8f1bfddce657a375778d79e7",
+    "tomco.txt": "524bb8c841f29e609e7606d56e6d393023afa8e0d3f61acbce7f957572323115"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4bf51e",
+    "lr": "0x4bf511",
+    "from": "0x4bf6ff",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": false,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILCE-7M4",
+   "firmware": "6.02",
+   "version_txt": "30181_18.2026041801",
+   "files": {
+    "cpapp-b.bin": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b",
+    "libsencore.so": "f58b97548062b8c5ab819f109e7cd64b57b1724e7885ca066358a0dc4849f742",
+    "tomco.txt": "42f1785422bce152dbb21c4e82f42dd4b053a1729c7694e54b7cc9f118592722"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x432342",
+    "lr": "0x432335",
+    "from": "0x432523",
+    "frames": "r10",
+    "stamp": 4
+   },
+   "log_read": true,
+   "switch_clears_log": true
+  },
+  {
+   "model": "ILCE-7RM5",
+   "firmware": "4.00",
+   "version_txt": "31180_08.2025103103",
+   "files": {
+    "cpapp-b.bin": "3269bf62426339791fcfbe8529698cd4accbe6c3d2ea61cd7c368a90ab7ee7c8",
+    "libsencore.so": "70f668a75241dc98269b21574e379280c45364f9d74cd6aee9c63563c0a04c8a",
+    "tomco.txt": "524bb8c841f29e609e7606d56e6d393023afa8e0d3f61acbce7f957572323115"
+   },
+   "copy": {
+    "dmm_alloc": "0xecd0",
+    "dmm_free": "0xeed4",
+    "sen_dma_transfer": "0x13c24",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4a22be",
+    "lr": "0x4a22b1",
+    "from": "0x4a249f",
+    "frames": "r10",
+    "stamp": 4
+   },
+   "log_read": false,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILCE-7SM3",
+   "firmware": "5.01",
+   "version_txt": "39183_16.2026041504",
+   "files": {
+    "cpapp-b.bin": "63122fceaeed8934258dba414bb215e4fc48631860eb6537e1b0c84cbe5d6843",
+    "libsencore.so": "80b0e79f10ef0d26474e323b1621681a411ef083e7cf99547b3ec71227f77e94",
+    "tomco.txt": "42f1785422bce152dbb21c4e82f42dd4b053a1729c7694e54b7cc9f118592722"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4138ee",
+    "lr": "0x4138e1",
+    "from": "0x413ad3",
+    "frames": "r9",
+    "stamp": "r10"
+   },
+   "log_read": true,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILCE-9M3",
+   "firmware": "4.00",
+   "version_txt": "32005_07.2025101101",
+   "files": {
+    "cpapp-b.bin": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+    "libsencore.so": "d4cc7054c946679829a9d556216667491923afe2f9c3197bcdc63f955cdc2705",
+    "tomco.txt": "0bf91f5885253a23dbfefcf89f5727d4d4a4c1d58bf77e1dffc2b3786c2c5ed7"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x51118a",
+    "lr": "0x51117d",
+    "from": "0x511447",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": true,
+   "switch_clears_log": true
+  },
+  {
+   "model": "ILME-FX2",
+   "firmware": "1.01",
+   "version_txt": "45002_02.2025101101",
+   "files": {
+    "cpapp-b.bin": "eba723db657117a36d9593dacf640840aca893c0d6ee5d728de9d1996b8c5e29",
+    "libsencore.so": "63a0bc72143b58a39e7e33d5f4744e22f8c9060862494e654866dd1c31bcd175",
+    "tomco.txt": "02b202a9b4fbf7bdcbe93d032bfe475a21859019a3c02d1766ac133a779650d3"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x507dae",
+    "lr": "0x507da1",
+    "from": "0x50806b",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": true,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILME-FX3",
+   "firmware": "7.02",
+   "version_txt": "39180_21.2025122503",
+   "files": {
+    "cpapp-b.bin": "c90d00d807874a5309dc1b65b203287e83608ceee513cc57b53409333fb6bcba",
+    "libsencore.so": "a2907111c4a22314dcb12c25889e0e3142764c6a4a910a746e43908f76e7c410",
+    "tomco.txt": "42f1785422bce152dbb21c4e82f42dd4b053a1729c7694e54b7cc9f118592722"
+   },
+   "copy": {
+    "dmm_alloc": "0xecd0",
+    "dmm_free": "0xeed4",
+    "sen_dma_transfer": "0x13c24",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4092a6",
+    "lr": "0x409299",
+    "from": "0x40948b",
+    "frames": "r9",
+    "stamp": "r10"
+   },
+   "log_read": true,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILME-FX30",
+   "firmware": "6.01",
+   "version_txt": "31182_15.2025122501",
+   "files": {
+    "cpapp-b.bin": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247",
+    "libsencore.so": "9f99fcda88a753508a6806a679e43f3cd7cb9dbe392722920957d53ac9186d0c",
+    "tomco.txt": "42f1785422bce152dbb21c4e82f42dd4b053a1729c7694e54b7cc9f118592722"
+   },
+   "copy": {
+    "dmm_alloc": "0xecd0",
+    "dmm_free": "0xeed4",
+    "sen_dma_transfer": "0x13c24",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x46d31a",
+    "lr": "0x46d30d",
+    "from": "0x46d4fb",
+    "frames": "r10",
+    "stamp": 4
+   },
+   "log_read": true,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILME-FX3A",
+   "firmware": "2.02",
+   "version_txt": "39181_05.2025122504",
+   "files": {
+    "cpapp-b.bin": "7dd27e9d1b2e2a9fbb00a0936acc72a83589da8c1de588cfbba8b7e611249657",
+    "libsencore.so": "a2907111c4a22314dcb12c25889e0e3142764c6a4a910a746e43908f76e7c410",
+    "tomco.txt": "42f1785422bce152dbb21c4e82f42dd4b053a1729c7694e54b7cc9f118592722"
+   },
+   "copy": {
+    "dmm_alloc": "0xecd0",
+    "dmm_free": "0xeed4",
+    "sen_dma_transfer": "0x13c24",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4092a6",
+    "lr": "0x409299",
+    "from": "0x40948b",
+    "frames": "r9",
+    "stamp": "r10"
+   },
+   "log_read": false,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ILME-FX6",
+   "firmware": "6.02",
+   "version_txt": "49186_18.2026091001",
+   "files": {
+    "cpapp-b.bin": "b432af7212a4f938c690b0e737f4ace7e806d4e543145eb0839f42d478e8def6",
+    "libsencore.so": "0bb14b72ac75840de801a63d51a1bd9b6772c5ba9fc0293c416f2b5ed3b4bee1",
+    "tomco.txt": "36566d47fe61e9560f4ce7f1b579bc2404b330bb7940b54e462abcff9c360140"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": null,
+   "log_read": false,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ZV-E1",
+   "firmware": "2.02",
+   "version_txt": "32000_08.2025101101",
+   "files": {
+    "cpapp-b.bin": "8e1ee4c48ee1c94c9edd6fe71f6633b7ba689d71ca4998feb1a421bf7b49de2a",
+    "libsencore.so": "784e5159c2f4d3c7a108e5c53a3673e037c686e7e5a199d986eadedbb1492f58",
+    "tomco.txt": "02b202a9b4fbf7bdcbe93d032bfe475a21859019a3c02d1766ac133a779650d3"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x4b2d86",
+    "lr": "0x4b2d79",
+    "from": "0x4b2f67",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": true,
+   "switch_clears_log": null
+  },
+  {
+   "model": "ZV-E10M2",
+   "firmware": "1.02",
+   "version_txt": "33002_03.2025101101",
+   "files": {
+    "cpapp-b.bin": "99a1d5ac2f1c873cb560cdb8983c9f001fcdf3efbc1f0b68a323fbfb86f7331c",
+    "libsencore.so": "784e5159c2f4d3c7a108e5c53a3673e037c686e7e5a199d986eadedbb1492f58",
+    "tomco.txt": "42f1785422bce152dbb21c4e82f42dd4b053a1729c7694e54b7cc9f118592722"
+   },
+   "copy": {
+    "dmm_alloc": "0xeda0",
+    "dmm_free": "0xefa4",
+    "sen_dma_transfer": "0x13d90",
+    "code": "0d7efa250d87a98898dea199de07ba41cd3cc5589c01eff35be90324bf8f9eb9",
+    "also_in_libGetLog.so": "20e914719ec37a617fb16cc89d5f5487d74afedb7a7da08042c7188815aafdc4"
+   },
+   "own_stop": {
+    "pc": "0x481c16",
+    "lr": "0x481c09",
+    "from": "0x481ed3",
+    "frames": "fp",
+    "stamp": "r9"
+   },
+   "log_read": true,
+   "switch_clears_log": null
+  }
+ ]
+}

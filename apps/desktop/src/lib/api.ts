@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 
 // The one door between the screens and the core. Real today: app_info, file pickers, links, saving a text file, finding
-// the camera, asking it its model and firmware, the Windows driver steps, the run journal, the built-in catalogue and the
-// start-up loader's jobs. Everything else is a demo stub. Real commands replace stubs here one at a time, and the screens
-// don't change.
+// the camera, asking it its model and firmware, the Windows driver steps, the run journal, the built-in catalogue, the
+// start-up loader's jobs and reading the camera's own log of its restarts. Everything else is a demo stub. Real commands
+// replace stubs here one at a time, and the screens don't change.
 
 import type { CameraIdentity, DriverChange, DriverKind, DriverStatus, UsbCamera } from "@/lib/usb";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -275,7 +275,8 @@ const LOADER_WAIT = "Waiting for the camera in Mass Storage… plug it in now.";
 
 /**
  * Starts one of the start-up loader's jobs from the user's click (src-tauri/src/loader.rs). In the desktop app it runs on
- * the camera through the core: the status read, the probe and reading a try's report back always; the RAM-only try,
+ * the camera through the core: the status read, the probe, reading a try's report back and "Why did the camera restart?"
+ * (src-tauri/src/keptlog.rs, no part of the loader, but it runs the same way) always; the RAM-only try,
  * install and remove where the screen allows them (`allowed`: the setup steps, which keep the install rule) or in
  * developer mode. The core keeps the install rule too. Anywhere else it is the demo, which ends with `demo` as its outcome.
  * The caller asks the person first for every job that writes. Returns false, and starts nothing, while another run has

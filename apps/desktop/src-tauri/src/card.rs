@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 //! The card the start-up loader reads (`ALANTERN.BIN`, format ALB1), made by the app, and the person's own card key.
 //!
@@ -128,8 +129,19 @@ impl KeyStore {
     }
 
     fn keep_sequence(&self, n: u64) -> Result<(), String> {
-        std::fs::write(self.dir.join("sequence"), format!("{n}\n"))
-            .map_err(|e| format!("the card's number could not be kept: {e}"))
+        std::fs::create_dir_all(&self.dir)
+            .map_err(|e| format!("the card's number could not be kept: {e}"))?;
+        let tmp = self.dir.join("sequence.tmp");
+        let path = self.dir.join("sequence");
+        let data = format!("{n}\n");
+        let res = std::fs::File::create(&tmp)
+            .and_then(|mut f| f.write_all(data.as_bytes()).and_then(|_| f.sync_all()))
+            .and_then(|_| std::fs::rename(&tmp, &path));
+        if let Err(e) = res {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!("the card's number could not be kept: {e}"));
+        }
+        Ok(())
     }
 }
 
@@ -563,19 +575,36 @@ pub fn make_card(
         ));
     }
     let tmp = dir.join("ALANTERN.TMP");
-    std::fs::write(&tmp, &data)
-        .and_then(|_| std::fs::rename(&tmp, &path))
+    std::fs::File::create(&tmp)
+        .and_then(|mut f| f.write_all(&data).and_then(|_| f.sync_all()))
         .map_err(|e| {
             let _ = std::fs::remove_file(&tmp);
             format!("{CARD_FILE} could not be written to {}: {e}", dir.display())
         })?;
+    if std::fs::read(&tmp).ok().as_deref() != Some(&data[..]) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!(
+            "what was written to {} does not read back as written: no new {CARD_FILE} was put in place",
+            dir.display()
+        ));
+    }
+    // The number is kept before the card is in place: two cards never share one, and a number no card took does no harm.
+    store.keep_sequence(sequence).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })?;
+    std::fs::rename(&tmp, &path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!(
+            "{CARD_FILE} could not be moved into place on {}: {e}",
+            dir.display()
+        )
+    })?;
     if std::fs::read(&path).ok().as_deref() != Some(&data[..]) {
         return Err(format!(
             "{CARD_FILE} on {} does not read back as written",
             dir.display()
         ));
     }
-    store.keep_sequence(sequence)?;
     let modules = body.modules;
     Ok(CardMade {
         path: path.display().to_string(),
@@ -883,6 +912,48 @@ mod tests {
         other.make().unwrap();
         assert!(!read_card(&other, &card).unwrap().unwrap().ours);
         assert!(read_card(&store, &d).unwrap().is_none());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn a_write_that_fails_leaves_the_old_card_and_its_number() {
+        if catalogue::BYTES.is_empty() {
+            return;
+        }
+        let d = temp("whole");
+        let store = KeyStore::new(d.join("card-key"));
+        store.make().unwrap();
+        let card = d.join("card");
+        std::fs::create_dir_all(&card).unwrap();
+        let mut req = CardRequest {
+            model: "ILCE-7M4".into(),
+            firmware: "6.02".into(),
+            features: vec!["big6".into()],
+            dir: card.display().to_string(),
+            try_out: true,
+            replace: false,
+        };
+        make_card(&store, 4, &req, 1).unwrap();
+        let old = std::fs::read(card.join(CARD_FILE)).unwrap();
+        req.replace = true;
+        // A folder stands where the new file, then where the number's new file, would go: neither can be written.
+        for (in_the_way, said) in [
+            (card.join("ALANTERN.TMP"), "could not be written"),
+            (
+                d.join("card-key").join("sequence.tmp"),
+                "number could not be kept",
+            ),
+        ] {
+            std::fs::create_dir(&in_the_way).unwrap();
+            let e = make_card(&store, 4, &req, 2).unwrap_err();
+            assert!(e.contains(said), "{e}");
+            std::fs::remove_dir(&in_the_way).unwrap();
+            assert_eq!(std::fs::read(card.join(CARD_FILE)).unwrap(), old, "{said}");
+            assert!(!card.join("ALANTERN.TMP").exists(), "{said}");
+            assert_eq!(store.last_sequence(), 1, "{said}");
+        }
+        assert_eq!(make_card(&store, 4, &req, 3).unwrap().sequence, 2);
+        assert_ne!(std::fs::read(card.join(CARD_FILE)).unwrap(), old);
         let _ = std::fs::remove_dir_all(d);
     }
 

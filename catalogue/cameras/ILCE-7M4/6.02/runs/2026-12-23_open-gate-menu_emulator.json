@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_v8",
+ "date": "2026-12-23",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on its exact files for this body (111 checks), with a card that carries this module among the body's own: the module applied at a start on stills, and the NTSC module taken on an NTSC model and the PAL one on a PAL model, never both. The block's cases (276 for NTSC, 233 for PAL) and Sony's own menu code of this body run on it (128 checks per family) pass. This version has not run on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-23"
+}

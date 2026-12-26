@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "cardspeed-off",
+ "design": "cardspeed_off_fx2_v1",
+ "date": "2026-12-23",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader, 120 checks), with a card that carries every feature the catalogue has for this body that the card builder takes (brightmag, cardspeed-off, desqueeze-menu, hevc-25p, log-gamut-rows, open-gate-menu, third-party-battery-pct) and five test modules: each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. This shows that the loader puts the bytes in place, not what the camera then does with a slow card.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-23 (loader/bodies/ILME-FX2/1.01/RESULT_emu_1.9_c1f47589.txt)"
+}

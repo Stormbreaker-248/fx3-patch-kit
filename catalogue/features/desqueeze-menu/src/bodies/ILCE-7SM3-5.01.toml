@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# De-Squeeze Display's places in the A7S III 5.01 (ILCE-7SM3). The menu's common places (the product's column, 6; the text library; Rec
+# Frame Rate's functions) are in the Open Gate menu's body file for the same camera. Every address is checked against the camera's own files
+# when the block is built (dsqmenu.py).
+#
+# Maximapple ported the menu to this body first (a7siii-open-gate-test, branch feat/dsqmenu-s3, design dsqmenu_s3_v1). The item, the rows,
+# the column, the layout request and the coprocessor's places are the ones that port found, found again here in the camera's files. Its block
+# is not used: it had no choice that gives the camera's own movie preview back (its first one is the Open Gate step's 3:2), and it put the
+# item on a custom key, where the camera can save a number Sony's own list for that key never offers.
+
+model = "ILCE-7SM3"
+firmware = "5.01"
+magic = 0x33535344                      # the block's first word ("DSS3")
+design = "dsqmenu_s3_v2"
+design_build = "aa55c42400ec6e3818f4d719d1906adf"
+note = "De-Squeeze Display is in this camera's own menu but hidden: Setup, Display Option, right after Display LUT. It is shown there again, with nine choices of ours: Off, and eight shapes of the finished picture. Movie on the rear screen and in the viewfinder, stills in the viewfinder and over HDMI; whether the rear screen follows in stills is not known. It needs no other feature and stores no setting. With the Open Gate item on, Off gives back that item's 3:2 preview. It is not offered for My Menu or a custom key. First ported to this body by Maximapple."
+
+[item]
+leaf = 1085                             # Sony's "De-Squeeze Display": complete, but its column is off for this product
+menu_id = 1066                          # the item's number in the menu
+rows = [3273, 3274, 3275, 1646, 1645, 1644, 1643, 1642, 1641]    # the options that become the nine choices: its own three, then six of
+donor = 443                             # ... this item's: "Angle", an item of the cinema cameras, hidden here too
+donor_menu_id = 431
+leaf_index = [0x5043138, 1473]          # Sony's indexes, a number and a record each: the items (leaves), the options
+option_index = [0x5048d48, 5591]
+option_items = 0x3e2c768                # and which item an option belongs to (option, menu_id), the array Sony fills the container from
+mymenu_return = 0x1bc932c               # in the routine that lists items (0x1bc92b0): the call to an item's "is it here?" for list 2, My Menu
+layout_request = 0x34fa5d0              # sends message 0x21, "lay out the preview": the one Sony's De-Squeeze Display ends with
+# Sony's table from an item's menu_id to the number the camera saves it under (the item under the cursor, My Menu, the keys), and the pairs
+# (that number, menu_id) it is read back with. Ours is saved as the item listed before it (leaf, menu_id), "Display LUT"
+before = [1084, 1065]
+saved_codes = 0x4aa7be0
+saved_items = [0x4aa1080, 3433]
+# Sony's texts for the choices that have one, as [name, help]; the others are labels the block makes with the camera's own text maker
+texts = [[0x21c6e1a, 0x21c6e0f], [0x21c6193, 0x21c6193], [], [0x21c6195, 0x21c6195], [], [], [], [], []]
+
+[coprocessor]                           # cpapp-b.bin, at 0x108000 in the coprocessor's RAM
+rear = "4:3"                            # the rear screen's shape, as the viewfinder's: the program treats both alike
+fit = 0x1e4c28
+ratio = 0x1e4f64
+frames = [0xd4d744, 0xd4d7bc, 0xd4d834]
+shapes = 5                              # pictures per screen in a table (3:2, 4:3, 1:1, 16:9, 17:9)
+dci = true                              # this body records 17:9 (XAVC S-I DCI 4K), a picture that takes the stills' constants
+outsize = 0x13ec2e4                     # the output size's word, data the program fills in (read only): 3840 x 2160, or a size of the Open Gate item while that is on

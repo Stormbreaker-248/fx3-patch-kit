@@ -116,6 +116,20 @@ class Platform(CatalogueCopy):
             K.card_source(model, firmware, cp_features[:1], sequence=1, made_utc=1)
         self.assertIn("coprocessor facts are not read", str(e.exception))
 
+    # What stands in the catalogue for cameras whose card cannot carry it. These preview cycles guard two words of the av-cam image and keep their
+    # routine in a place the loader does not lend there. The first HEVC file of the A7C II stood here too, for two guards it did not need.
+    KEPT_OFF = {("screen-cycle", model) for model in ("ILCE-1", "ILCE-1M2", "ILCE-7CM2", "ILCE-7SM3", "ZV-E1")}
+
+    def test_every_other_feature_can_go_on_its_cameras_card(self):
+        kept_off = set()
+        for p in sorted(self.root.glob("cameras/*/*/" + C.PLATFORM)):
+            if C.load_json(p)["inputs"]["coprocessor"] is not None:
+                continue
+            for f in sorted(p.parent.glob("*.json")):
+                if f.name != C.PLATFORM and any(o["space"] in ("cp", "avcam") for m in C.load_json(f)["target"]["modules"] for o in m["ops"]):
+                    kept_off.add((f.stem, p.parts[-3]))
+        self.assertEqual(kept_off, self.KEPT_OFF)
+
     def test_hand_edits_outside_the_inputs(self):
         self.cases([
             ("a fact cut short", "not one this recipe makes", lambda d: d["facts"]["inject"].__setitem__("monexec_bytes", d["facts"]["inject"]["monexec_bytes"][:-2])),

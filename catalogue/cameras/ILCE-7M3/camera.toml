@@ -7,7 +7,7 @@ line = "Alpha"
 order = 6
 firmware = ["4.04"]
 kit = "a7iii-open-gate-test"
-kit_version = "2 v16"
+kit_version = "2 v19"
 stage = "Research: 1.185× crop open gate"
 
 [format]

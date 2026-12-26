@@ -1,0 +1,179 @@
+{
+ "$comment": "Made by features/third-party-battery-pct/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "third-party-battery-pct",
+ "model": "ILCE-1M2",
+ "firmware": "4.00",
+ "recipe": {
+  "file": "features/third-party-battery-pct/recipe.py",
+  "version": 2,
+  "build": "05605117fbb232ce35ede73ea614cadb"
+ },
+ "inputs": {
+  "design": "battpct_only_a1m2_v1",
+  "variant": "pct_12",
+  "pct_sites": [
+   "0x22234ac",
+   "0x222353c",
+   "0x2223868",
+   "0x22238d4",
+   "0x2223d14",
+   "0x2223d1c",
+   "0x2223d38",
+   "0x2223d40",
+   "0x2223e10",
+   "0x2223e74",
+   "0x2223fe4",
+   "0x2223ff4"
+  ]
+ },
+ "files": {
+  "appFw.so": "d04cc70b41382a147ef5c67d7e86ba706d66526aee17619767b07cbb416b77ca"
+ },
+ "target": {
+  "model": "ILCE-1M2",
+  "firmware": "4.00",
+  "version_txt": "34023_06.2025100701",
+  "modules": [
+   {
+    "name": "battpct_only_a1m2_v1",
+    "kind": "app-code",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x222349c",
+      "bytes": "e1040054607841b9e0030035605841b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223858",
+      "bytes": "f92300f93f3c00b981030054605841b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223d04",
+      "bytes": "0000010b604a00b980008052603200b9"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x22234ac",
+      "old": "75804639",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x222353c",
+      "old": "95224139",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223868",
+      "old": "76804639",
+      "new": "16008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x22238d4",
+      "old": "76204139",
+      "new": "16008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223d14",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223d1c",
+      "old": "80c24239",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223d38",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223d40",
+      "old": "81c24239",
+      "new": "01008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223e10",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223e74",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223fe4",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2223ff4",
+      "old": "80c24239",
+      "new": "00008052"
+     }
+    ]
+   }
+  ]
+ }
+}

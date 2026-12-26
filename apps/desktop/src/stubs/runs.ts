@@ -7,8 +7,9 @@
 import { sleep } from "@/lib/utils";
 import type { RunEvent, RunStep } from "./types";
 
-/** `try`: the start-up loader started from the camera's RAM disk once (nothing goes to its storage). */
-export type RunMode = "apply" | "dry-run" | "self-test" | "flash" | "try" | "install" | "verify" | "remove";
+/** `try`: the start-up loader started from the camera's RAM disk once (nothing goes to its storage). `read-log`: the log
+ *  the camera's image processor keeps is read; nothing about such a run may tell the person to clear it. */
+export type RunMode = "apply" | "dry-run" | "self-test" | "flash" | "try" | "install" | "verify" | "remove" | "read-log";
 
 /** What a demo run does: finish, have one step refused, or never find the device. */
 export type DemoOutcome = "ok" | "refuse" | "no-camera";
@@ -105,7 +106,9 @@ export async function simulateRun({ steps, mode, waitFor, signal, onEvent, outco
             ? "Installed and read back: every file matches."
             : mode === "remove"
               ? "Removed: the camera starts stock from now on."
-              : "Read back: the camera's report came back whole. Nothing was written.";
+              : mode === "read-log"
+                ? "The image processor's log was read. Nothing was changed on the camera."
+                : "Read back: the camera's report came back whole. Nothing was written.";
   log(text);
   onEvent({ kind: "done", ok: true, code: "OK", message: text, done });
 }

@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# The Noise Reduction and Roll Lock menu's places in the FX30 6.01 (ILME-FX30). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ILME-FX30-6.01.toml). What each key is: ILCE-7M4-6.02.toml.
+
+model = "ILME-FX30"
+firmware = "6.01"
+magic = 0x3033524e                      # "NR30"
+design = "nrsw_fx30_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x46c752
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cbz r1 -> movs r1, #1
+at = 0x343fe2
+old = "f1b1"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x3443a4
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # ldrh r1, [r2, r1] -> uxtb r1, r1 (the gain is then 76)
+at = 0x491388
+old = "515a"
+new = "c9b2"
+
+[roll.gate]                             # the Roll Lock, five places, in the order they are written. beq -> nop: the roll filter always takes
+at = 0xa10b04                           # Sony's own path for a held axis
+old = "5ed0"
+new = "00bf"
+
+[roll.xy_a]                             # ldrh r2, [r2] -> movs r2, #0
+at = 0xa115f0
+old = "1288"
+new = "0022"
+
+[roll.xy_b]                             # ldrh r0, [r0] -> movs r0, #0
+at = 0xa115fc
+old = "0088"
+new = "0020"
+
+[roll.angle_1]                          # ldrsh.w r0, [r0] -> mov.w r0, #0 (the instruction's first half)
+at = 0xa1160a
+old = "b0f9"
+new = "4ff0"
+
+[roll.angle_2]                          # the same
+at = 0xa11618
+old = "b0f9"
+new = "4ff0"
+
+# Six leaves this body never shows (all ten product columns 0), whose numbers nothing in appFw.so asks for by value.
+[[host]]                                # Noise Reduction
+leaf = 814
+option0 = 2435
+
+[[host]]                                # NR: Temporal
+leaf = 805
+option0 = 2393
+
+[[host]]                                # NR: Luminance
+leaf = 810
+option0 = 2411
+
+[[host]]                                # NR: Color
+leaf = 806
+option0 = 2395
+
+[[host]]                                # NR: High ISO
+leaf = 581
+option0 = 2149
+
+[[host]]                                # Roll Lock
+leaf = 582
+option0 = 2151
+
+[item]
+on_text = 0x204e07c                     # Sony's own "On"; "Off" is the Open Gate item's
+
+[hook]
+record = 0x43d95f8
+at = 0x20
+old = 0x1e34708
+
+[mode_change]
+sub = 0x292fe50
+outer = 0x292fea0

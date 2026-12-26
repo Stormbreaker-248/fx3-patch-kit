@@ -7,8 +7,8 @@ line = "ZV"
 order = 18
 firmware = ["1.02"]
 kit = "zve10ii-open-gate-test"
-kit_version = "0.2"
-stage = "4K and 5.7K built, not run"
+kit_version = "0.6"
+stage = "4K and 5.7K record on two cameras, 4K on a third with its owner's port; eight others restart"
 
 [format]
 name = "alcat/1"
@@ -27,5 +27,5 @@ usb = "MENU › Setup › USB › USB Connection Mode"
 [plans]
 og4k = "test"
 og57 = "test"
-dsq = "test"
+dsq = "works"
 loader = "emulated"

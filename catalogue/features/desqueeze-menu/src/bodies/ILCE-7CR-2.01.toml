@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+#
+# De-Squeeze Display's places in the A7CR 2.01 (ILCE-7CR). The menu's common places (the product's column, 8; the text library; Rec Frame
+# Rate's functions) are in the Open Gate menu's body file for the same camera. Every address is checked against the camera's own files when
+# the block is built (dsqmenu.py): the records through Sony's own indexes, the two calls by their instructions, the coprocessor's functions
+# and tables whole.
+#
+# There was no port for this body. Its menu code is the A7C II's branch, with the same item and row numbers at the same places, but the
+# places of the menu's functions, the column and the coprocessor's program are its own.
+
+model = "ILCE-7CR"
+firmware = "2.01"
+magic = 0x52435344                      # the block's first word ("DSCR")
+design = "dsqmenu_cr_v1"
+design_build = "abbdb80998efa27f13971122ae666a0a"
+note = "De-Squeeze Display is in this camera's own menu but hidden: Setup, Display Option, right after Display LUT. It is shown there again, with nine choices of ours: Off, and eight shapes of the finished picture. Movie (rear screen and viewfinder) and stills (HDMI too). It needs no other feature and stores no setting. With the Open Gate item on, Off gives back that item's full 3:2 preview. It is not offered for My Menu or a custom key."
+
+[item]
+leaf = 1057                             # Sony's "De-Squeeze Display": complete, but its column is off for this product
+menu_id = 1044                          # the item's number in the menu
+rows = [3163, 3164, 3165, 1551, 1550, 1549, 1548, 1547, 1546]    # the options that become the nine choices: its own three, then six of
+donor = 426                             # ... this item's: "Angle", an item of the cinema cameras, hidden here too
+donor_menu_id = 417
+leaf_index = [0x51c1858, 1425]          # Sony's indexes, a number and a record each: the items (leaves), the options
+option_index = [0x51c7168, 5424]
+option_items = 0x3dd2e50                # and which item an option belongs to (option, menu_id), the array Sony fills the container from
+mymenu_return = 0x1b60384               # in the routine that lists items (0x1b60308): the call to an item's "is it here?" for list 2, My Menu
+layout_request = 0x34c6400              # sends message 0x21, "lay out the preview": the one Sony's De-Squeeze Display ends with
+# Sony's table from an item's menu_id to the number the camera saves it under (the item under the cursor, My Menu, the keys), and the pairs
+# (that number, menu_id) it is read back with. Ours is saved as the item listed before it (leaf, menu_id), "Display LUT"
+before = [1056, 1043]
+saved_codes = 0x4b9eba8
+saved_items = [0x4b989d0, 3128]
+# Sony's texts for the choices that have one, as [name, help]; the others are labels the block makes with the camera's own text maker
+texts = [[0x21c6e1a, 0x21c6e0f], [0x21c6193, 0x21c6193], [], [0x21c6195, 0x21c6195], [], [], [], [], []]
+
+[coprocessor]                           # cpapp-b.bin, at 0x108000 in the coprocessor's RAM
+rear = "3:2"                            # the rear screen's shape; the viewfinder is 4:3 on every body here
+fit = 0x1f8f18
+ratio = 0x1f9140
+frames = [0xec311c, 0xec3194, 0xec320c]
+shapes = 5                              # pictures per screen in a table (3:2, 4:3, 1:1, 16:9, 17:9)
+outsize = 0x1a51f78                     # the output size's word, data the program fills in (read only): 3840 x 2160, or a size of the Open Gate item while that is on

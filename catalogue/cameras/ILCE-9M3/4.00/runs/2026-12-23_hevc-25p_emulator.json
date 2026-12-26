@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "hevc-25p",
+ "design": "hevc25_a9m3_v1",
+ "date": "2026-12-23",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader, 119 checks), with a card that carries every feature the catalogue has for this body that the card builder takes (brightmag, cardspeed-off, hevc-25p, log-gamut-rows, third-party-battery-pct) and five test modules: each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. The camera's own choice code was also run for every file format, colour depth and frame rate: one answer changes, XAVC S 4K at 4:2:2 10-bit. No clip has been recorded with it from the card on this body.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-23 (loader/bodies/ILCE-9M3/4.00/RESULT_emu_1.9_c1f47589.txt)"
+}

@@ -1,0 +1,19 @@
+id = "shutter-angle"
+name = "Shutter angle"
+version = "1.0.0"
+category = "recording"
+summary = "Shows and sets the shutter as an angle (360° to 5.6°) in movie mode. C1 switches it on and off."
+use = "In movie mode with the shutter set by hand (M or S), press C1 (Custom Button 1): the shutter box shows an angle, 180° at first, and the shutter wheel goes through 19 angles from 360° to 5.6°. C1 again brings the speed back. The camera uses its own shutter speed nearest to the angle: 180° is 1/50 at 24p and 25p. So a click can change only the number. When you change the frame rate, the angle stays and the speed follows. If something else changes the speed, such as a phone, the box shows the speed: one click of the wheel brings the angle back. Keep Variable Shutter off. C1's own function is not there in these modes. After a battery change, press C1 again."
+class = "code"
+when = ["session"]
+routes = ["card", "ram"]
+
+[format]
+name = "alcat/1"
+build = "376f944dc9aa76e2fe57eb9ad677fbb3"
+
+[credit]
+by = "Arcane Lantern"
+url = "https://github.com/ArcaneLantern"
+licence = "GPL-3.0-only"
+terms = "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"

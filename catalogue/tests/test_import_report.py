@@ -245,9 +245,10 @@ class LoaderTry(CatalogueCopy):
         b = K.emulated_builds("ILCE-7CM2", "2.01")[-1]
         text = try_issue(model="ILCE-7CM2", firmware="2.01", items=[try_block()["items"][0]],
                          loader={"version": b["version"], "build": b["build_id"], "state": "ram"})
-        self.assertEqual(C.load_toml(self.root / "cameras/ILCE-7CM2/camera.toml")["plans"]["loader"], "emulated")
+        cell = C.load_toml(self.root / "cameras/ILCE-7CM2/camera.toml")["plans"]["loader"]      # the catalogue's own word for this body
+        self.assertIn(cell, ("emulated", "test"), "this case needs a body whose loader cell is not works")
         _, _, _, notes = K.draft_loader_run(text, ref=ISSUE)
-        self.assertEqual(notes, ["the Plans tab says emulated for the loader on ILCE-7CM2: a maintainer moves that cell by hand"])
+        self.assertEqual(notes, ["the Plans tab says %s for the loader on ILCE-7CM2: a maintainer moves that cell by hand" % cell])
 
     def test_refusals(self):
         b = K.emulated_builds("ILCE-7M4", "6.02")[-1]

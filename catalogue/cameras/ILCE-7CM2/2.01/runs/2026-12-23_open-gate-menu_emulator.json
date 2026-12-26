@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_c2_v2",
+ "date": "2026-12-23",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader), with a card that carries this module and its PAL counterpart with Big 6, the De-Squeeze menu, the Log and gamut rows and five test modules: the module applied as the loader's own interpreter applies it, after its WHEN record read the NTSC state, the PAL module skipped, and the memory the gate left equals it byte for byte. This second version is the first one's states, each with the A7C II kit's dead and hot pixel step (ddxbase_a7cii_v1 by Maximapple: a routine in a free place of the coprocessor's program, then the branch into it), written in the kit's order. Its block's cases (162 per family; after each of 2,515 coprocessor writes the branch never stood without its whole routine) and Sony's own menu code of this body run on it (133 checks per family) pass. Neither the menu nor the kit's step has run on an A7C II.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-23 (loader/bodies/ILCE-7CM2/2.01/RESULT_emu_1.9_c1f47589.txt)"
+}

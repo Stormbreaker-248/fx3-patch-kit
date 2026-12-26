@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "desqueeze-menu",
+ "design": "dsqmenu_a67_v2",
+ "date": "2026-12-26",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader, 120 checks), with a card that carries every feature the catalogue has for this body that the card builder takes (brightmag, cardspeed-off, desqueeze-menu, hevc-25p, histogram-level-overlay, nr-menu, ntsc-pal-popup-off, open-gate-menu, shutter-angle, third-party-battery-pct) and five test modules: each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. The item's own block was run in a model of this camera made from its own files (4,751 cases): every choice from every state, for photos and movies, without an Open Gate size and with each one, with strange bytes and failed transfers at every place, and after each choice the camera's own two functions that shape the preview gave the shape asked for. Sony's own menu code was run with the item in it (419 checks), and the Open Gate item's real block beside it (402 checks). None failed. It has not run on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-26 (loader/bodies/ILCE-6700/2.00/RESULT_emu_1.9_c1f47589.txt)"
+}

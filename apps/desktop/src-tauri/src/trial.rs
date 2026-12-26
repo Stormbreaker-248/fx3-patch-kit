@@ -31,6 +31,10 @@ pub const RAM_APPLIED: &str =
 /// no END line (loader/core/algate.c; on the camera 2026-12-14 and 2026-12-16).
 pub const RAM_STAYS: &str = "applied: see the modules above; RAM only: a battery pull puts the camera back to stock. This gate stays for the battery session";
 
+/// How the gate ends when it found no card file. It looks at the first 4,096 records of a card's top folder
+/// (loader/core/fatro.c), and deleted files keep theirs: with some 1,300 of them it can miss a file that is there.
+const NO_CARD_FILE: &str = "no ALANTERN.BIN on any card";
+
 /// One module of the card, as the gate's report gives it. `outcome` is a report item's word (alreport/2): applied,
 /// skipped, refused or failed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -154,6 +158,12 @@ pub fn judge(report: &str, key_id: &str) -> TryVerdict {
         .find(|m| m.outcome == "refused" || m.outcome == "failed");
     v.why = match &v.end {
         None => "the report has no end: the gate had not finished when it was read".into(),
+        Some(e) if e.starts_with(NO_CARD_FILE) => {
+            "the loader found no ALANTERN.BIN, so nothing was applied. Check that the card you wrote is in the camera and that the \
+             file is in its top folder. If both are right, copy what you want to keep, format the card in the camera and write it \
+             again: if many files were once deleted from the top folder, the loader can miss a new one there"
+                .into()
+        }
         Some(e) if e != RAM_APPLIED && !e.starts_with(RAM_STAYS) => {
             format!("the gate ended without applying the card: {e}")
         }
@@ -400,7 +410,10 @@ mod tests {
             report(GOOD, COUNTS, "no ALANTERN.BIN on any card: nothing applied"),
             KEY
         )
-        .contains("without applying"));
+        .contains("format the card in the camera"));
+        assert!(
+            not(report(GOOD, COUNTS, "no file: nothing applied"), KEY).contains("without applying")
+        );
         assert!(not(
             report(GOOD, COUNTS, RAM_APPLIED).replace("[99224.79] END", "[99224.79] NOT"),
             KEY

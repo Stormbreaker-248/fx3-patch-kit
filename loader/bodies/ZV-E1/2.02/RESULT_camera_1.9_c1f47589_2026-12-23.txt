@@ -1,0 +1,12 @@
+camera run, 2026-12-23, ZV-E1 2.02, tester (issue 30): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/30)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.1; the model and firmware picked in the app
+NOTE  video NTSC; the dial on stills at the start; the run finished
+NOTE  read by a maintainer, 2026-12-24: the log in the issue ends with the gate's own lines (applied 4, skipped 1, of 5; the camera application stayed up 60 seconds; END). The app was the tester's own build of 0.3.1 on Windows, with a change to its USB code (this repository's pull request 31: a stalled answer to the model query is cleared and asked again); without it the app could not read this camera's model. The loader's build and the three camera files named in the report are ours; the catalogue's name in it (1a792ad593ff9b39) is none of our commits'
+RAN   desqueeze-menu (dsqmenu-zv-v1, dsqmenu_zv_v1): put in place
+RAN   log-gamut-rows (ppitems-blk-e1-v1, ppitems_e1_v1): put in place
+RAN   log-gamut-rows (ppitems-e1-v1, ppitems_e1_v1): put in place
+RAN   open-gate-menu (ogmenu-zv-v1, ogmenu_zv_v1): put in place
+RAN   open-gate-menu (ogmenu-pal-zv-v1, ogmenu_zv_v1): skipped (for another state of the camera)
+SEEN  The try worked: everything on the card for this camera was put in place (4 modules); 1 left out, meant for the other video system; the camera stayed up a minute (the app's line). The tester's own words are about the app's USB code, see the note.
+NOT   the install, a power-on start from an installed loader, a switch-off and switch-on: this is the RAM-only try alone (the same camera's install is the next file)
+RESULT works on the tester's word (4 applied, 1 skipped, of 5); a RAM-only try counts for the loader only, not for the features on its card

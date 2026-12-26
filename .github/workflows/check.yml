@@ -109,6 +109,11 @@ jobs:
       - run: pip install -r loader/requirements-build.txt
       - run: python -B loader/build_all.py --out /tmp/loader
 
+      # The app's own read-only camera library: built to the bytes its pin names, then run in an emulator.
+      - run: pip install unicorn==2.1.4
+      - run: python -B apps/desktop/camera/build.py --out /tmp/camera --expect
+      - run: python -B apps/desktop/camera/test_keptlog.py
+
   core:
     name: Core (format, clippy, tests on the simulated camera)
     runs-on: ubuntu-22.04

@@ -77,18 +77,17 @@ class CatalogueCopy(unittest.TestCase):
         return Path(path).relative_to(self.root).as_posix()
 
     def sample(self):
-        """A firmware folder that has a data feature's file and a run record for it: (folder, feature file, run record), as paths
-        from the catalogue's root. The tests change these; which camera it is does not matter, but they are written for a data
-        feature (a code feature's file, such as the Open Gate menu's, holds modules of another shape and another status rule)."""
+        """A firmware folder that has Big 6's file and a run record for it: (folder, feature file, run record), as paths from the
+        catalogue's root. The tests change these; which camera it is does not matter, but which feature it is does: they are
+        written for a data feature with the plain recipe (a code feature's file, such as the Open Gate menu's, holds modules of
+        another shape and another status rule; a recipe with checks of its own, such as the level's, refuses the same change in
+        other words)."""
+        self.assertEqual(C.load_toml(self.root / "features/big6/feature.toml")["class"], "data")
         for vd in C.version_dirs():
-            for f in sorted(vd.glob("*.json")):
-                spec = self.root / "features" / f.stem / "feature.toml"
-                if not spec.is_file() or C.load_toml(spec)["class"] != "data":
-                    continue
-                runs = sorted((vd / "runs").glob("*_%s_*.json" % f.stem))
-                if runs:
-                    return self.rel(vd), self.rel(f), self.rel(runs[0])
-        self.fail("the catalogue has no firmware folder with a feature file and a run record")
+            f, runs = vd / "big6.json", sorted((vd / "runs").glob("*_big6_*.json"))
+            if f.is_file() and runs:
+                return self.rel(vd), self.rel(f), self.rel(runs[0])
+        self.fail("the catalogue has no firmware folder with Big 6's file and a run record for it")
 
     def every_kind(self):
         """One file of every kind the catalogue holds: {kind: path from the catalogue's root}."""

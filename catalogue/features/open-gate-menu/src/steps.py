@@ -1,0 +1,404 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+
+"""The settings a gate depends on, and Sony's four steps the item stands in for (menu.c: unfit, og_run_*), for ogmenu.py.
+
+A gate is made for one or two frame rates, the whole width of the sensor and normal recording. The block reads the camera's settings to know
+whether it fits, and it is called before Sony's own steps that open the recorder anew. A wrong address there would make it judge by some
+other setting, and no emulation would show it: the emulator puts the values where the body file says. So nothing here is taken on trust:
+every place is worked out from tables of the body's own appFw.so by Sony's own names, and a body file that is wrong ends the build.
+
+A body file's [appfw.settings]: the tables of the part of appFw.so that decides which settings exclude each other, and the settings' records.
+  names         a table of pointers to names: PRM_<setting>, then FUNC_<...>, then VAL_<setting>_<value>; a name's number is its place in it
+  types         per PRM number {u32 kind, u32 number}: kind 0 is a stored setting, and `number` its setting number
+  ranges        per PRM number {u32 first, u32 last, u32}: the numbers of its values' names
+  records       per setting number a record; its first pointer is the function that gives the word's address, or that calls it first
+  record_bytes  a record's size
+  kept          the word in use is this many bytes before the one the function gives: that one is the person's own choice
+On the FX6's branch `names` is a table of the settings {u32 kind, u32 number, u32 length, u32 place} with the names' text right behind it, and
+the item's settings are words of their own: appfw.format_words gives each one's name (`setting`), and its word must be the one the name's
+record gives.
+[appfw.steps]: the classes' function tables (mode: sequence_mode_transition, format: sequence_set_movie_format, rec:
+sequence_set_movie_rec_param, crop: sequence_set_apsc_mode on a body that can crop the sensor in the gates' modes); mode_to: the field of the
+mode step's object that holds the mode it enters; with crop also rec_new, rec_bytes and rec_made: the function that makes the rec step, the
+object's size, and one place where Sony makes one. raw_out, on a body that can send RAW to a recorder: a place where Sony asks whether it does;
+on the FX6's branch that is in the format step's code, on copies its object holds, and raw_copied is the place where the object gets them.
+"""
+
+import re
+import struct
+
+CLASSES = {"mode": "sequence_mode_transition", "format": "sequence_set_movie_format", "rec": "sequence_set_movie_rec_param",
+           "crop": "sequence_set_apsc_mode"}
+END, RUN = 0x10, 0x20                              # a class's function table: +0 0, +8 its type, +0x10 the destructor, +0x18 the deleting one, +0x20 run
+RATE = {"ntsc": ("24P", "30P", "60P"), "pal": ("25P", "50P", "100P")}      # the frame rates a gate may be made for
+# the File Formats a gate may take, as a body file names them (families.*.states.takes): how Sony's name of the value ends, and the end of the
+# name of the setting that holds the format's frame rate
+FORMATS = {"XAVC HS 4K": ("XAVC_HS_4K", "xavc_hs_4k"), "XAVC S 4K": ("XAVC_S_4K", "xavc_s_4k"), "XAVC S-I 4K": ("XAVC_SI_4K", "xavc_s_i_4k"),
+           "XAVC S HD": ("XAVC_S_HD", "xavc_s_hd")}
+NUMBERS = (6, 7, 9, 8)                              # the File Format's number for each: the same on every body
+MODES = ["SYSTEM_MODE_" + n for n in ("INIT", "BOOT", "REC_STILL", "REC_MOVIE", "PLAY_STILL", "PLAY_MOVIE_STREAM", "THUMBNAIL")]
+PAIRS = 2000                                       # values(): the bodies' own tables have over 4,000 pairs, look-alikes at most a few hundred
+RET = 0xD65F03C0
+
+
+class Wrong(Exception):
+    pass
+
+
+def need(ok, msg):
+    if not ok:
+        raise Wrong(msg)
+
+
+def sign(v, bits):
+    return v - (1 << bits) if v >> (bits - 1) else v
+
+
+class Steps:
+    def __init__(self, body, files, pointers):
+        """files: ogmenu.Files (appFw.so by address); pointers: ogmenu.rela(appFw.so), {place: value}."""
+        a = body["appfw"]
+        self.f, self.rv, self.s, self.t = files, pointers, a["settings"], a["steps"]
+        self.words = a.get("format_words")
+        self.crop = "crop" in self.t
+        self._names()
+        self._steps()
+        self._raw()
+        for w in self.words or ():
+            need(self.word(w["setting"]) == w["at"], "format_words: %s is not the word of %s" % (w["name"], w["setting"]))
+        if not self.words:
+            need(self.word("setting_file_format") == a["file_format"], "the File Format word is not the one the settings' records give")
+            need(self.word("system_mode") == self.gives(a["system_mode"]), "the system mode is not the word appfw.system_mode returns")
+
+    # ---- instructions
+    def u32(self, va):
+        return self.f.u32(va)
+
+    def call(self, va):
+        """The function a bl or b at `va` goes to, or None."""
+        w = self.u32(va)
+        return va + 4 * sign(w & 0x3FFFFFF, 26) if w >> 26 in (0x25, 0x05) else None
+
+    def gives(self, fn):
+        """The address a function `adrp x0; [mov x1;] add...; ret` returns, or None for any other function."""
+        x = {}
+        for k in range(8):
+            pc = fn + 4 * k
+            w = self.u32(pc)
+            rd, rn = w & 31, w >> 5 & 31
+            if w == RET:
+                return x.get(0)
+            if w & 0x9F000000 == 0x90000000:
+                x[rd] = (pc & ~0xFFF) + (sign((w >> 5 & 0x7FFFF) << 2 | w >> 29 & 3, 21) << 12)
+            elif w & 0xFFC00000 == 0xD2800000:                                  # movz, shift 0 or 16
+                x[rd] = (w >> 5 & 0xFFFF) << (16 if w & 0x200000 else 0)
+            elif w & 0xFF800000 == 0x91000000 and rn in x:
+                x[rd] = x[rn] + ((w >> 10 & 0xFFF) << (12 if w & 0x400000 else 0))
+            elif w & 0xFFE0FC00 == 0x8B000000 and rn in x and w >> 16 & 31 in x:
+                x[rd] = x[rn] + x[w >> 16 & 31]
+            else:
+                return None
+        return None
+
+    def forms(self, fn, target, n=80):
+        """Does the function form the address `target` in its first `n` instructions: adrp and add, or adrp and a load of a pointer to it?"""
+        page = {}
+        for pc in range(fn, fn + 4 * n, 4):
+            w = self.u32(pc)
+            rd, rn = w & 31, w >> 5 & 31
+            if w & 0x9F000000 == 0x90000000:
+                page[rd] = (pc & ~0xFFF) + (sign((w >> 5 & 0x7FFFF) << 2 | w >> 29 & 3, 21) << 12)
+            elif w & 0xFFC00000 == 0x91000000 and rn in page and page[rn] + (w >> 10 & 0xFFF) == target:
+                return True
+            elif w & 0xFFC00000 == 0xF9400000 and rn in page and self.rv.get(page[rn] + (w >> 10 & 0xFFF) * 8) == target:
+                return True
+        return False
+
+    # ---- names
+    def text(self, va, most=400):
+        return self.f.at(va, most).split(b"\0")[0].decode("latin1")
+
+    def _names(self):
+        self.prm, self.names = {}, {}
+        at, k = self.s["names"], 0
+        if self.words:                                                          # the FX6's: a table with the names' text behind it
+            size = []
+            while self.u32(at + 16 * k + 4) == k:
+                size.append((self.u32(at + 16 * k + 8), self.u32(at + 16 * k + 12)))
+                k += 1
+            self.names = {i: self.text(at + 16 * k + o) for i, (_n, o) in enumerate(size)}
+            self.top, self.prm = k - 1, {n: i for i, n in self.names.items()}
+            need(k > 10000 and len(self.prm) == k and all(re.fullmatch(r"\w+", n) and len(n) + 1 == size[i][0] for i, n in self.names.items()),
+                 "appfw.settings.names is not the table of the settings' names")
+            return
+        while at + 8 * k in self.rv:
+            self.names[k] = self.text(self.rv[at + 8 * k])
+            k += 1
+        need(k > 300, "appfw.settings.names is not a table of names")
+        self.top = k - 1
+        self.prm = {n[4:]: i for i, n in self.names.items() if n.startswith("PRM_")}
+        head = "".join({"PRM": "P", "FUNC": "F"}.get(n.split("_")[0], "-") for n in self.names.values())      # settings, functions, then values
+        need(re.match("P+F+-", head) and head.count("P") == len(self.prm) and list(self.names.values()).count("NUM_OF_PARAM_AND_FUNC_AND_VALUE") == 1,
+             "appfw.settings.names is not the table of the settings' names")
+
+    def number(self, name):
+        need(name in self.prm, "no setting %s among Sony's names" % name)
+        p = self.prm[name]
+        if self.words:
+            return p
+        kind, n = self.u32(self.s["types"] + 8 * p), self.u32(self.s["types"] + 8 * p + 4)
+        need(kind == 0 and 0 < n < 0x4000, "%s is not a stored setting" % name)
+        return n
+
+    def values(self, name):
+        """{what is stored: the name of that value} of a setting, from the long tables of pairs {u32 stored value, u32 number of its name} the
+        settings' values are turned into names' numbers with: thousands of pairs, the numbers rising. (Other tables hold the same numbers
+        in short runs, or the other way round.)"""
+        p = self.prm[name]
+        first, last = self.u32(self.s["ranges"] + 12 * p), self.u32(self.s["ranges"] + 12 * p + 4)
+        ids = [i for i in range(first, last + 1) if not self.names.get(i, "").endswith("_PRM_ALL")]
+        need(1 < len(ids) < 100 and all(self.names[i].startswith("VAL_" + name + "_") for i in ids), "%s: the names of its values" % name)
+        app, key, at, found = self.f.app, struct.pack("<I", ids[0]), -1, []
+        while True:
+            at = app.find(key, at + 1)
+            if at < 0:
+                break
+            if at % 8 != 4 or at + 8 * len(ids) > len(app):
+                continue
+            w = struct.unpack_from("<%dI" % (2 * len(ids)), app, at - 4)
+            if list(w[1::2]) == ids and self.pairs(at - 4) >= PAIRS:
+                found.append({v: self.names[i][len("VAL_" + name + "_"):] for v, i in zip(w[0::2], ids)})
+        need(len(found) == 1 and len(found[0]) == len(ids) and max(found[0]) < 64, "%s: %d lists of its values" % (name, len(found)))
+        return found[0]
+
+    def pairs(self, at):
+        """How many pairs lie in the run around the file offset `at` (counted to PAIRS): a value under 4096, a name's number above the one before."""
+        app, n = self.f.app, 1
+        for step in (-8, 8):
+            q, number = at, struct.unpack_from("<I", app, at + 4)[0]
+            while n < PAIRS and 0 <= q + step <= len(app) - 8:
+                q += step
+                v, k = struct.unpack_from("<II", app, q)
+                if v >= 4096 or not 0 < k <= self.top or (k >= number if step < 0 else k <= number):
+                    break
+                number, n = k, n + 1
+        return n
+
+    def value(self, name, end):
+        """The one stored value whose name ends so."""
+        hit = [v for v, n in self.values(name).items() if n.endswith(end)]
+        need(len(hit) == 1, "%s: %d values are named ...%s" % (name, len(hit), end))
+        return hit[0]
+
+    # ---- words
+    def place(self, number):
+        """The address the record of a setting number leads to."""
+        fn = self.rv.get(self.s["records"] + self.s["record_bytes"] * number)
+        need(fn, "setting number %#x has no record" % number)
+        got = self.gives(fn)
+        if got is None:                                                         # a function that calls the one that gives the address first
+            calls = [t for t in (self.call(fn + 4 * k) for k in range(5)) if t]
+            got = self.gives(calls[0]) if calls else None
+        need(got is not None and got >= self.f.seg1_va, "setting number %#x: its record gives no address" % number)
+        return got
+
+    def word(self, name):
+        return self.place(self.number(name)) - self.s["kept"]
+
+    # ---- the steps
+    def _steps(self):
+        self.run, self.slot = {}, {}
+        for k, cls in CLASSES.items():
+            if k not in self.t:
+                need(k == "crop", "appfw.steps names no %s" % k)
+                continue
+            at = self.t[k]
+            kind = self.rv.get(at + 8)
+            need(kind and self.rv.get(kind + 8) and self.text(self.rv[kind + 8]) == "N5model%d%sE" % (len(cls), cls), "steps.%s is not the function table of %s" % (k, cls))
+            self.slot[k], self.run[k] = at + RUN, self.rv.get(at + RUN)
+            need(self.run[k] and self.run[k] < self.f.seg0_end and self.rv.get(at + END), "%s: its run function" % cls)
+        # the mode step: at its end run() stores the mode it entered, a field of its object, as the setting after system_mode
+        n = self.number("system_mode") + 1
+        self.mode_in, self.mode_to, hits = self.place(n), self.t["mode_to"], 0
+        for pc in range(self.run["mode"], self.run["mode"] + 0x3000, 4):
+            to = self.call(pc) if self.u32(pc) >> 26 == 0x25 else None
+            if to and self.gives(to) == self.mode_in:
+                w = [self.u32(pc + 4 * j) for j in range(1, 23)]
+                field = [(x >> 10 & 0xFFF) * 4 for x in w if x & 0xFFC00000 == 0xB9400000]
+                hits += self.mode_to in field and any(x & 0xFFE00000 == 0x52800000 and x >> 5 & 0xFFFF == n for x in w)
+        need(hits == 1, "the mode step's end does not store the field %#x as setting %#x (%d places)" % (self.mode_to, n, hits))
+        if self.words:
+            need(self.names[n] == "prev_system_mode", "setting %#x is not prev_system_mode" % n)
+        if not self.crop:
+            return
+        new, size, made = self.t["rec_new"], self.t["rec_bytes"], self.t["rec_made"]
+        need(self.forms(new, self.t["rec"]) or self.forms(new, self.t["rec"] + END), "steps.rec_new does not make a sequence_set_movie_rec_param")
+        need(self.call(made) == new and size % 8 == 0 and 0xD2800000 | size << 5 in [self.u32(made - 4 * j) for j in range(1, 5)],
+             "steps.rec_made: Sony does not make a step of %#x bytes there" % size)       # mov x0, #size; operator new; ...; bl rec_new
+        self.rec_new, self.rec_end = new, self.rv[self.t["rec"] + END]
+
+    # ---- RAW output
+    def _raw(self):
+        """Whether the camera sends RAW to a recorder (over HDMI, the FX6 over SDI). Sony's own question is: RAW Output is On (0) and a RAW
+        recorder is connected (1). Both words by Sony's names; what they hold then from the place steps.raw_out, which must ask just that."""
+        self.raw, at = "raw_out" in self.t, self.t.get("raw_out")
+        if not self.raw:
+            return
+        self.raw_set, self.raw_dev = self.word("setting_raw_output"), self.word("connect_with_raw_compatible_device")
+        w = [self.u32(at + 4 * k) for k in range(8)]
+        if not self.words:
+            need(self.values("setting_raw_output") == {0: "RAW_OUTPUT_ON", 1: "RAW_OUTPUT_OFF"}, "RAW Output's values")
+            asked = [self.gives(self.call(at + 4 * k) or 0) for k in (0, 3)]             # bl; ldr w0, [x0]; cbnz w0; bl; ldr w0, [x0]; cmp w0, #1; cset eq
+            need(asked == [self.raw_set, self.raw_dev] and w[1] == w[4] == 0xB9400000 and w[2] & 0xFF00001F == 0x35000000
+                 and w[5] == 0x7100041F and w[6] & 0xFFFFFFE0 == 0x1A9F17E0, "steps.raw_out does not ask for RAW Output On and a RAW recorder connected")
+            return
+        field = {}                                                                      # the object's copies: bl; ldr w0, [x0]; str w0, [xN, #field]
+        for pc in range(self.t["raw_copied"], self.t["raw_copied"] + 0x40, 4):
+            if self.u32(pc) >> 26 == 0x25 and self.u32(pc + 4) == 0xB9400000 and self.u32(pc + 8) & 0xFFC0001F == 0xB9000000:
+                field.setdefault(self.gives(self.call(pc)), (self.u32(pc + 8) >> 10 & 0xFFF) * 4)
+        a, b = field.get(self.raw_set), field.get(self.raw_dev)
+        load = lambda x, f: f is not None and x & 0xFFC00000 == 0xB9400000 and (x >> 10 & 0xFFF) * 4 == f
+        need(load(w[0], a) and w[3] & 0xFF00001F == 0x35000000 | w[0] & 31 and load(w[4], b) and w[5] == 0x7100001F | 1 << 10 | (w[4] & 31) << 5,
+             "steps.raw_out does not ask for RAW Output On and a RAW recorder connected")       # ldr wA; ..; cbnz wA; ldr wB; cmp wB, #1
+
+    # ---- the formats and rates of a gate
+    def format_number(self, name):
+        """The File Format's stored value for a name of FORMATS."""
+        return self.value("setting_file_format", FORMATS[name][0])
+
+    def rate_setting(self, name):
+        return "setting_movie_rec_frame_rate_" + FORMATS[name][1]
+
+    def takes_checked(self, family, takes):
+        """A state's `takes` ({File Format: [frame rates]}, None for Off) with every name known to this body."""
+        need(takes and set(takes) <= set(FORMATS), "a state's takes names File Formats of %s" % ", ".join(FORMATS))
+        for name, rates in takes.items():
+            need(rates and list(rates) == [r for r in RATE[family] if r in rates], "takes, %s: rates of %s, in that order" % (name, RATE[family]))
+            have = self.values(self.rate_setting(name)).values()
+            need(all("REC_FRAME_RATE_" + r in have for r in rates), "takes: this body has no %s in %s" % (" / ".join(rates), name))
+        return {n: list(takes[n]) for n in FORMATS if n in takes}
+
+    # ---- Sony's own Rec Frame Rate items
+    def rate_items(self, items, formats, takes):
+        """appfw.rec_frame_rate: `items`, a predicate (is it the one the camera shows?) and an availability (is it greyed?) each; `formats`,
+        the File Format each is for. Sony has one for each File Format and greys it while the camera records; in Movie the block takes no
+        choice then (menu.c sony_inhibit). So every one Sony has must be here: without it the block would not notice a recording in that
+        format, nor would the De-Squeeze menu's, which goes by the same list. Each is worked out from the camera's own file: both are functions of one leaf's record (+0x70 and +0xa8, on
+        the A6700's branch 0x10 earlier), the predicate compares the File Format with this one number, and the availability is the greying
+        byte in the record of that format's own frame rate setting, by Sony's names."""
+        need(len(formats) == len(items) and list(formats) == sorted(set(formats)), "appfw.rec_frame_rate.formats: the File Format of each item, rising")
+        names, flag = self.values("setting_file_format"), {8: 0x14, 4: 8}[self.s["kept"]]
+        at = {shown: [] for shown, _greyed in items}
+        for place, value in self.rv.items():
+            if value in at:
+                at[value].append(place)
+        self.grey = {}                                                          # {File Format: the byte Sony greys its item with}
+        for n, (shown, greyed) in zip(formats, items):
+            need([self.rv.get(place + 0x38) for place in at[shown]] == [greyed], "rec_frame_rate, File Format %d: %#x and %#x are not of one leaf" % (n, shown, greyed))
+            compared, given, read = [], [], []
+            for fn, pcs in ((shown, 80), (greyed, 40)):
+                for pc in range(fn, fn + 4 * pcs, 4):
+                    w = self.u32(pc)
+                    if w == RET:
+                        break
+                    if fn == shown and w & 0xFFC0001F == 0x7100001F:                 # cmp wN, #imm
+                        compared.append(w >> 10 & 0xFFF)
+                    elif fn == greyed and w & 0xFFC00000 == 0x39400000:              # ldrb wT, [xN, #imm]
+                        read.append(w >> 10 & 0xFFF)
+                    elif fn == greyed and w >> 26 == 0x25 and self.gives(self.call(pc)):
+                        given.append(self.gives(self.call(pc)))
+                else:
+                    need(False, "rec_frame_rate, File Format %d: %#x is not one of Sony's short functions" % (n, fn))
+            need(compared == [n, 1, n], "rec_frame_rate, File Format %d: the predicate %#x compares with %s" % (n, shown, compared))
+            end = re.sub("^FILE_FO[A-Z]+_", "", names.get(n, "")).lower().replace("xavc_si_", "xavc_s_i_")
+            need(given == [self.place(self.number("setting_movie_rec_frame_rate_" + end))] and read == [flag],
+                 "rec_frame_rate, File Format %d: %#x does not read the greying of setting_movie_rec_frame_rate_%s" % (n, greyed, end))
+            self.grey[n] = given[0] + flag
+        there = self.all_rate_items(flag)
+        need(there == {tuple(x) for x in items}, "rec_frame_rate: Sony has %d of these items in its menu, the list has %d: a recording in another format would not be noticed" % (len(there), len(items)))
+        for n in FORMATS:
+            need(not any(n in (x or ()) for x in takes) or self.format_number(n) in formats, "rec_frame_rate: a state takes %s, and no item of Sony's is for it" % n)
+
+    def all_rate_items(self, flag):
+        """Every Rec Frame Rate item of Sony's menu, {(predicate, availability)}: any leaf whose availability is a short function that asks one of the
+        frame rate settings for its record and reads the greying byte there. Found among all pairs of pointers that lie as in a leaf."""
+        code, rates, seen = self.f.seg0_end, set(), {}
+        for name, p in self.prm.items():
+            if name.startswith("setting_movie_rec_frame_rate_") and self.u32(self.s["types"] + 8 * p) == 0:
+                rates.add(self.place(self.number(name)))
+
+        def greys(fn):
+            given, read = [], []
+            for pc in range(fn, min(fn + 160, code), 4):
+                w = self.u32(pc)
+                if w == RET:
+                    return len(given) == 1 and given[0] in rates and read == [flag]
+                if w & 0xFFC00000 == 0x39400000:
+                    read.append(w >> 10 & 0xFFF)
+                elif w >> 26 == 0x25:
+                    to = self.call(pc)
+                    got = self.gives(to) if 0 <= to < code else None
+                    if got:
+                        given.append(got)
+            return False
+        out = set()
+        for place, shown in self.rv.items():
+            greyed = self.rv.get(place + 0x38)
+            if greyed and not (shown | greyed) & 3 and 0 < shown < code and 0 < greyed < code:
+                if greyed not in seen:
+                    seen[greyed] = greys(greyed)
+                if seen[greyed]:
+                    out.add((shown, greyed))
+        return out
+
+    # ---- pool.h
+    def defines(self, family, takes):
+        out = ["/* Sony's settings and steps (steps.py: each place worked out from the camera's own file by Sony's own names) */",
+               "#define MODE_IN 0x%xUL" % self.mode_in, "#define MODE_TO 0x%xU" % self.mode_to]
+        out += ["#define RUN_%s 0x%xUL" % (k.upper(), v) for k, v in self.run.items()]
+        out += ["#define HAVE_CROP %d" % self.crop]
+        if self.crop:
+            out += ["#define REC_STEP_NEW 0x%xUL" % self.rec_new, "#define REC_STEP_END 0x%xUL" % self.rec_end, "#define REC_STEP_BYTES 0x%xU" % self.t["rec_bytes"]]
+        out += ["#define HAVE_RAW %d" % self.raw]
+        if self.raw:
+            out += ["#define RAW_OUT 0x%xUL" % self.raw_set, "#define RAW_DEV 0x%xUL" % self.raw_dev]
+        if self.words:
+            return out
+        used = [n for n in FORMATS if any(n in (x or ()) for x in takes)]
+        number = {n: self.format_number(n) for n in used}
+        need([number.get(n, v) for n, v in zip(FORMATS, NUMBERS)] == list(NUMBERS), "the File Formats' numbers: %s" % number)
+        none = {self.value(self.rate_setting(n), "RATE_INVALID") for n in used}
+        need(len(none) == 1, "the formats number \"no frame rate\" differently")
+
+        def mask(n, rates):
+            bits = [self.value(self.rate_setting(n), "RATE_" + r) for r in rates]
+            need(all(b < 8 and b not in none for b in bits), "%s: a frame rate's number is past the mask" % n)
+            return sum(1 << b for b in bits)
+        rows = [[mask(n, (x or {}).get(n, ())) for n in used] for x in takes]
+        mode = self.values("exposure_mode")
+        sq = [v for v, n in mode.items() if re.match(r"EXPOSURE_MODE_(SQ|TIMELAPSE)_", n)]
+        rest = [n for v, n in mode.items() if v not in sq]
+        need(len(sq) >= 6 and max(sq) < 32 and all(re.match(r"EXPOSURE_MODE_(STILL|MOVIE)_", n) for n in rest), "the exposure mode's values")
+        system = [n for _v, n in sorted(self.values("system_mode").items())]
+        need(system in (MODES, MODES[:6]), "the system mode's values")                # (the FX3's and FX30's have no mode of its own for the thumbnails)
+        out += ["#define NFMT %du                       /* %s: the File Format's number, the place of its frame rate */" % (len(used), ", ".join(used)),
+                "static const u32 FMT_NO[NFMT] = { %s };" % ", ".join(str(number[n]) for n in used),
+                "static const u32 RATE_AT[NFMT] = { %s };" % ", ".join("0x%xU" % self.word(self.rate_setting(n)) for n in used),
+                "/* the rates each state takes in each, by Sony's numbers (bit n: rate n): %s */"
+                % "; ".join("%d %s" % (k, ", ".join("%s %s" % (n, "/".join(r)) for n, r in x.items())) for k, x in enumerate(takes) if x),
+                "static const u8 TAKES[%d][NFMT] = { %s };" % (len(rows), ", ".join("{ %s }" % ", ".join("0x%x" % v for v in r) for r in rows)),
+                "#define RATE_KEPT %dU" % self.s["kept"], "#define RATE_NONE %du" % none.pop(),
+                "#define EXPOSURE_MODE 0x%xUL" % self.word("exposure_mode"), "#define SQ_MODES 0x%xU" % sum(1 << v for v in sq)]
+        if self.crop:
+            s35, now = self.values("setting_super_35mm"), self.values("apsc_full_frame_temporary_auto")
+            need(s35 == {0: "SUPER_35MM_ON", 1: "SUPER_35MM_AUTO", 2: "SUPER_35MM_OFF"}, "Super 35's values")
+            need({k: n.rsplit("_", 1)[1] for k, n in now.items()} == {0: "INVALID", 1: "ON", 2: "OFF"}, "the Super 35 override's values")
+            need(self.values("lens_size") == {0: "LENS_SIZE_APSC", 1: "LENS_SIZE_FULL"}, "the lens size's values")
+            out += ["#define SUPER35 0x%xUL" % self.word("setting_super_35mm"), "#define SUPER35_NOW 0x%xUL" % self.word("apsc_full_frame_temporary_auto"),
+                    "#define LENS_SIZE 0x%xUL" % self.word("lens_size")]
+        return out
+
+    def hooks(self, sym):
+        """The module's pointers: each step's run function in its class's table, now the block's."""
+        return [{"va": self.slot[k], "old": self.run[k], "new": sym["og_run_" + k]} for k in self.run]

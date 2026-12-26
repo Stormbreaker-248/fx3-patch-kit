@@ -1,0 +1,179 @@
+{
+ "$comment": "Made by features/third-party-battery-pct/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "third-party-battery-pct",
+ "model": "ILCE-7RM5",
+ "firmware": "4.00",
+ "recipe": {
+  "file": "features/third-party-battery-pct/recipe.py",
+  "version": 2,
+  "build": "05605117fbb232ce35ede73ea614cadb"
+ },
+ "inputs": {
+  "design": "battpct_only_a7r5_v1",
+  "variant": "pct_12",
+  "pct_sites": [
+   "0x23daf2c",
+   "0x23dafbc",
+   "0x23db17c",
+   "0x23db1e8",
+   "0x23db44c",
+   "0x23db454",
+   "0x23db470",
+   "0x23db478",
+   "0x23db4d4",
+   "0x23db538",
+   "0x23db634",
+   "0x23db644"
+  ]
+ },
+ "files": {
+  "appFw.so": "41bd8f4cda1f44c7038912837737e1ce6a650065f2108061ada30e5c7f9ce7c7"
+ },
+ "target": {
+  "model": "ILCE-7RM5",
+  "firmware": "4.00",
+  "version_txt": "31180_08.2025103103",
+  "modules": [
+   {
+    "name": "battpct_only_a7r5_v1",
+    "kind": "app-code",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23daf1c",
+      "bytes": "e1040054607841b9e0030035605841b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db16c",
+      "bytes": "3f3c00b9f40303aa81030054605841b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db43c",
+      "bytes": "0000010b604a00b980008052603200b9"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23daf2c",
+      "old": "75804639",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23dafbc",
+      "old": "95224139",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db17c",
+      "old": "75804639",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db1e8",
+      "old": "75204139",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db44c",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db454",
+      "old": "80c24239",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db470",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db478",
+      "old": "81c24239",
+      "new": "01008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db4d4",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db538",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db634",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x23db644",
+      "old": "80c24239",
+      "new": "00008052"
+     }
+    ]
+   }
+  ]
+ }
+}

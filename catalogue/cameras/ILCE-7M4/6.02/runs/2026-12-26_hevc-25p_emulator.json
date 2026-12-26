@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "hevc-25p",
+ "design": "hevc25_v1",
+ "date": "2026-12-26",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on its exact files for this body (111 checks), with a card that carries this feature among the body's own (big6, log-gamut-rows, screen-cycle, desqueeze-menu, nr-menu, ntsc-pal-popup-off, brightmag, cardspeed-off, third-party-battery-pct, hevc-25p, shutter-angle, histogram-level-overlay, open-gate-menu, nr-spatial-off, open-gate-memory, rear-screen-fill): each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. The same change has recorded from the card on an A7 IV (17 December 2026).",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-26"
+}

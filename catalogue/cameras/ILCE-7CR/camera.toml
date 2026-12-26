@@ -7,8 +7,8 @@ line = "Alpha"
 order = 4
 firmware = ["2.01"]
 kit = "a7cr-open-gate-test"
-kit_version = "0.2"
-stage = "Test ladder, then 3840×2560"
+kit_version = "0.4"
+stage = "Built from its own files; no recording reported yet"
 
 [format]
 name = "alcat/1"

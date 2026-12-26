@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 // The start-up loader's jobs as the screens run them: their steps (the libraries the core sends, in order, one service
 // session each: src-tauri/src/loader.rs), what the status library's report says, and the runner that calls the core.
 
 import { Channel, invoke as tauriInvoke } from "@tauri-apps/api/core";
+import { restartAnswer, restartFacts, type RestartReading } from "@/lib/keptlog";
 import type { TryVerdict } from "@/lib/setup";
 import type { RunMode } from "@/stubs/runs";
 import type { RunCode, RunEvent, RunStep } from "@/stubs/types";
 
-/** A loader job: the core's five, and the read-back of a RAM-only try's report. */
-export type LoaderJob = "status" | "probe" | "try" | "install" | "remove" | "fetch";
+/** A loader job: the core's five, the read-back of a RAM-only try's report, and "Why did the camera restart?", which is no
+ *  part of the loader but runs the same way (src-tauri/src/keptlog.rs). */
+export type LoaderJob = "status" | "probe" | "try" | "install" | "remove" | "fetch" | "restart";
 
 /** The steps of each job, as the core sends them (the names are the core's step names). */
 export const LOADER_STEPS: Record<LoaderJob, RunStep[]> = {
@@ -28,6 +31,7 @@ export const LOADER_STEPS: Record<LoaderJob, RunStep[]> = {
   ],
   remove: [{ id: "remove", label: "Remove the load line and the loader's folder", detail: "the next start is stock" }],
   fetch: [{ id: "read", label: "Read the try's report", detail: "writes nothing" }],
+  restart: [{ id: "read the log", label: "Read the log the image processor keeps", detail: "changes nothing" }],
 };
 
 /** The run screen's kind of run for each job. */
@@ -38,6 +42,7 @@ export const LOADER_MODE: Record<LoaderJob, RunMode> = {
   install: "install",
   remove: "remove",
   fetch: "verify",
+  restart: "read-log",
 };
 
 /** It writes to the camera beyond the session's own library and result: the person is asked first. */
@@ -71,6 +76,8 @@ export interface LoaderOutcome {
   finalReport: boolean;
   /** A fetch of the final report: what it says of the try (src-tauri/src/trial.rs). */
   verdict?: TryVerdict | null;
+  /** "Why did the camera restart?": what the image processor's log says. The log is in it for the person's own save. */
+  restart?: RestartReading | null;
 }
 
 /** The report the person is shown after a job: the last step's own report, or a fetch's. */
@@ -194,8 +201,8 @@ export interface LoaderCore {
 const TAURI_CORE: LoaderCore = { invoke: (cmd, args) => tauriInvoke(cmd, args), channel: () => new Channel<LoaderEvent>() };
 
 /**
- * A runner (store/run.ts) that runs one loader job through the core and turns its events into the run screen's. A
- * session on the camera is never cut off halfway: Stop is noted, and the session ends first.
+ * A runner (store/run.ts) that runs one loader job through the core and turns its events into the run screen's. A step
+ * on the camera is never cut off halfway: Stop goes to the core, which ends the session after the step in hand.
  */
 /** A report from the camera, into the run's log: a header line, then its lines as they are, indented. */
 function logReport(log: (line: string) => void, what: string, report: string) {
@@ -209,19 +216,32 @@ export function loaderRunner(req: LoaderRequest, onOutcome?: (o: LoaderOutcome) 
   const link = req.job === "install" ? { reportLink: req.reportLink?.trim() || null, appPid: req.appPid ?? null } : {};
   return sessionRunner(
     (invoke, onEvent) =>
-      req.job === "fetch" ? invoke<LoaderOutcome>("loader_fetch", { request, onEvent }) : invoke<LoaderOutcome>("loader_run", { request: { ...request, ...link, job: req.job }, onEvent }),
+      req.job === "fetch"
+        ? invoke<LoaderOutcome>("loader_fetch", { request, onEvent })
+        : req.job === "restart"
+          ? invoke<LoaderOutcome>("keptlog_read", { request: { model: req.model, firmware: req.firmware }, onEvent })
+          : invoke<LoaderOutcome>("loader_run", { request: { ...request, ...link, job: req.job }, onEvent }),
     onOutcome,
     core,
+    req.job !== "fetch",
   );
 }
 
-/** A runner for one service session of the core: a loader job (above), or the RAM patch over USB (src/lib/ram.ts). */
-export function sessionRunner(call: (invoke: Invoke, onEvent: ChannelLike<LoaderEvent>) => Promise<LoaderOutcome>, onOutcome?: (o: LoaderOutcome) => void, core?: LoaderCore) {
+/** A runner for one service session of the core: a loader job (above), or the RAM patch over USB (src/lib/ram.ts), which
+ * can not be ended between two steps (`cancellable` false): a half applied patch helps nobody. */
+export function sessionRunner(call: (invoke: Invoke, onEvent: ChannelLike<LoaderEvent>) => Promise<LoaderOutcome>, onOutcome?: (o: LoaderOutcome) => void, core?: LoaderCore, cancellable = false) {
   return async ({ onEvent, signal }: { onEvent: (e: RunEvent) => void; signal: AbortSignal }): Promise<void> => {
     const stamp = () => new Date().toTimeString().slice(0, 8);
     const log = (line: string) => onEvent({ kind: "log", line: `${stamp()}  ${line}` });
-    signal.addEventListener("abort", () => log("Stop asked: the session on the camera ends first; nothing after it is sent."), { once: true });
     const { invoke, channel } = core ?? TAURI_CORE;
+    signal.addEventListener(
+      "abort",
+      () => {
+        log(cancellable ? "Stop asked: the step in hand ends first; nothing after it is sent." : "Stop asked: this session ends first.");
+        if (cancellable) void invoke("loader_cancel", {}).catch(() => {});
+      },
+      { once: true },
+    );
     const ch = channel();
     ch.onmessage = (e: LoaderEvent) => (e.kind === "log" ? log(e.line) : onEvent({ kind: "step", index: e.index, state: e.state }));
     try {
@@ -231,8 +251,11 @@ export function sessionRunner(call: (invoke: Invoke, onEvent: ChannelLike<Loader
       for (const [i, s] of o.steps.entries()) if (s.report) logReport(log, `step ${i + 1} (${s.name})`, s.report);
       if (o.report) logReport(log, o.finalReport ? "the try (final)" : "the try (so far)", o.report);
       if (o.verdict) log(`The try ${o.verdict.worked ? "worked" : "did not count as worked"}: ${o.verdict.why}`);
-      log(o.message);
-      onEvent({ kind: "done", ok: o.ok, code: o.code, message: o.message, failedAt: o.failedAt ?? undefined, done: o.done });
+      // The facts of the image processor's log go there too, never the log itself; the run window says the answer.
+      if (o.restart) log(restartFacts(o.restart, new Date()));
+      const message = o.restart ? restartAnswer(o.restart).title : o.message;
+      log(message);
+      onEvent({ kind: "done", ok: o.ok, code: o.code, message, failedAt: o.failedAt ?? undefined, done: o.done });
     } catch (e) {
       log(String(e));
       onEvent({ kind: "done", ok: false, code: "STOPPED", message: String(e), done: 0 });

@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# The Noise Reduction and Roll Lock menu's places in the A7 IV 6.02 (ILCE-7M4). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ILCE-7M4-6.02.toml). Everything is checked against the camera's own files when the block is built
+# (src/nrmenu.py). appFw.so addresses as there; switch and left addresses are the coprocessor's RAM (cpapp-b.bin's place in it).
+
+model = "ILCE-7M4"
+firmware = "6.02"
+magic = 0x374d524e                      # the block's first word ("NRM7")
+design = "nrsw_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x431756
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cmp r1, #2 -> movs r1, #1
+at = 0x339e80
+old = "0229"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x33a0a4
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # ldrh r1, [r2, r1] -> uxtb r1, r1 (the gain is then 192, before the tables' first point)
+at = 0x455882
+old = "515a"
+new = "c9b2"
+
+[[left]]                                # the USB kit's temporal step (nroff_v1): the byte Sony's code tests, saved by the camera
+part = "temporal"
+address = 0x143ca55
+count = 1
+stock = 0
+value = 1
+
+[[left]]                                # the USB kit's color step (nrcoff_v1): the ten rows' enable bytes, saved by the camera
+part = "color"
+address = 0x12b4160
+count = 10
+stock = 1
+value = 0
+
+[[left]]                                # the Spatial noise reduction off feature (nrsoff_v1): its one byte
+part = "luminance"
+address = 0x1a39189
+count = 1
+stock = 0
+value = 1
+
+[roll.gate]                             # the Roll Lock, five places, in the order they are written. beq -> nop: the roll filter always takes
+at = 0x9b54b6                           # Sony's own path for a held axis
+old = "5ed0"
+new = "00bf"
+
+[roll.xy_a]                             # ldrh r2, [r2] -> movs r2, #0
+at = 0x9b5fa4
+old = "1288"
+new = "0022"
+
+[roll.xy_b]                             # ldrh r0, [r0] -> movs r0, #0
+at = 0x9b5fb0
+old = "0088"
+new = "0020"
+
+[roll.angle_1]                          # ldrsh.w r0, [r0] -> mov.w r0, #0 (the instruction's first half)
+at = 0x9b5fbe
+old = "b0f9"
+new = "4ff0"
+
+[roll.angle_2]                          # the same
+at = 0x9b5fcc
+old = "b0f9"
+new = "4ff0"
+
+[item]                                  # six items from data_index on (their menu ids are the same numbers), thirteen options from option0 on
+data_index = 0x708
+option0 = 5610
+sep_alias = 5623
+on_text = 0x200a024                     # Sony's own "On" and "Off" of its two-row items, in the camera's language
+off_text = 0x200a00f
+
+[hook]                                  # Image Quality Settings' page record: its visibility function, asked just before Movie Settings'
+record = 0x59723f0
+at = 0x20
+old = 0x1c9efbc
+
+[mode_change]                           # the getters of the mode Sony's mode change leaves (2 stills, 3 movie) and of the outer state (0: normal)
+sub = 0x28ece20                         # the word the block takes is worked out from the class's own table (nrmenu.py, step_end)
+outer = 0x28ece98

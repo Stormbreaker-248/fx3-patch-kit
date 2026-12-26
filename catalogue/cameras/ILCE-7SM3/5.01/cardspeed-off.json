@@ -1,0 +1,117 @@
+{
+ "$comment": "Made by features/cardspeed-off/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "cardspeed-off",
+ "model": "ILCE-7SM3",
+ "firmware": "5.01",
+ "recipe": {
+  "file": "features/cardspeed-off/recipe.py",
+  "version": 1,
+  "build": "7159d176e22861322ea0fb93ea413d31"
+ },
+ "inputs": {
+  "design": "cardspeed_off_a7s3_v1",
+  "inhibit_map": "0x3569f94",
+  "slot1_bl": "0x3580618",
+  "slot2_bl": "0x3580640",
+  "note": "Disables SD card media-rate inhibit checks in ILCE-7SM3 5.01 appFw.so (inhibit_map+8 mov w0,#0; ret + slot1/slot2 csel NOPs), preserving 0x400 -> 1 unavailable-mode fallback."
+ },
+ "files": {
+  "appFw.so": "eba89299273542e9de89d64f3bd380114b2b9df67a246a6927cd7a83f2043781"
+ },
+ "target": {
+  "model": "ILCE-7SM3",
+  "firmware": "5.01",
+  "version_txt": "39183_16.2026041504",
+  "modules": [
+   {
+    "name": "cardspeed_off_a7s3_v1",
+    "kind": "app-code",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3569f94",
+      "bytes": "2100805260015037"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3569f9c",
+      "old": "c100805220017837",
+      "new": "00008052c0035fd6"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3569fa4",
+      "bytes": "a1008052e000703781008052a00068376100805260006037002c4bd301781f53e003012ac0035fd6"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3580618",
+      "bytes": "5fa6ff97"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x358061c",
+      "bytes": "803a00b9"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3580620",
+      "old": "a03240391f000071e013861a",
+      "new": "1f2003d51f2003d51f2003d5"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3580640",
+      "bytes": "55a6ff97"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3580644",
+      "bytes": "803e00b9"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3580648",
+      "old": "a03240391f000071e013861a",
+      "new": "1f2003d51f2003d51f2003d5"
+     }
+    ]
+   }
+  ]
+ }
+}

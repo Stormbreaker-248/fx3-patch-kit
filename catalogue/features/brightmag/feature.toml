@@ -1,0 +1,19 @@
+id = "brightmag"
+name = "Bright Monitoring with the Focus Magnifier"
+version = "1.0.0"
+category = "display"
+summary = "Keeps Bright Monitoring on when the Focus Magnifier opens."
+use = "For photos with manual focus. Switch Bright Monitoring on with its custom key, then open the Focus Magnifier: Bright Monitoring now stays on, where the camera used to switch it off. While the magnifier is open the Bright Monitoring key itself does nothing, as before: close the magnifier to switch it on or off. Movies are not touched: the camera has no Bright Monitoring there."
+class = "code"
+when = ["session"]
+routes = ["card", "ram"]
+
+[format]
+name = "alcat/1"
+build = "376f944dc9aa76e2fe57eb9ad677fbb3"
+
+[credit]
+by = "Arcane Lantern"
+url = "https://github.com/ArcaneLantern"
+licence = "GPL-3.0-only"
+terms = "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"

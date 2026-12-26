@@ -1,0 +1,93 @@
+{
+ "$comment": "Made by features/ntsc-pal-popup-off/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "ntsc-pal-popup-off",
+ "model": "ILME-FX3",
+ "firmware": "7.02",
+ "recipe": {
+  "file": "features/ntsc-pal-popup-off/recipe.py",
+  "version": 1,
+  "build": "55ed5f60ff6417e86acddd1a54250adb"
+ },
+ "inputs": {
+  "design": "ntscpal_fx3_v1",
+  "ntsc_cbz": "0x2325170",
+  "pal_cbz": "0x2325640"
+ },
+ "files": {
+  "appFw.so": "545c5053a74e04ffbf2bbaaf80f558092dd545ed2298b2395ca547dbba58290f"
+ },
+ "target": {
+  "model": "ILME-FX3",
+  "firmware": "7.02",
+  "version_txt": "39180_21.2025122503",
+  "modules": [
+   {
+    "name": "ntscpal_fx3_v1",
+    "kind": "patchset",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325160",
+      "bytes": "572a1894150040b9e00313aa52f21d94"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325174",
+      "bytes": "a0af40b9e00400341f040071e0040054"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325630",
+      "bytes": "23291894150040b9e00313aa1ef11d94"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325644",
+      "bytes": "a0af40b9600300341f04007160030054"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325170",
+      "old": "f5300034",
+      "new": "87010014"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325640",
+      "old": "35040034",
+      "new": "21000014"
+     }
+    ]
+   }
+  ]
+ }
+}

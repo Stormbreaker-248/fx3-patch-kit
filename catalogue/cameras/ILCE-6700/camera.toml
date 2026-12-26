@@ -7,7 +7,8 @@ line = "Alpha"
 order = 11
 firmware = ["2.00"]
 kit = "a6700-open-gate-test"
-stage = "Contributed port: 4K and 5.7K"
+kit_version = "0.8"
+stage = "resaviewsgit's port: 3840×2560 records at 25p and 50p, in XAVC S-I 4K too; 5.7K can lose pictures"
 
 [format]
 name = "alcat/1"
@@ -24,6 +25,7 @@ version = "MENU › Setup › Setup Option › Version"
 usb = "MENU › Setup › USB › USB Connection Mode"
 
 [plans]
-og4k = "test"
-og57 = "test"
+og4k = "works"
+og57 = "works"
+codec = "works"
 loader = "emulated"

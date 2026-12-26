@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 /*
  * alext/1: extensions for the Arcane Lantern Patch Kit.
@@ -699,9 +700,11 @@ function checkTarget(t, entry, ext, r) {
         unknownKeys(a, ["name", "slot", "bytes", "align"], r, "E_SPACE", where);
         if (!(a.slot in SLOT_FILES)) r.add("E_SPACE", where, "slot is data or code");
         if (a.slot === "code" && m.class !== "code") r.add("E_CLASS", where, "the code slot is for code extensions");
-        if (intOf(a.bytes, LIMITS.fileBytes) === null || a.bytes === 0) r.add("E_SPACE", where, "bytes: 1 to 16 MiB");
-        if (a.align !== undefined && (intOf(a.align, 4096) === null || a.align === 0 || (a.align & (a.align - 1)) !== 0)) r.add("E_SPACE", where, "align: a power of two up to 4096");
-        allocs.set(a.name, { slot: a.slot, bytes: intOf(a.bytes, LIMITS.fileBytes) ?? 0, align: a.align ?? 16 });
+        const bytes = intOf(a.bytes, LIMITS.fileBytes);
+        const align = a.align === undefined ? 16 : intOf(a.align, 4096);
+        if (bytes === null || bytes < 1) r.add("E_SPACE", where, "bytes: 1 to 16 MiB");
+        if (align === null || align < 1 || (align & (align - 1)) !== 0) r.add("E_SPACE", where, "align: a power of two up to 4096");
+        allocs.set(a.name, { slot: a.slot, bytes: bytes ?? 0, align: align !== null && align >= 1 && (align & (align - 1)) === 0 ? align : 16 });
       });
   }
   // A body whose loader is known: the blocks must fit its slots (the newest core's) even before the kit's own modules take their part.
@@ -742,7 +745,7 @@ function checkTarget(t, entry, ext, r) {
       } else pastWhen = true;
       if (o.op === "guard") guarded = true;
       if (["write", "ptr", "tree", "load"].includes(o.op) && !(o.op === "ptr" && o.check === true)) changes = true;
-      if (o.op === "write" && o.space === "cp") cpWrite = true;
+      if ((o.op === "write" || o.op === "load") && o.space === "cp") cpWrite = true;
       if (o.if !== undefined) checkCond(o.if, ext, r, ow);
       if (o.op === "load" && m.class !== "code") r.add("E_CLASS", ow, "load places code; only code extensions may");
       if (o.op !== "wait") {

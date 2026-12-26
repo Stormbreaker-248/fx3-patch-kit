@@ -1,5 +1,6 @@
-# The Plans tab: where each body's public kit stands, in the kit's own words (its README), column by column. These are not the
-# catalogue's statuses, which come only from run records; a body's cells are in its camera.toml under [plans].
+# The Plans tab: where each body's public kit stands, column by column: by its own pages and its testers' reports. "works" means that
+# somebody has used it on that camera. These are not the catalogue's statuses, which come only from run records; a body's cells are in
+# its camera.toml under [plans].
 [format]
 name = "alcat/1"
 build = "376f944dc9aa76e2fe57eb9ad677fbb3"

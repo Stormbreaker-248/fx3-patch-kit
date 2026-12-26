@@ -10,15 +10,13 @@
 model = "ILCE-7RM5"
 firmware = "4.00"
 magic = 0x3152474f                      # the block's first word ("OGR1")
-design = { ntsc = "ogmenu_r5_v1", pal = "ogmenu_pal_r5_v1" }   # the module of each family
+design = { ntsc = "ogmenu_r5_v4", pal = "ogmenu_pal_r5_v4" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x16dac90
 system_mode = 0x28a3c28
 file_format = 0x7f1cc48
-vdf_layout = 0x35016cc
-relayout = 0
 page = 0x586c460
 page_menu_id = 35
 page_count0 = 36
@@ -93,12 +91,34 @@ rows_off = 0x500
 desc_len = 0xc0
 
 [appfw.rec_frame_rate]
-items = [[0x1bf32b4, 0x1c44364], [0x1bf3394, 0x1c441dc]]
+# Sony's own Rec Frame Rate items, one for each File Format: in Movie the item takes no choice while the one the camera shows is greyed (while recording, ...)
+formats = [5, 6, 7, 8, 9, 10, 12]
+items = [[0x1bf32b4, 0x1c44364], [0x1bf3394, 0x1c441dc], [0x1bf3474, 0x1c43fe4], [0x1bf3554, 0x1c43dec],
+         [0x1bf3634, 0x1c43c64], [0x1bf3714, 0x1c43adc], [0x1bf37f4, 0x1c4391c]]
 
 [appfw.ntsc_pal]
 place = 0x7edebe0
 ntsc = [124, 4898, 4898]
 pal = [124, 4899, 4899]
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is): the frame rate, S&Q, Super 35, the camera's mode
+names = 0x5698d20
+types = 0x430feb0
+ranges = 0x4348128
+records = 0x55b1080
+record_bytes = 48
+kept = 8                                # the person's own choice is this many bytes after the value in use
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+mode = 0x5900698
+format = 0x590bbf0
+rec = 0x590bc90
+crop = 0x59065b0                        # Super 35: this body can crop its sensor in the modes the states are made for
+mode_to = 0x76c                         # the field of a mode step that says which mode it enters
+raw_out = 0x18e14f4                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
+rec_new = 0x277b3dc                     # makes a rec step, an object of rec_bytes; rec_made: one place where Sony makes one
+rec_bytes = 0x708
+rec_made = 0x3235090
 
 [libobj]
 inst = 0x170acc
@@ -126,20 +146,49 @@ screen = "lcdfill_a7r5_v1"              # the A7R V kit's rear-screen step (S16)
 # The state is the kit's open_gate_full apply without De-Squeeze (R5, C16, L16, L19, I19, S16), the run that worked on an A7R V 4.00
 # (XAVC HS 4K at 23.98p, full frame; the kit's README and RAN_ON_BODY). R5's stored records are those of both full-frame 4K modes, 0x8c0
 # and 0x880, each in the camera's timing variant (60 Hz, 50 Hz): the kit writes both, so each family writes both (mode, mode2). C16 (the
-# full-height fine window) goes on top of R5: two of its bytes are R5's changed bytes. I19 (XAVC S-I 4K) is part of that run; the item
-# still allows only XAVC HS 4K and XAVC S 4K (6, 7), as on the other bodies: S-I with this window has not run.
+# full-height fine window) goes on top of R5: two of its bytes are R5's changed bytes. I19 (XAVC S-I 4K) was in place in that
+# run; no S-I clip with this window has been recorded.
+#
+# v2 adds the dead and hot pixel step (ddxbase by Maximapple, a7rv-open-gate-test pull request 7; the FX30's body file says how it works and why `order`
+# and `hooks` are here) and the third Rec Frame Rate item (issue 27, found by Maximapple). On this body that step alone corrects the wrong pixels: the two
+# open-gate modes read the sensor with two by two pixels joined, and Sony's list of the whole sensor names the single ones. A second step, ddxcopy
+# (src/hotpixel/, after Maximapple's own for the FX30), copies that list as Sony's converter and cutter would have written it for this picture,
+# and leaves every other list to Sony's copier. Both are emulated only, held against Sony's functions in the camera's own program.
+#
+# v4: 4K 3:2 at 29.97p too, and XAVC S-I 4K. `takes` in each state says which formats and rates it is made for. The kit's encoder steps are made
+# anew with the 29.97p rows (ogfile2560_hs_s_a7r5_v3, ogfilesi2560_a7r5_v2). Neither has run on an A7R V. Every size also carries the step for the
+# clip's information (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's codec record; after Maximapple's xml3x2 and
+# lynchseattle's xmlmeta and codeclevel). Emulated only. The tables of the states lie in data pages behind the block's own (src/ogmenu.py, Konst).
+#
+# And 4K 3:2 at 59.94p (PAL: 50p), a row of its own, by lynchseattle (a7rv-open-gate-test pull request 10): the camera's 4K 59.94p mode reads the
+# sensor as Full HD does, three by three pixels together, over the whole height (3168 x 2112), and scales that to 3840 x 2560, so it is softer than
+# 24p. Over USB it ran on an A7R V in December 2026: XAVC HS 4K 4:2:2 10-bit at 59.94p, one clip of 6 min 20 s with every frame, no restart. 50p,
+# XAVC S and the menu have not run. Its state is the 24/30p one with three steps more, as in that run: og60 (the mode's tables and its stored
+# record), ogfile2560_60p (the encoder's rows for that rate) and encmem (one word: the larger block of the encoder's memory that 4:2:2 10-bit needs
+# at that rate). The hot pixel steps leave this mode alone: they take only the two modes of the other rates.
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32). Made for this body by the rule that Sony's own pairs of
+# records follow, and checked with Sony's two routines from this body's program: emulated only.
 [families.ntsc]
 mode = 0x8c0
-mode2 = 0x880
+more = [0x880, 0x820]                 # 0x820: 59.94p and 50p
+order = ["ogfile2560_hs_s_a7r5_v3", "ogfilesi2560_a7r5_v2", "ogfile2560_60p_a7r5_v1", "encmem_a7r5_v1", "clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1", "vwin_a7r5_v2", "outsz2560_a7r5_v1", "ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1", "ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1", "zafrec_a7r5_v1", "ogh2560_a7r5_v1", "og60_a7r5_v6"]
+hooks = [["clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1"], ["ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1"], ["ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogh2560_a7r5_v1", l16 = ["vwin_a7r5_v2", "outsz2560_a7r5_v1"], l19 = ["ogfile2560_hs_s_a7r5_v2", "ogfilesi2560_a7r5_v1"], formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (24/30p)", l5 = "ogh2560_a7r5_v1", l16 = ["vwin_a7r5_v2", "outsz2560_a7r5_v1", "ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1", "ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1", "zafrec_a7r5_v1"], l19 = ["ogfile2560_hs_s_a7r5_v3", "ogfilesi2560_a7r5_v2", "clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"], "XAVC S-I 4K" = ["24P", "30P"] } },
+  { name = "4K 3:2 60p", label = "4K 3:2 (60p)", l5 = ["ogh2560_a7r5_v1", "og60_a7r5_v6"], l16 = ["vwin_a7r5_v2", "outsz2560_a7r5_v1", "ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1", "ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1", "zafrec_a7r5_v1"], l19 = ["ogfile2560_hs_s_a7r5_v3", "ogfilesi2560_a7r5_v2", "ogfile2560_60p_a7r5_v1", "encmem_a7r5_v1", "clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1"], takes = { "XAVC HS 4K" = ["60P"] } },
 ]
 
-[families.pal]                          # the same steps on a PAL camera (25p): R5's 50 Hz variant; not run on a PAL A7R V. XAVC S 4K only, as
-mode = 0x880                            # on the other bodies' PAL families (on the A7 IV only XAVC S 4K has 25p)
-mode2 = 0x8c0
+[families.pal]                          # the same steps on a PAL camera (25p): R5's 50 Hz variant; not run on a PAL A7R V
+mode = 0x880
+more = [0x8c0, 0x820]
+order = ["ogfile2560_hs_s_a7r5_v3", "ogfilesi2560_a7r5_v2", "ogfile2560_60p_a7r5_v1", "encmem_a7r5_v1", "clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1", "vwin_a7r5_v2", "outsz2560_a7r5_v1", "ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1", "ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1", "zafrec_a7r5_v1", "ogh2560_a7r5_v1", "og60_a7r5_v6"]
+hooks = [["clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1"], ["ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1"], ["ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogh2560_a7r5_v1", l16 = ["vwin_a7r5_v2", "outsz2560_a7r5_v1"], l19 = ["ogfile2560_hs_s_a7r5_v2", "ogfilesi2560_a7r5_v1"], formats = [7] },
+  { name = "4K 3:2", label = "4K 3:2 (25p)", l5 = "ogh2560_a7r5_v1", l16 = ["vwin_a7r5_v2", "outsz2560_a7r5_v1", "ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1", "ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1", "zafrec_a7r5_v1"], l19 = ["ogfile2560_hs_s_a7r5_v3", "ogfilesi2560_a7r5_v2", "clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1"], takes = { "XAVC S 4K" = ["25P"], "XAVC S-I 4K" = ["25P"] } },
+  { name = "4K 3:2 50p", label = "4K 3:2 (50p)", l5 = ["ogh2560_a7r5_v1", "og60_a7r5_v6"], l16 = ["vwin_a7r5_v2", "outsz2560_a7r5_v1", "ddxcopy_a7r5_cave_v1", "ddxcopy_a7r5_commit_v1", "ddxbase_a7r5_cave_v1", "ddxbase_a7r5_commit_v1", "zafrec_a7r5_v1"], l19 = ["ogfile2560_hs_s_a7r5_v3", "ogfilesi2560_a7r5_v2", "ogfile2560_60p_a7r5_v1", "encmem_a7r5_v1", "clipinfo_a7r5_cave_v1", "clipinfo_a7r5_commit_v1"], takes = { "XAVC HS 4K" = ["50P"] } },
 ]

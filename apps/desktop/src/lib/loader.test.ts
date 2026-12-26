@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 // The loader's jobs as the screens run them: their steps, the status report's facts, and the runner, on a made-up core.
 
 import { describe, expect, it } from "vitest";
 import type { RunEvent } from "@/stubs/types";
+import { demoRestart } from "@/stubs/keptlog";
 import { isAppPid, isCardKey, LOADER_STEPS, loaderJobWrites, loaderRunner, type LoaderEvent, type LoaderOutcome, outcomeReport, statusFacts } from "./loader";
 
 const STATUS = [
@@ -25,7 +27,7 @@ describe("the loader's jobs", () => {
     expect(LOADER_STEPS.try.map((s) => s.id)).toEqual(["part 1", "part 2", "start"]);
     expect(LOADER_STEPS.install.map((s) => s.id)).toEqual(["part 1", "part 2", "install"]);
     expect(Object.values(LOADER_STEPS).every((s) => s.length > 0)).toBe(true);
-    expect((["status", "probe", "fetch"] as const).some(loaderJobWrites)).toBe(false);
+    expect((["status", "probe", "fetch", "restart"] as const).some(loaderJobWrites)).toBe(false);
     expect((["try", "install", "remove"] as const).every(loaderJobWrites)).toBe(true);
   });
 
@@ -169,6 +171,24 @@ describe("the loader runner", () => {
     expect(lines).toContain("  | algate 1.8 …");
   });
 
+  it("reads why the camera restarted with keptlog_read, ends with the answer, and logs the facts but never the log", async () => {
+    const read = { ...demoRestart("ILCE-7M4", "6.02"), message: "The image processor's log was read. Nothing was changed on the camera." };
+    expect(read.restart?.text).toBeTruthy();
+    const { calls, seen, got } = await runOnce({ job: "restart", model: "ILCE-7M4", firmware: "6.02", cardKey: "07".repeat(32) }, read);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].cmd).toBe("keptlog_read");
+    // It takes no key: it is no part of the loader.
+    expect(calls[0].args.request).toEqual({ model: "ILCE-7M4", firmware: "6.02" });
+    expect(seen.at(-1)).toMatchObject({ kind: "done", ok: true, code: "OK", message: "The camera restarted by itself." });
+    const lines = seen.flatMap((e) => (e.kind === "log" ? [e.line.slice(10)] : []));
+    expect(lines.some((l) => /1 restart since the log was last cleared.*task CAM_VD_SEQUENCE/.test(l))).toBe(true);
+    expect(JSON.stringify(seen)).not.toContain(read.restart?.text.trim());
+    expect(got?.restart).toBe(read.restart);
+    // One that failed ends with the core's reason.
+    const failed = { ...OUTCOME, ok: false, code: "STEP_REFUSED" as const, message: "The log could not be read: the camera gave no buffer.", steps: [], done: 0, failedAt: 0, restart: null };
+    expect((await runOnce({ job: "restart", model: "ILCE-7M4", firmware: "6.02" }, failed)).seen.at(-1)).toMatchObject({ kind: "done", ok: false, message: failed.message });
+  });
+
   it("ends a refused job with its code and the step it stopped at", async () => {
     const refused = { ...OUTCOME, ok: false, code: "STEP_REFUSED" as const, message: "start REFUSED_TRIED", done: 2, failedAt: 2 };
     const { seen } = await runOnce({ job: "try", model: "ILCE-7M4", firmware: "6.02", cardKey: "07".repeat(32) }, refused);
@@ -179,5 +199,22 @@ describe("the loader runner", () => {
     const { seen, got } = await runOnce({ job: "status", model: "ILCE-7M4", firmware: "6.02" }, new Error("The loader step stopped"));
     expect(got).toBeNull();
     expect(seen.at(-1)).toMatchObject({ kind: "done", ok: false, code: "STOPPED" });
+  });
+
+  it("invokes loader_cancel on abort for multi-step jobs, not fetch", async () => {
+    for (const job of ["try", "fetch", "restart"] as const) {
+      const calls: string[] = [];
+      const ac = new AbortController();
+      const core: NonNullable<Parameters<typeof loaderRunner>[2]> = {
+        invoke: async <T,>(cmd: string): Promise<T> => {
+          calls.push(cmd);
+          if (cmd !== "loader_cancel") ac.abort();
+          return OUTCOME as T;
+        },
+        channel: () => ({ onmessage: () => {} }),
+      };
+      await loaderRunner({ job, model: "ILCE-7M4", firmware: "6.02" }, undefined, core)({ onEvent: () => {}, signal: ac.signal });
+      expect(calls).toEqual(job === "fetch" ? ["loader_fetch"] : [job === "restart" ? "keptlog_read" : "loader_run", "loader_cancel"]);
+    }
   });
 });

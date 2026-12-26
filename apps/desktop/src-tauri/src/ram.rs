@@ -375,7 +375,7 @@ fn on_camera(
     let keys = loader::login_keys(&root).map_err(refuse)?;
     // The camera's model must be known for a check too: it is this one patch for this one body.
     let names = names_of(cat, &request.model, &request.firmware);
-    let mut t = open_service(&request.model, names, true, emit)?;
+    let mut t = open_service(&request.model, names, true, None, emit)?;
     let mut o = loader::run_plan(
         t.as_mut(),
         &keys,
@@ -383,6 +383,7 @@ fn on_camera(
         &known,
         &judge,
         request.action.done_message(request.style),
+        None,
         emit,
     );
     if o.ok && request.action == Action::Check {
@@ -450,6 +451,7 @@ mod tests {
             &known,
             &judge,
             action.done_message(style),
+            None,
             &|_| {},
         );
         (o, c.loads as usize)

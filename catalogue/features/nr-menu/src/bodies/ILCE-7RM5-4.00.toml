@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# The Noise Reduction and Roll Lock menu's places in the A7R V 4.00 (ILCE-7RM5). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ILCE-7RM5-4.00.toml). What each key is: ILCE-7M4-6.02.toml.
+
+model = "ILCE-7RM5"
+firmware = "4.00"
+magic = 0x3152524e                      # "NRR1"
+design = "nrsw_r5_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x4a16f8
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cbz r1 -> movs r1, #1
+at = 0x374372
+old = "f1b1"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x374734
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # ldrh r1, [r2, r1] -> uxtb r1, r1 (the gain is then 68)
+at = 0x4c60a8
+old = "515a"
+new = "c9b2"
+
+[roll.gate]                             # the Roll Lock, five places, in the order they are written. beq -> nop: the roll filter always takes
+at = 0xa8c08e                           # Sony's own path for a held axis
+old = "5ed0"
+new = "00bf"
+
+[roll.xy_a]                             # ldrh r2, [r2] -> movs r2, #0
+at = 0xa8cb7c
+old = "1288"
+new = "0022"
+
+[roll.xy_b]                             # ldrh r0, [r0] -> movs r0, #0
+at = 0xa8cb88
+old = "0088"
+new = "0020"
+
+[roll.angle_1]                          # ldrsh.w r0, [r0] -> mov.w r0, #0 (the instruction's first half)
+at = 0xa8cb96
+old = "b0f9"
+new = "4ff0"
+
+[roll.angle_2]                          # the same
+at = 0xa8cba4
+old = "b0f9"
+new = "4ff0"
+
+[item]
+data_index = 0x708
+option0 = 5610
+sep_alias = 5623
+on_text = 0x200a024
+off_text = 0x200a00f
+
+[hook]
+record = 0x58a73f0
+at = 0x20
+old = 0x1c5fe6c
+
+[mode_change]
+sub = 0x28a3c50
+outer = 0x28a3cc8

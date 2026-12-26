@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "nr-menu",
+ "design": "nrsw_v3",
+ "date": "2026-12-26",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on its exact files for this body (111 checks), with a card that carries this feature among the body's own (big6, log-gamut-rows, screen-cycle, desqueeze-menu, nr-menu, ntsc-pal-popup-off, brightmag, cardspeed-off, third-party-battery-pct, hevc-25p, shutter-angle, histogram-level-overlay, open-gate-menu, nr-spatial-off, open-gate-memory, rear-screen-fill): each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. The block's cases (10,749, the camera's own roll code among them) and Sony's own menu code of this body run on it (265 checks, with and without the Open Gate item) pass. It has not run on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-26"
+}

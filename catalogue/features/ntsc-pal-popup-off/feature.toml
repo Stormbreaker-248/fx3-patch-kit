@@ -1,0 +1,19 @@
+id = "ntsc-pal-popup-off"
+name = "Skip the NTSC/PAL start message"
+version = "1.0.0"
+category = "display"
+summary = "Leaves out the message Running on NTSC / Running on PAL when it would come again. The first start after a battery change still shows it. NTSC/PAL itself does not change."
+use = "Nothing to set. It is for a camera whose NTSC/PAL Selector is not on the usual system of its region: that camera shows Running on NTSC or Running on PAL when it starts. The first switch-on after a battery change still shows it, because it comes before the card's changes are in place. At a normal switch-on later, Sony's own code leaves it out by itself, as far as we can read, so you will often see no difference. What this takes away is the message coming again, for example when you switch the camera off and straight on again soon after a battery change. NTSC/PAL, your settings and your recordings stay as they are."
+class = "code"
+when = ["session"]
+routes = ["card", "ram"]
+
+[format]
+name = "alcat/1"
+build = "376f944dc9aa76e2fe57eb9ad677fbb3"
+
+[credit]
+by = "Arcane Lantern"
+url = "https://github.com/ArcaneLantern"
+licence = "GPL-3.0-only"
+terms = "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"

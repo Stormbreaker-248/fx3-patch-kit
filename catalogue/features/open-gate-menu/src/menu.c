@@ -7,15 +7,21 @@
  *
  * A state is every byte the kit's proven steps of that state write:
  *   level 19  av-cam.bin through /dev/mem (a mapping without O_SYNC; each write read back through the mapping and through the kernel's own
- *             view, a pread of /dev/mem) and libmpr.so through /proc/self/mem (read back in this process's memory)
+ *             view, a pread of /dev/mem) and libmpr.so through /proc/self/mem (read back in this process's memory); on a body whose state
+ *             also makes its clips play in the camera, instructions of av-cam.bin too (HAVE_CODE, code_open)
  *   level 16  coprocessor RAM words, level 5  the 13 sensor table sites and the stored drive-parameter record of the family's mode (found
  *             through the sensor control object's pointers): both as 64-byte line transfers (sen_dma_transfer) through a 4 KB buffer from
  *             dmm_alloc
- * A commit: stills or movie; the File Format the state needs; every level in a known state; every guard as in the files; for any state but
- * Off the raw write buffer's words in place (the block puts them itself where the camera allows it). Then level 19, 16, 5, each from its own
- * state to the target, only the spans that differ; each write read back; on any failure everything this commit wrote is put back (reverse
- * order).
- * Freestanding and position independent: no relocations, no data section; the images are decoded into an anonymous mapping per call.
+ * A commit: stills or movie; the settings the state needs (File Format, a frame rate it is made for, no S&Q, no Super 35); every level in a
+ * known state; every guard as in the files; for any state but Off the raw write buffer's words in place (the block puts them itself where
+ * the camera allows it). Then level 19, 16, 5, each from what it holds to the target, only the spans that differ; each write read back; on
+ * any failure everything this commit wrote is put back (reverse order). In movie mode a choice is only remembered; on a body whose gates go in
+ * from playback (FROM_PLAYBACK) a choice is remembered in every mode.
+ * The block also stands in for the run functions of Sony's own steps that enter movie mode or open its recorder anew, and puts Off, or the
+ * chosen state, in place before them (THE CHOICE AND THE STATE, below).
+ * Freestanding and position independent: no relocations, no data section; the images are decoded into an anonymous mapping per call. The big
+ * tables (the states' bytes, the guards, the item's records) are not in the block: they lie in the data slot behind the item's own page
+ * (KONST), so that the block stays small on the bodies whose room for code every item shares.
  */
 typedef unsigned long u64;
 typedef unsigned int u32;
@@ -29,19 +35,24 @@ typedef u64 (*free_t)(u32 handle);
 typedef u32 (*xfer_t)(u32 dir, u64 src, u64 dst, u32 size);
 typedef int (*mktext_t)(void *table, const char *text, void *record_ptr);
 
+#define LABEL_BYTES 24
 struct span { u32 addr; u16 len; u8 area; u8 level; };
 struct gspan { u32 addr; u8 len; u8 area; u16 off; };
 struct dmmw { u32 addr; u8 val[4]; };
-struct label { u32 at_text, at_help, text, help; char s[12]; };
+struct label { char s[LABEL_BYTES]; };
 /* the rear-screen step's words: stock = the 16:9 letterbox, fill = the 3:2 view */
 struct scrw { u32 addr; u8 stock[4]; u8 fill[4]; };
 struct sguard { u32 addr; u8 len; u8 b[16]; };
+_Static_assert(sizeof(struct span) == 8 && sizeof(struct gspan) == 8 && sizeof(struct label) == LABEL_BYTES && sizeof(struct scrw) == 12
+               && sizeof(struct sguard) == 24, "the tables' records are as ogmenu.py packs them");
 #define A_CP 0
 #define A_REC 1
 #define A_REC2 4                    /* MODE_ID2's stored record (a body whose kit writes the records of two modes, such as the A7R V's) */
                                     /* with NMORE: A_REC2 + j is MORE_ID[j]'s stored record (the ZV-E10 II's kit writes five) */
 #define A_AV 2
 #define A_LM 3
+#define A_CODE 16                   /* av-cam.bin's instructions (file offsets), written by code_write() only */
+#define ON_CP(area) ((area) == A_CP || (area) == A_REC || ((area) >= A_REC2 && (area) < A_CODE))      /* the coprocessor's memory */
 #include "pool.h"
 
 /* A NEW item in Movie Settings (its own item number, menu id and option numbers; descriptor and rows in the data page), registered through
@@ -57,21 +68,25 @@ struct hdr {
 /* The data page: staged, gets, commits, the last state shown; `label` the install state (0 not tried, 9 in progress, 1 registered and
  * listed; 2 libObj not found or not the code expected, 3 no text record made, 6 the page not as expected, 7 its next child slot is not
  * free, 8 the item is already registered, 10 a registration did not read back, 11 /proc/self/mem not open, 12 the child entry or count
- * did not read back); the state of each level (19, 16, 5; 0xff none); err (0 ok, see E_*); spans written by the last commit; 1 when an
- * undo did not complete; `vis` counts the calls of the page's visibility function; `inst` is 1 once the item is listed; the RecordPtrs */
-struct data { u32 staged, gets, commits, last, label, dbg, lv[3], err, wrote, undo_failed, fmt, pad, vis, inst, tid, gerr, unit_prev, keyst; u64 rec[2 * NLABELS]; };
+ * did not read back, 13 the block's tables are not as they were built); the state of each level (19, 16, 5; 0xff none); err (0 ok, see
+ * E_*); spans written by the last commit; 1 when an undo did not complete; `vis` counts the calls of the page's visibility function; `inst`
+ * is 1 once the item is listed; `want` the person's choice (0 none since the battery was put in, else the state + 1, with PEND while it
+ * waits to be put in place); the RecordPtrs */
+struct data { u32 staged, gets, commits, last, label, dbg, lv[3], err, wrote, undo_failed, fmt, pad, vis, inst, tid, gerr, want, keyst; u64 rec[2 * NLABELS]; };
 /* The first six words, as a reader of the data page sees them: staged, gets, commits, last, label, dbg.
  *   commits  low 16 bits: how many times Sony called the commit; high 16 bits: the option number it passed last
  *   last     the state the getter last read (0 Off, 1.. a gate)
- *   dbg      the last commit's report: bits 0-7 the error (E_*), 8-11 the level 5 state, 12-15 level 16, 16-19 level 19 (0xf: none of the
- *            states), 20-25 the File Format, 26-29 the target state (0xf: not a row), 30-31 the system mode - 1
+ *   dbg      the last commit's report: bits 0-3 the error (E_*), 4-7 for E_FORMAT which settings do not fit (unfit's lowest four bits; none
+ *            of them: RAW output), 8-11 the level 5 state, 12-15 level 16, 16-19 level 19 (0xf: none of the states, 0xe: some of one and some
+ *            of another), 20-25 the File Format, 26-29 the target state (0xf: not a row), 30-31 the system mode - 1
  * and the getter's own error is `gerr`, the title's text id `tid`. */
 __attribute__((section(".text.0hdr"), used)) static const volatile struct hdr H = { MAGIC, 1, 0, 0, 0, 0, 0, 0, 0, 0, { 0, 0, 0, 0, 0, 0 } };
 
 #define FN(type, addr) ((type)(H.base + (addr)))
 #define DATA() ((volatile struct data *)H.data)
 #define NONE 0xffu
-enum { E_OK, E_MODE, E_ALIAS, E_FORMAT, E_DMM, E_UNKNOWN, E_GUARD, E_SETUP, E_RECORD, E_MEM, E_WRITE, E_UNDO, E_LIBMPR };
+#define MIXED 0xfeu                     /* a level that is partly in one state and partly in another */
+enum { E_OK, E_MODE, E_ALIAS, E_FORMAT, E_DMM, E_UNKNOWN, E_GUARD, E_SETUP, E_RECORD, E_MEM, E_WRITE, E_UNDO, E_LIBMPR, E_BUSY, E_TABLES };
 
 static inline long sc1(long n, long a)
 {
@@ -106,14 +121,52 @@ static inline long sc6(long n, long a, long b, long c, long d, long e, long f)
 }
 #define MAPPED(m) (((m) & 0xfff) == 0 && (unsigned long)(m) < 0xfffffffffffff000UL)
 
+/* THE TABLES. pool.h names them as places in KONST: the pages of the data slot behind the item's own page, which the start-up card writes
+ * before anything of Sony's leads to the block. Nothing writes them afterwards, but they are ordinary memory of the camera's app. So every
+ * piece of work on the camera, and the item's own making, begins with their sum: with one wrong byte nothing is read by them and nothing is
+ * written. The sum takes eight bytes at a time, each by exclusive or and an odd factor, so one wrong byte always gives another sum.
+ * What the block decides with before that (which settings a state takes, the rows' numbers) is in the block itself. */
+#define KONST_VA (H.data + 0x1000UL)
+#define KONST ((const u8 *)KONST_VA)
+__attribute__((noinline)) static u32 konst_ok(void)
+{
+    const volatile u64 *k = (const volatile u64 *)KONST_VA;
+    u64 h = KONST_SUM0;
+    for (u32 i = 0; i < KONST_BYTES / 8; i++) h = (h ^ k[i]) * 0x100000001b3UL;
+    return h == KONST_SUM;
+}
+
 #ifdef NO_SYSMODE
 static u32 sysmode(void) { return 3u; }          /* a body without stills (the FX6's branch): always movie */
+#define HAVE_STILLS 0
+_Static_assert(!HAVE_CODE, "a body whose gates go in from playback changes none of the player's instructions");
 #else
 static u32 sysmode(void)
 {
     u32 *m = FN(mode_t_, APPFW_SYSTEM_MODE)();
     return m ? *m : 0;
 }
+#define HAVE_STILLS 1
+#endif
+#ifndef FROM_PLAYBACK
+#define FROM_PLAYBACK 0                 /* 1: a gate goes in only on the way from Movie into playback (THE CHOICE AND THE STATE) */
+#endif
+_Static_assert(!FROM_PLAYBACK || HAVE_STILLS, "a body without stills has a way in of its own");
+static u32 word(u64 at) { return *(const volatile u32 *)(H.base + at); }
+/* The mode the camera's pipeline is really in (2 stills, 3 movie, 4-6 playback, 0 and 1 starting up). sysmode() is the mode asked for:
+ * Sony's mode step runs later, in a thread of its own, and writes this word at its end. */
+static u32 mode_in(void) { return word(MODE_IN); }
+
+/* WHY STATE k DOES NOT TAKE THE CAMERA'S PRESENT SETTINGS: 0 it takes them, else bits. A gate is every byte Sony's own modes of the frame
+ * rates it is made for read (24p, 24p and 30p, on PAL 25p), over the whole width of the sensor, for normal recording. With another setting
+ * Sony's recorder finds no entry for what it is asked and does not open. */
+#if HAVE_RAW
+/* RAW goes out to a recorder, by Sony's own question: RAW Output is On and a RAW recorder is connected. The sensor then runs in modes of
+ * its own (0x28xx), which no gate is made for; on the A7S III, the A7R V, the FX3s, the FX6 and the ZV-E1 they read a record of the sensor
+ * receiver's timing that a gate changes. */
+static u32 raw_out(void) { return word(RAW_OUT) == 0 && word(RAW_DEV) == 1; }
+#else
+static u32 raw_out(void) { return 0; }
 #endif
 #ifdef FMT_WORDS
 /* A body whose state needs several settings (the FX6's: codec, video format, frame rate, scan mode, S&Q off, proxy off): pool.h's FMTW_AT
@@ -122,36 +175,54 @@ static u32 fmt_fails(u32 k)
 {
     u32 r = 0;
     for (u32 i = 0; i < FMT_WORDS; i++) {
-        u32 v = *(const volatile u32 *)(H.base + FMTW_AT[i]);
+        u32 v = word(FMTW_AT[i]);
         if (v >= 32 || !(FMTW[k][i] >> v & 1)) r |= 1u << i;
     }
     return r;
 }
-static u32 format_now(void) { return fmt_fails(NST > 1 ? 1 : 0); }   /* the data page's `fmt`: the words the first gate does not take */
+static u32 unfit(u32 k) { return k ? fmt_fails(k) | raw_out() << FMT_WORDS : 0; }     /* the bit past the words': RAW output */
+static u32 format_now(void) { return unfit(NST > 1 ? 1 : 0); }       /* the data page's `fmt`: what is against the first gate */
 #else
-static u32 format_now(void) { return *(const volatile u32 *)(H.base + APPFW_FILE_FORMAT); }
+/* Bits: 1 File Format, 2 its frame rate, 4 S&Q or time-lapse, 8 the camera crops the sensor to Super 35, 16 RAW output. Sony keeps one
+ * frame-rate word per File Format; while the camera can not use that rate the word holds RATE_NONE and the person's own choice is
+ * RATE_KEPT bytes further.
+ * TAKES[k][i]: the rates state k takes in the File Format FMT_NO[i], a bit for each of Sony's numbers; 0 when it does not take the format. */
+static u32 format_now(void) { return word(APPFW_FILE_FORMAT); }
+static u32 unfit(u32 k)
+{
+    if (!k) return 0;
+    u32 f = format_now(), r = 1u, v;
+    for (u32 i = 0; i < NFMT; i++)
+        if (FMT_NO[i] == f && TAKES[k][i]) {
+            v = word(RATE_AT[i]);
+            if (v == RATE_NONE) v = word(RATE_AT[i] + RATE_KEPT);
+            r = v < 8 && (TAKES[k][i] >> v & 1) ? 0 : 2u;
+        }
+    v = word(EXPOSURE_MODE);
+    if (v < 32 && (SQ_MODES >> v & 1)) r |= 4u;
+#if HAVE_CROP
+    /* Sony's own rule (its set_apsc_mode_i): Super 35 On; or Auto, and either the button's override says On or it says nothing and the lens
+     * is an APS-C one. */
+    v = word(SUPER35);
+    u32 o = word(SUPER35_NOW);
+    if (v == 0 || (v == 1 && (o == 1 || (o == 0 && word(LENS_SIZE) == 0)))) r |= 8u;
+#endif
+    if (raw_out()) r |= 16u;
+    return r;
+}
 #endif
 
-/* After the rear-screen words changed in movie mode, ask VDF for a fresh automatic layout (RELAYOUT; off on every body so far: the sensor
- * tables are read when movie mode is entered, so the picture follows at the next entry anyway). appFw's vdf_set_yuv_layout wrapper (lock,
- * layout, unlock) with an all-zero request, which is case 0, an automatic layout, as on entering movie mode. */
-typedef void (*layout_t)(void *in, void *out);
-__attribute__((noinline)) static void relayout(void)
-{
-    volatile u32 io[16];
-    for (u32 k = 0; k < 16; k++) io[k] = 0;                              /* request 48 bytes, answer 16 (a loop, not an initializer: no memset call) */
-    FN(layout_t, APPFW_VDF_LAYOUT)((void *)io, (void *)(io + 12));
-}
-
 /* In movie mode a choice waits while the Rec Frame Rate item the camera shows is greyed (while recording, ...): Sony's own predicate
- * (+0x70, which variant is listed) and availability (+0xa8) of its two Rec Frame Rate items, called as they are. */
+ * (+0x70, which variant is listed) and availability (+0xa8) of its Rec Frame Rate items (one per File Format; pool.h RFR_ITEMS), called
+ * as they are. */
 #define OK_MODE 3u
 typedef u32 (*u32fn)(void);
 static u32 sony_inhibit(void)
 {
     u32 r = 0;
-    if (FN(u32fn, RFR_A_COND)() & 0xff) r |= FN(u32fn, RFR_A_AVAIL)() & 0xff;
-    if (FN(u32fn, RFR_B_COND)() & 0xff) r |= FN(u32fn, RFR_B_AVAIL)() & 0xff;
+#define RFR_ONE(cond, avail) if (FN(u32fn, cond)() & 0xff) r |= FN(u32fn, avail)() & 0xff;
+    RFR_ITEMS(RFR_ONE)
+#undef RFR_ONE
     return r != 0;
 }
 /* A choice is taken in stills (2) and in movie (3); in movie not while Sony's own Rec Frame Rate item is greyed. The item and its rows are
@@ -168,6 +239,9 @@ struct io {
     u64 recm[NMORE];
 #endif
     long mfd; volatile u8 *av; u64 avmap;
+#if HAVE_CODE
+    u64 cres; volatile u8 *code[NCODE];
+#endif
     long pm; u64 lm;
     u8 *scr; u64 scrlen;
 };
@@ -239,9 +313,95 @@ __attribute__((noinline)) static u32 find_record(struct io *io)
     return io->rec + REC > CP_HI;
 }
 
+#if HAVE_CODE
+/* INSTRUCTIONS OF THE RUNNING av-cam.bin, for a body whose kit has a step that makes its own clips play in the camera (pool.h: the pages
+ * CODE_AT, the bytes in SPANS as area A_CODE). av-cam.bin runs in the kernel at CODE_KVA + file offset, from the memory at AVCAM_PHYS that
+ * /dev/mem shows. Its tables are data; an instruction is more: a processor may hold the old one in its instruction cache, filed under the
+ * address the kernel fetches it from. So, as the kits' own step does it (readcheck.c levels 29 and 30, which ran on an FX3 and an FX2):
+ *   - a page is mapped at an address with the kernel address's offset from a CODE_ALIGN boundary (2 MB), so that an invalidation through
+ *     this mapping reaches the line the kernel's fetches use; an instruction cache that CTR_EL0 calls neither PIPT nor VIPT is refused;
+ *   - every word written is one aligned 32-bit store: no processor can see half an instruction. The words of a span are written in the
+ *     order of their addresses both ways, and only the words that differ;
+ *   - after them the lines are cleaned to the point of unification and the instruction cache is invalidated there, both broadcast to every
+ *     processor (inner shareable), then dsb ish and isb;
+ *   - that sequence runs once over every span before anything is written: were it not allowed here, this process would end at that point,
+ *     with nothing changed;
+ *   - every other byte of each page must be as in the file, in the mapping and in the kernel's own view (guards_ok, by the page's sum).
+ * A commit runs on stills or in movie mode only: the instructions are the player's, and nothing plays then. The change is in memory: a
+ * cold boot loads av-cam.bin from the camera's flash again. */
+static void code_sync(volatile u8 *at, u32 n)
+{
+    for (u32 o = 0; o < n; o += 4) __asm__ volatile("dc cvau, %0" : : "r"(at + o) : "memory");
+    __asm__ volatile("dsb ish" : : : "memory");
+    for (u32 o = 0; o < n; o += 4) __asm__ volatile("ic ivau, %0" : : "r"(at + o) : "memory");
+    __asm__ volatile("dsb ish\n\tisb" : : : "memory");
+}
+static volatile u8 *code_at(struct io *io, u32 addr)              /* a file offset in this process, 0 while the pages are not mapped */
+{
+    for (u32 p = 0; p < NCODE; p++) if (CODE_AT[p] == (addr & ~0xfffu)) return io->code[p] ? io->code[p] + (addr & 0xfff) : 0;
+    return 0;
+}
+/* `n` bytes of the kernel's own view, and the same in the mapping where the pages are mapped. 0 on success. */
+static u32 code_read(struct io *io, u32 addr, u32 n, u8 *dst)
+{
+    volatile u8 *at = code_at(io, addr);
+    if (sc4(67, io->mfd, (long)dst, n, (long)(AVCAM_PHYS + addr)) != (long)n) return 1;
+    return at && !same(at, dst, n);
+}
+__attribute__((noinline)) static u32 code_open(struct io *io)
+{
+    u64 ctr;
+    __asm__ volatile("mrs %0, ctr_el0" : "=r"(ctr));
+    if ((ctr >> 14 & 3) < 2) return E_SETUP;                                    /* L1Ip: 2 VIPT, 3 PIPT */
+    long m = sc6(222, 0, CODE_ALIGN + 4096, 0, 0x22, -1, 0);                    /* the addresses only: PROT_NONE, PRIVATE|ANONYMOUS */
+    if (!MAPPED(m)) return E_MEM;
+    io->cres = (u64)m;
+    for (u32 p = 0; p < NCODE; p++) {
+        u64 va = (u64)m + ((CODE_KVA + CODE_AT[p] - (u64)m) & (CODE_ALIGN - 1));
+        if (sc6(222, (long)va, 4096, 3, 0x11, io->mfd, (long)(AVCAM_PHYS + CODE_AT[p])) != (long)va) return E_MEM;   /* SHARED|FIXED */
+        io->code[p] = (volatile u8 *)va;
+    }
+    for (u32 i = 0; i < NSPAN; i++) if (SPANS[i].area == A_CODE) code_sync(code_at(io, SPANS[i].addr), SPANS[i].len);
+    return E_OK;
+}
+__attribute__((noinline)) static u32 code_write(struct io *io, u32 addr, u32 n, const u8 *src)
+{
+    volatile u8 *at = code_at(io, addr);
+    u32 bad = 0;
+    if (!at) return 1;
+    for (u32 o = 0; o < n && !bad; o += 4) {
+        u32 v = le32(src + o);
+        u8 kv[4];
+        if (*(volatile u32 *)(at + o) == v) continue;
+        *(volatile u32 *)(at + o) = v;
+        bad = code_read(io, addr + o, 4, kv) || le32(kv) != v;
+    }
+    code_sync(at, n);
+    return bad;
+}
+/* The sum of page `p` with the bytes of the states as 0: 64 bits, each byte by exclusive or and an odd factor, so that one wrong byte
+ * always gives another sum. ogmenu.py makes CODE_SUM the same way from the camera's file. */
+static u32 code_page_ok(struct io *io, u32 p)
+{
+    u64 h = CODE_SUM0;
+    u8 b[256];
+    for (u32 at = CODE_AT[p]; at < CODE_AT[p] + 4096; at += 256) {
+        if (code_read(io, at, 256, b)) return 0;
+        for (u32 i = 0; i < NSPAN; i++)
+            if (SPANS[i].area == A_CODE)
+                for (u32 j = 0; j < SPANS[i].len; j++) if (SPANS[i].addr + j - at < 256) b[SPANS[i].addr + j - at] = 0;
+        for (u32 j = 0; j < 256; j++) h = (h ^ b[j]) * 0x100000001b3UL;
+    }
+    return h == CODE_SUM[p];
+}
+#endif
+
 static u32 rd_span(struct io *io, u32 area, u32 addr, u32 n, u8 *dst)
 {
     if (area == A_CP) return cp_read(io, addr, n, dst);
+#if HAVE_CODE
+    if (area == A_CODE) return code_read(io, addr, n, dst);
+#endif
     if (area == A_REC) return addr + n > REC || cp_read(io, io->rec + addr, n, dst);
 #ifdef MODE_ID2
     if (area == A_REC2) return addr + n > REC || cp_read(io, io->rec2 + addr, n, dst);
@@ -258,6 +418,9 @@ __attribute__((noinline)) static u32 wr_span(struct io *io, const struct span *s
 {
     if (s->area == A_CP) return cp_write(io, s->addr, s->len, src);
     if (s->area == A_REC) return cp_write(io, io->rec + s->addr, s->len, src);
+#if HAVE_CODE
+    if (s->area == A_CODE) return code_write(io, s->addr, s->len, src);
+#endif
 #ifdef MODE_ID2
     if (s->area == A_REC2) return cp_write(io, io->rec2 + s->addr, s->len, src);
 #endif
@@ -281,6 +444,9 @@ __attribute__((noinline)) static u32 wr_span(struct io *io, const struct span *s
 
 static void io_close(struct io *io)
 {
+#if HAVE_CODE
+    if (io->cres) sc2(215, (long)io->cres, CODE_ALIGN + 4096);          /* the pages mapped over the reservation go with it */
+#endif
     if (io->avmap) sc2(215, (long)io->avmap, AV_LEN);
     if (io->mfd >= 0) sc1(57, io->mfd);
     if (io->pm >= 0) sc1(57, io->pm);
@@ -300,8 +466,9 @@ static void io_close(struct io *io)
 #if HAVE_DMM
 static u8 *pool(struct io *io) { return io->scr + SCR_FIRST; }
 #endif
-/* Everything a read or a commit needs; with `writes` also /proc/self/mem. Returns an E_* code (E_OK on success); io_close always. */
-__attribute__((noinline)) static u32 io_open(struct io *io, u32 writes)
+/* Everything a read or a commit needs; with `writes` also /proc/self/mem; without `cp` nothing of the coprocessor's side (no buffer, no
+ * record). Returns an E_* code (E_OK on success); io_close always. */
+__attribute__((noinline)) static u32 io_open(struct io *io, u32 writes, u32 cp)
 {
     static const char s_alloc[] = "_Z9dmm_allocjPj", s_free[] = "_Z8dmm_freej", s_xfer[] = "sen_dma_transfer", s_lm[] = LM_SYM;
     static const char s_mem[] __attribute__((aligned(8))) = "/dev/mem";
@@ -309,6 +476,7 @@ __attribute__((noinline)) static u32 io_open(struct io *io, u32 writes)
     dlsym_t dl = FN(dlsym_t, APPFW_DLSYM);
     for (u32 k = 0; k < sizeof *io; k++) ((volatile u8 *)io)[k] = 0;
     io->bfd = io->mfd = io->pm = -1;
+    if (!konst_ok()) return E_TABLES;
     alloc_t alloc = (alloc_t)dl(0, s_alloc);
     io->dfree = (free_t)dl(0, s_free);
     io->xfer = (xfer_t)dl(0, s_xfer);
@@ -320,16 +488,19 @@ __attribute__((noinline)) static u32 io_open(struct io *io, u32 writes)
     long sm = sc6(222, 0, (long)io->scrlen, 3, 0x22, -1, 0);                   /* mmap(0, len, READ|WRITE, PRIVATE|ANONYMOUS) */
     if (!MAPPED(sm)) return E_SETUP;
     io->scr = (u8 *)sm;
-    u64 phys = io->phys = alloc(4096, &io->handle);
-    if (!phys || (phys & 0x3f) || phys < BUF_PHYS_LO || phys + 4096 > BUF_PHYS_HI) return E_SETUP;
-    io->bfd = sc3(56, -100, (long)s_mem, 2 | 0x101000);                         /* the buffer: /dev/mem O_RDWR | O_SYNC */
-    if (io->bfd < 0) return E_MEM;
-    u64 lead = phys & 0xfff;
-    io->blen = (lead + 4096 + 0xfff) & ~0xfffUL;
-    long m = sc6(222, 0, (long)io->blen, 3, 1, io->bfd, (long)(phys - lead));
-    if (!MAPPED(m)) return E_MEM;
-    io->bmap = (u64)m;
-    io->buf = (volatile u8 *)(m + (long)lead);
+    long m;
+    if (cp) {
+        u64 phys = io->phys = alloc(4096, &io->handle);
+        if (!phys || (phys & 0x3f) || phys < BUF_PHYS_LO || phys + 4096 > BUF_PHYS_HI) return E_SETUP;
+        io->bfd = sc3(56, -100, (long)s_mem, 2 | 0x101000);                         /* the buffer: /dev/mem O_RDWR | O_SYNC */
+        if (io->bfd < 0) return E_MEM;
+        u64 lead = phys & 0xfff;
+        io->blen = (lead + 4096 + 0xfff) & ~0xfffUL;
+        m = sc6(222, 0, (long)io->blen, 3, 1, io->bfd, (long)(phys - lead));
+        if (!MAPPED(m)) return E_MEM;
+        io->bmap = (u64)m;
+        io->buf = (volatile u8 *)(m + (long)lead);
+    }
     io->mfd = sc3(56, -100, (long)s_mem, 2 | 0x80000);                          /* av-cam.bin: /dev/mem O_RDWR | O_CLOEXEC, cached */
     if (io->mfd < 0) return E_MEM;
     m = sc6(222, 0, AV_LEN, 3, 1, io->mfd, (long)(AVCAM_PHYS + AV_LO));
@@ -337,7 +508,10 @@ __attribute__((noinline)) static u32 io_open(struct io *io, u32 writes)
     io->avmap = (u64)m;
     io->av = (volatile u8 *)m;
     if (writes && (io->pm = sc3(56, -100, (long)s_pm, 2)) < 0) return E_MEM;
-    if (find_record(io)) return E_RECORD;
+    if (cp && find_record(io)) return E_RECORD;
+#if HAVE_CODE
+    if (writes) return code_open(io);
+#endif
     return E_OK;
 }
 
@@ -345,64 +519,82 @@ static u8 *image(struct io *io, u32 k) { return io->scr + (u64)IMGLEN * k; }
 static u8 *cur(struct io *io) { return io->scr + (u64)IMGLEN * NST; }
 static u16 *written(struct io *io) { return (u16 *)(io->scr + (u64)IMGLEN * (NST + 1)); }
 
-/* Every state's image from the stock image and the delta streams. */
+/* A number of a delta stream: seven bits a byte, the low ones first, the top bit says that more follow. */
+static u32 num(u32 *p)
+{
+    u32 v = 0, s = 0, b;
+    do { b = DELTA[(*p)++]; v |= (b & 127u) << s; s += 7; } while (b & 128u);
+    return v;
+}
+/* Every state's image from the stock image and the delta streams: runs of { how far past the last one, length, bytes }. */
 __attribute__((noinline)) static void decode(struct io *io)
 {
     for (u32 k = 0; k < NST; k++) {
         u8 *d = image(io, k);
         const u8 *b = k ? image(io, DBASE[k]) : IMG0;
         for (u32 i = 0; i < IMGLEN; i++) d[i] = b[i];
-        for (u32 p = DOFF[k]; p < DOFF[k + 1];) {
-            u32 o = (u32)DELTA[p] | (u32)DELTA[p + 1] << 8 | (u32)DELTA[p + 2] << 16 | (u32)DELTA[p + 3] << 24;
-            u32 n = (u32)DELTA[p + 4] | (u32)DELTA[p + 5] << 8;
-            for (u32 i = 0; i < n; i++) d[o + i] = DELTA[p + 6 + i];
-            p += 6 + n;
+        for (u32 p = DOFF[k], o = 0; p < DOFF[k + 1];) {
+            o += num(&p);
+            for (u32 n = num(&p); n--;) d[o++] = DELTA[p++];
         }
     }
 }
 
-/* A byte the camera sets itself (on the A7 IV the scaler unit-count byte) may hold its alternative value in the states that leave it alone. */
-static u32 free_ok(u32 k, u32 off, u8 live)
+/* A byte an earlier form of a step left behind (the body file's [[leftover]]). The 5.7K step of the kits, and of this block before, set the
+ * scaler unit-count byte of the coprocessor's settings block to 3. The camera keeps that block in its own storage: it writes it there at a
+ * normal switch-off and loads it again at each start. So the 3 outlives a battery pull, and with it the coprocessor stops in the modes that
+ * run on fewer units (reported on an FX30: S&Q in HD at 240 fps restarts the camera). No state writes the byte any more (the step changes
+ * one instruction of the rule that reads it instead). The byte is in every state's bytes with the camera's own value, LEFTVAL is accepted
+ * in its place when memory is read, and the next choice that is written puts the camera's own value back. */
+static u32 left_ok(u32 off, u8 live)
 {
-    for (u32 i = 0; i < NFREE; i++)
-        if (FREEOFF[i] == off && live == FREEALT[i] && (FREEMASK[i] >> k & 1)) return 1;
+    for (u32 i = 0; i < NLEFT; i++)
+        if (LEFTOFF[i] == off && LEFTVAL[i] == live) return 1;
     return 0;
 }
 
-/* What memory holds now into cur, and the state of each level (NONE when no state's bytes). 0 on success. */
-__attribute__((noinline)) static u32 read_now(struct io *io, u32 lv[3])
+/* What memory holds now into cur, and the state of each level: lv[0..2] (19, 16, 5) the first state whose bytes a level holds, MIXED when
+ * each of its places holds some state's but no state all of them, NONE when a place holds no state's bytes; lv[3] the states whole on all
+ * three (bits). A state that is whole is named on every level: two states can share a level's bytes (the A6700's 4K and 5.7K have one
+ * sensor step). With `side` only the main processor's side is read; the coprocessor's places count as stock. 0 on success. */
+__attribute__((noinline)) static u32 read_now(struct io *io, u32 lv[4], u32 side)
 {
     u8 *c = cur(io);
-    u32 off = 0;
+    u32 off = 0, held[3], lost = 0;
+    held[0] = held[1] = held[2] = (1u << NST) - 1u;
     for (u32 i = 0; i < NSPAN; i++) {
-        if (rd_span(io, SPANS[i].area, SPANS[i].addr, SPANS[i].len, c + off)) return 1;
-        off += SPANS[i].len;
-    }
-    for (u32 l = 0; l < 3; l++) {
-        lv[l] = NONE;
-        for (u32 k = 0; k < NST && lv[l] == NONE; k++) {
+        const struct span *s = &SPANS[i];
+        u32 h = 0;
+        if (side && ON_CP(s->area)) cpy(c + off, IMG0 + off, s->len);
+        else if (rd_span(io, s->area, s->addr, s->len, c + off)) return 1;
+        for (u32 k = 0; k < NST; k++) {
             const u8 *img = image(io, k);
-            u32 ok = 1;
-            off = 0;
-            for (u32 i = 0; i < NSPAN && ok; i++) {
-                if (SPANS[i].level == l)
-                    for (u32 j = 0; j < SPANS[i].len; j++) if (c[off + j] != img[off + j] && !free_ok(k, off + j, c[off + j])) { ok = 0; break; }
-                off += SPANS[i].len;
-            }
-            if (ok) lv[l] = k;
+            u32 j = off;
+            while (j < off + s->len && (c[j] == img[j] || left_ok(j, c[j]))) j++;
+            if (j == off + s->len) h |= 1u << k;
         }
+        held[s->level] &= h;
+        if (!h) lost |= 1u << s->level;
+        off += s->len;
     }
+    for (u32 l = 0; l < 3; l++) lv[l] = lost >> l & 1 ? NONE : held[l] ? (u32)__builtin_ctz(held[l]) : MIXED;
+    lv[3] = held[0] & held[1] & held[2];
+    if (lv[3]) lv[0] = lv[1] = lv[2] = (u32)__builtin_ctz(lv[3]);
     return 0;
 }
 
-static u32 guards_ok(struct io *io)
+static u32 guards_ok(struct io *io, u32 side)
 {
     u8 t[256];
     for (u32 i = 0; i < NGSPAN; i++) {
         const struct gspan *g = &GSPANS[i];
+        if (side && ON_CP(g->area)) continue;
         if (rd_span(io, g->area, g->addr, g->len, t)) return 0;
         for (u32 j = 0; j < g->len; j++) if (t[j] != GBYTES[g->off + j]) return 0;
     }
+#if HAVE_CODE
+    for (u32 p = 0; p < NCODE; p++) if (!code_page_ok(io, p)) return 0;
+#endif
     return 1;
 }
 
@@ -490,89 +682,37 @@ static u32 dmm_ok(struct io *io) { (void)io; return 1; }       /* no raw write b
 static u32 dmm_put(struct io *io) { (void)io; return 0; }
 #endif
 
-/* A free byte holds what the camera holds in the states that leave it alone; when a state that writes it is left, it goes back to what the
- * camera held before this block wrote it (data page `unit_prev`, 0 if the block never saw it). The images of the states are the block's
- * scratch copies. */
-static void unit_adjust(struct io *io, const u32 lv[3], volatile struct data *d)
+/* From what memory holds (cur, as read_now found it) to state t: only the spans that differ, each read back; on a failure every span written
+ * is put back as it was found, last first. SPANS are in the order of the writes: level 19, 16, 5; on a body whose kit writes its steps in
+ * an order of its own (RANKED; the FX6's: memory, sensor, encoder, output size) in that order, and toward Off in the reverse order (the
+ * kit's put back). A byte an earlier form left behind (left_ok) differs from every state's, so any write of a state puts it right. */
+#ifndef RANKED
+#define RANKED 0
+#endif
+static u32 span_off(u32 i) { u32 off = 0; for (u32 j = 0; j < i; j++) off += SPANS[j].len; return off; }
+__attribute__((noinline)) static u32 switch_to(struct io *io, u32 t, volatile struct data *d)
 {
-    const u8 *c = cur(io);
-    for (u32 i = 0; i < NFREE; i++) {
-        u32 off = FREEOFF[i], from = lv[1];
-        u8 live = c[off];
-        u32 in_alt = from < NST && (FREEMASK[i] >> from & 1);
-        if (in_alt) {
-            d->unit_prev = live;
-            image(io, from)[off] = live;
-        }
-        for (u32 s = 0; s < NST; s++)
-            if (FREEMASK[i] >> s & 1) image(io, s)[off] = in_alt ? live : (u8)d->unit_prev;
+    u16 *w = written(io);
+    u32 nw = 0, fail = 0;
+    const u8 *to = image(io, t), *was = cur(io);
+    for (u32 q = 0; q < NSPAN && !fail; q++) {
+        u32 i = RANKED && !t ? NSPAN - 1 - q : q, off = span_off(i);
+        if (same(was + off, to + off, SPANS[i].len)) continue;
+        w[nw++] = (u16)i;
+        fail = wr_span(io, &SPANS[i], to + off);
     }
+    d->wrote = nw;
+    if (!fail) return E_OK;
+    while (nw-- > 0) if (wr_span(io, &SPANS[w[nw]], was + span_off(w[nw]))) d->undo_failed = 1;
+    return d->undo_failed ? E_UNDO : E_WRITE;
 }
 
-#if RANKED
-/* A body whose kit writes its steps in an order of its own (the FX6's: memory, sensor, encoder, output size, with the picture stopped by
- * the USB session; the block writes while it runs): SPANS are in that order (pool.h), each span from its own level's state. Toward a gate
- * every span in the table's order, toward Off in the reverse order (the kit's put back); on a failure every span written is put back,
- * last first. */
-static u32 span_off(u32 i) { u32 off = 0; for (u32 j = 0; j < i; j++) off += SPANS[j].len; return off; }
-__attribute__((noinline)) static u32 switch_to(struct io *io, const u32 from[3], u32 t, volatile struct data *d)
-{
-    u16 *w = written(io);
-    u32 nw = 0, fail = 0;
-    const u8 *to = image(io, t);
-    for (u32 q = 0; q < NSPAN && !fail; q++) {
-        u32 i = t ? q : NSPAN - 1 - q, off = span_off(i);
-        const struct span *s = &SPANS[i];
-        if (from[s->level] == t) continue;
-        const u8 *fr = image(io, from[s->level]);
-        u32 diff = 0;
-        for (u32 j = 0; j < s->len; j++) if (fr[off + j] != to[off + j]) { diff = 1; break; }
-        if (diff) {
-            w[nw++] = (u16)i;
-            if (wr_span(io, s, to + off)) fail = 1;
-        }
-    }
-    d->wrote = nw;
-    if (!fail) return E_OK;
-    for (u32 k = nw; k-- > 0;) {
-        u32 i = w[k];
-        if (wr_span(io, &SPANS[i], image(io, from[SPANS[i].level]) + span_off(i))) d->undo_failed = 1;
-    }
-    return d->undo_failed ? E_UNDO : E_WRITE;
-}
+/* A state whose picture is 16:9 like Sony's own (a body file's `shape`: the Full HD row): for the rear screen it is what Off is, and it needs no
+ * larger raw write buffer. TALL(t): state t has a 3:2 picture. */
+#ifdef WIDE_STATES
+#define TALL(t) ((t) != 0 && !(WIDE_STATES >> (t) & 1u))
 #else
-/* Level by level (19, 16, 5) from state from[l] to state t; on a failure every span written is put back, last first. */
-__attribute__((noinline)) static u32 switch_to(struct io *io, const u32 from[3], u32 t, volatile struct data *d)
-{
-    u16 *w = written(io);
-    u32 nw = 0, fail = 0;
-    const u8 *to = image(io, t);
-    for (u32 l = 0; l < 3 && !fail; l++) {
-        if (from[l] == t) continue;
-        const u8 *fr = image(io, from[l]);
-        u32 off = 0;
-        for (u32 i = 0; i < NSPAN && !fail; i++) {
-            const struct span *s = &SPANS[i];
-            if (s->level == l) {
-                u32 diff = 0;
-                for (u32 j = 0; j < s->len; j++) if (fr[off + j] != to[off + j]) { diff = 1; break; }
-                if (diff) {
-                    w[nw++] = (u16)i;
-                    if (wr_span(io, s, to + off)) fail = 1;
-                }
-            }
-            off += s->len;
-        }
-    }
-    d->wrote = nw;
-    if (!fail) return E_OK;
-    for (u32 k = nw; k-- > 0;) {
-        u32 i = w[k], off = 0;
-        for (u32 j = 0; j < i; j++) off += SPANS[j].len;
-        if (wr_span(io, &SPANS[i], image(io, from[SPANS[i].level]) + off)) d->undo_failed = 1;
-    }
-    return d->undo_failed ? E_UNDO : E_WRITE;
-}
+#define TALL(t) ((t) != 0)
 #endif
 
 /* The rear screen with the state: 3:2 fill with a gate, the stock 16:9 letterbox at Off; only when the screen words hold exactly the
@@ -705,12 +845,28 @@ __attribute__((noinline)) static u32 ckey_install(long fd)
 #if HAVE_TAKEOVER
 /* The two arrays' entries of the hidden leaf: the leaf's and each row's (written in place: the arrays are in the writable data). */
 static volatile u64 *tk_leaf(void) { return (volatile u64 *)(H.base + LEAF_ARR + 8UL * D_A); }
-static volatile u64 *tk_opt(u32 k) { return (volatile u64 *)(H.base + OPT_ARR + 8UL * (OPT0 + k)); }
+static volatile u64 *tk_opt(u32 k) { return (volatile u64 *)(H.base + OPT_ARR + 8UL * ALIAS[k]); }
 static void tk_putback(void)
 {
     for (u32 k = 0; k < NST; k++) *tk_opt(k) = H.base + HOST_ROW_VA[k];
     *tk_leaf() = H.base + HOST_LEAF_VA;
 }
+#if NMOVED
+/* The hidden leaf has two rows. A third one takes the option number of a row of another leaf the body never shows (MOVED_LEAF; the last
+ * NMOVED rows). Sony finds an option's leaf by the option's number in a read-only table of its own, OPT_LEAF: that entry becomes the item's
+ * number, through /proc/self/mem like the leaf's page, and goes back when the item does not get listed. */
+static u32 tk_moved(long fd, u32 back)
+{
+    u32 good = 1;
+    for (u32 k = NST - NMOVED; k < NST; k++) {
+        const u64 at = H.base + OPT_LEAF + 4UL * ALIAS[k];
+        const u32 v = back ? MOVED_LEAF : D_A;
+        if (*(const volatile u32 *)at == v) continue;
+        good &= sc4(68, fd, (long)&v, 4, (long)at) == 4 && *(const volatile u32 *)at == v;
+    }
+    return good;
+}
+#endif
 #endif
 
 #ifdef MKTEXT_SYM
@@ -788,6 +944,7 @@ __attribute__((noinline)) static u32 install(void)
     static const char s_pm[] __attribute__((aligned(8))) = "/proc/self/mem";
     u8 *desc = (u8 *)(H.data + DESC_OFF), *rows = (u8 *)(H.data + ROWS_OFF), *kids = (u8 *)(H.data + KIDS_OFF);
     const u64 pg = H.base + PAGE_VA, kids0 = H.base + KIDS0_VA;
+    if (!konst_ok()) return 13;
     if (*(const volatile u32 *)(pg + PAGE_COUNT_OFF) != PAGE_COUNT0 || *(const volatile u64 *)(pg + PAGE_KIDS_AT) != kids0) return 6;
     if (*(const volatile u64 *)(H.base + LC_GOT) != H.base + LC_VA || *(const volatile u64 *)(H.base + RC_GOT) != H.base + RC_VA) return 6;
     if (*(const volatile u64 *)(kids0 + 24 * (PAGE_COUNT0 - 1)) != LAST_KID) return 6;
@@ -853,12 +1010,17 @@ __attribute__((noinline)) static u32 install(void)
     static const char s_pm[] __attribute__((aligned(8))) = "/proc/self/mem";
     u8 *desc = (u8 *)(H.data + DESC_OFF), *rows = (u8 *)(H.data + ROWS_OFF);
     const u64 pg = H.base + PAGE_VA;
+    if (!konst_ok()) return 13;
     if (*(const volatile u32 *)(pg + PAGE_COUNT_OFF) != PAGE_COUNT0) return 6;
     if (*(const volatile u64 *)(pg + PAGE_KIDS_AT + 16 * PAGE_COUNT0) || *(const volatile u64 *)(pg + PAGE_KIDS_AT + 8 + 16 * PAGE_COUNT0)) return 7;
 #if HAVE_TAKEOVER                                        /* the hidden leaf's entries and page as in the file: taken over by nothing yet */
     if (*tk_leaf() != H.base + HOST_LEAF_VA || *(const volatile u32 *)(H.base + GROUP_AT) != GROUP_OLD) return 8;
     for (u32 k = 0; k < NST; k++)
         if (*tk_opt(k) != H.base + HOST_ROW_VA[k]) return 8;
+#if NMOVED
+    for (u32 k = NST - NMOVED; k < NST; k++)
+        if (*(const volatile u32 *)(H.base + OPT_LEAF + 4UL * ALIAS[k]) != MOVED_LEAF) return 8;
+#endif
 #elif HAVE_DMMAP
     if (tfind(H.base + C_LEAF, D_A) || tfind(H.base + C_MD, M_A) || tfind(H.base + C_OPT, OPT0)) return 8;
 #else                                                    /* a menu id is its data index (the ZV-E10 II's branch): no {M, D} map */
@@ -959,6 +1121,9 @@ __attribute__((noinline)) static u32 install(void)
     u32 grp = GROUP_A, gold = GROUP_OLD;
     const u64 ga = H.base + GROUP_AT;
     if (good) good = sc4(68, fd, (long)&grp, 4, (long)ga) == 4 && *(const volatile u32 *)ga == grp;
+#if NMOVED
+    if (good) good = tk_moved(fd, 0);
+#endif
 #endif
     if (good) good = sc4(68, fd, (long)&cnt, 4, (long)(pg + PAGE_COUNT_OFF)) == 4 && *(const volatile u32 *)(pg + PAGE_COUNT_OFF) == cnt;
 #if HAVE_CKEY
@@ -970,6 +1135,9 @@ __attribute__((noinline)) static u32 install(void)
     if (!good) {                                         /* not listed: the page, the table word and the arrays as they were */
         u64 zero[2] = { 0, 0 };
         if (*(const volatile u32 *)ga != gold) sc4(68, fd, (long)&gold, 4, (long)ga);
+#if NMOVED
+        tk_moved(fd, 1);
+#endif
         if (!same((const volatile u8 *)at, (const u8 *)zero, 16)) sc4(68, fd, (long)zero, 16, (long)at);
         tk_putback();
     }
@@ -1032,118 +1200,204 @@ u32 og_page_vis(void)
     return 1;
 }
 
-static u32 fmt_allows(u32 k)
+/* ---- THE CHOICE AND THE STATE ------------------------------------------------------------------------------------------------------------
+ * What the person picked (the data page's `want`) is kept apart from what memory holds. A gate fits the frame rates in its row, the sensor's
+ * whole width and normal recording, with no RAW going out to a recorder (unfit). Left in place for another setting, Sony's recorder refuses to
+ * open: on the way into Movie Sony takes that as fatal and the camera restarts, inside Movie it only does not record (two reports on an A7C II,
+ * issue 28; read in the A7 IV's code). So:
+ *   - a choice on stills is written at once; a choice in Movie is remembered, and put in place after Movie or on the next way from stills
+ *     into it. On the FX6, which has no stills mode, a choice is always remembered, and put in place on the next way from playback into Movie;
+ *   - nothing is switched on while Movie runs: the recorder and the sensor were set up for what was in place when Movie was entered, and
+ *     Sony opens the recorder anew after every recording. What is in place equals the running session, or it is Off;
+ *   - the block stands in for the run function of the steps of Sony's that enter Movie, or change what is recorded in it (og_run_*, one
+ *     pointer each; none of Sony's code is changed). Before the step a gate the settings do not take, or one that is only partly in place,
+ *     goes Off. On the way from stills into Movie the chosen gate is put in place if the settings take it: it comes back by itself. Not from
+ *     playback: the 5.7K state changes instructions of the player, which may be running there (the FX6 has no such state);
+ *   - picking Off, or taking the battery out (the data page is plain memory), ends that.
+ *
+ * FROM PLAYBACK (FROM_PLAYBACK; the body file's appfw.way_in): the FX3, the FX3A and the ZV-E10 II. Testers' FX3s and ZV-E10 IIs restarted by
+ * themselves when Movie was entered from a still mode with a gate in place, or for the first time since the start with one in place: the
+ * coprocessor counts the pictures that do not come out of the sensor's stage in time, and stops the camera at the eleventh. One way held on two
+ * FX3s, each time it was used (over USB): Movie had run at 16:9, the gate was written, and the camera came back into Movie from the playback
+ * screen. So on these bodies:
+ *   - in a still mode no gate is ever in place. A choice always waits, like one made in Movie on the other bodies;
+ *   - the chosen gate goes in when the camera has gone from Movie into playback, right after Sony's step: Movie is over then, and no clip plays
+ *     yet. On the way back into Movie it is looked at once more and put in if that could not be done before (the raw write buffer still divided, a
+ *     setting changed meanwhile);
+ *   - only when playback was entered from Movie, with no still mode and no sleep in between (`came`). On every other way into Movie the gate goes
+ *     Off before Sony's step, and going to a still mode puts it Off after Sony's step. The choice is kept: Movie, playback, Movie brings it back;
+ *   - the ZV-E10 II's 5.7K state changes three instructions of the player. Any mixture of old and new ones reads only inside the player's own
+ *     object and takes one of its two ways on (emu_block.py runs them all), and the builder lets no other such step on a body of this kind.
+ * Nobody has run this from the item yet.
+ *
+ * AFTER A WAKE. The power switch puts the camera to sleep; when it wakes, the coprocessor has started again with its own memory, while the
+ * main processor's side has kept its own: a gate is then HALF there (level 19 holds it, 16 and 5 are stock, and so are the raw write
+ * buffer's words). On stills the getter, or the next way into Movie, puts the gate whole again, the words first (dmm_put: they can only be
+ * put before the coprocessor's first movie entry, or after movie mode has been left). Sony goes to sleep through a mode step to 0 and wakes
+ * through one to 1. With the dial on MOVIE the next step, 1 to 3, comes before anything can be put: the main processor's side goes Off by
+ * itself (SIDE), and the gate is back after stills (the FX6 and FROM_PLAYBACK: playback) and movie again. FROM_PLAYBACK: on stills what is half
+ * there goes Off.
+ *
+ * Words of the data page: +0x3f0 `wake`: how many times something was put right << 8 | who asked last << 4 (BY_*) | its first error (E_*,
+ * 0 none); +0x3f4 `busy`: 1 while a thread works on the camera's memory; +0x3f8 `tries`: failed tries of the getter in a row (it stops at
+ * three; a choice that is taken starts the count again); +0x3ec `seen`: GET_CACHE_MS; +0x3e8 `came`: FROM_PLAYBACK, 1 when the playback now
+ * open was entered from Movie with no still mode and no sleep since. */
+#define PEND 0x100u                                      /* `want`: chosen, not yet in place */
+#define WAKE ((volatile u32 *)(H.data + 0x3f0))
+#define BUSY ((volatile u32 *)(H.data + 0x3f4))
+#define TRIES ((volatile u32 *)(H.data + 0x3f8))
+#define CAME ((volatile u32 *)(H.data + 0x3e8))
+enum { LOOK, CHOICE, PUT, KEEP, SIDE, AWAY };
+enum { BY_ENTER = 1, BY_FORMAT, BY_REC, BY_CROP, BY_LEAVE, BY_GET };
+#define PATIENCE 400u                                    /* times 5 ms */
+
+/* One thread at a time: the menu's calls come from one thread of the camera's, Sony's steps from another. The menu's getter does not wait. */
+static u32 take(u32 tries)
 {
-#ifdef FMT_WORDS
-    return !fmt_fails(k);
-#else
-    u32 f = format_now();
-    return f < 32 && (FMT[k] >> f & 1);
-#endif
+    static const long nap[2] = { 0, 5000000 };
+    for (;;) {
+        u32 v, s;
+        __asm__ volatile("1:\tldaxr %w0, [%2]\n\tcbnz %w0, 2f\n\tstxr %w1, %w3, [%2]\n\tcbnz %w1, 1b\n2:\tclrex"
+                         : "=&r"(v), "=&r"(s) : "r"(BUSY), "r"(1) : "memory", "cc");
+        if (!v) return 1;
+        if (!tries--) return 0;
+        sc2(101, (long)nap, 0);                                         /* nanosleep */
+    }
+}
+static void leave(void) { __asm__ volatile("stlr wzr, [%0]" : : "r"(BUSY) : "memory"); }
+
+static u32 active(void) { return DATA()->want > 1u; }                         /* a gate is chosen, or a choice waits */
+static u32 wanted(void)                                                       /* the chosen state if the settings take it, else Off */
+{
+    u32 c = (DATA()->want & 0xffu) - 1u;
+    return unfit(c) ? 0 : c;
+}
+static u32 shown(void)                                                        /* what the item shows: in Movie a choice that waits, else what is there */
+{                                                                             /* (FROM_PLAYBACK: in every mode) */
+    return (FROM_PLAYBACK || sysmode() == 3u) && (DATA()->want & PEND) ? wanted() : DATA()->last;
 }
 
-/* AFTER A WAKE. The power switch puts the camera to sleep; when it wakes, the coprocessor has
- * started again with its own memory, while the main processor's side has kept its own. A state chosen before the switch-off is then HALF
- * there: level 19 (av-cam.bin and libmpr.so) still holds it, levels 16 and 5 (the coprocessor) are stock again, and the item reads Off (the
- * getter reads level 5). The same after anything else that makes the camera load its coprocessor tables anew (a File Format change). Seen
- * on an A7 IV with the start-up loader (2026-12-13): after the power switch every choice was refused (the raw write buffer's words were
- * stock too; the loader puts those back some seconds after a switch-on), and the encoder side was left in the old state.
- * The getter that finds the half state, where a choice may be made (BLOCKED) and no commit runs, puts it right:
- *   1. the raw write buffer's words are in place and the File Format allows the state: THE STATE AGAIN, as a choice of it now would do
- *      (levels 16 and 5 written, the screen words with it). In movie mode as any choice made there: the tables are read when movie mode is
- *      entered, so the picture follows at the next entry;
- *   2. the words are in place, the File Format does not allow the state: OFF (level 19 put back to stock, the screen words with it);
- *   3. the words are not in place and the camera is in movie mode: OFF. They can not come any more: they only count before the first movie
- *      entry of a coprocessor's life, and whoever puts them (the loader, the kit) refuses after it;
- *   4. the words are not in place and the camera is on stills: LEFT, they may still be put (the loader does it some seconds after a
- *      switch-on); the item reads Off until then, and a later call of the getter does 1, 2 or 3.
- * A commit that is refused for those words (E_DMM) in the half state leaves OFF, in either mode: the person asked for something.
- * After three tries in a row that did not end in one state (a guard not as in the files, a write that failed) the getter leaves the half
- * state alone; a commit that is taken starts the count again.
- * (+0x3ec `seen` is the getter's short memory, where a body has it: see GET_CACHE_MS.)
- * Data page +0x3f0 `wake`: how many times a state was put right << 8 | the last outcome (1 the state again, 2 Off, 3 a guard not as in the
- * files: nothing written, 4 a write failed: everything written was put back); +0x3f4 `busy`: 1 while a commit runs; +0x3f8 `wtries`. */
-#define WAKE_AT 0x3f0
-#define WAKE_TRIES 3u
-#define HALF(lv) ((lv)[0] != NONE && (lv)[0] != 0 && (lv)[1] == 0 && (lv)[2] == 0)
-static volatile u32 *wake_word(void) { return (volatile u32 *)(H.data + WAKE_AT); }
-/* 0 leave it, 1 the state again, 2 Off (the rules above; the caller has checked BLOCKED: stills or movie) */
-static u32 wake_plan(struct io *io, u32 k)
+/* THE ONE PLACE THAT WRITES A STATE. Reads what is there, and with
+ *   LOOK    nothing more;
+ *   CHOICE  the person's row: state t;
+ *   PUT     state t, nothing at all when every byte of it is there;
+ *   KEEP    what is there stays if it is whole and the settings take it (nothing is written), else Off;
+ *   SIDE    Off, on the main processor's side only (the coprocessor is not asked: it may not have started yet);
+ *   AWAY    (FROM_PLAYBACK) as PUT, with Off for t whatever is chosen (ready).
+ * Only from known bytes, with every guard as in the files, and a gate only from a whole state on each level and with the raw write buffer's
+ * words in place (put here when they are missing and may be put). lv as read_now gives it, or the new state. E_*. */
+__attribute__((noinline)) static u32 put(u32 t, u32 how, u32 lv[4])
 {
-    if (dmm_ok(io)) return fmt_allows(k) ? 1 : 2;
-    if (sysmode() == 2u) return fmt_allows(k) ? 3 : 2;            /* on stills: 3 = the words by the block itself, then the state again */
-    return sysmode() == 3u ? 2 : 0;
-}
-__attribute__((noinline)) static void wake_repair(struct io *io, u32 lv[3], volatile struct data *d, u32 off_only)
-{
-    volatile u32 *w = wake_word();
-    u32 p = off_only ? 2 : wake_plan(io, lv[0]), t, r;
-    if (!p) return;
-    if (!guards_ok(io)) { *w = (*w & ~0xffu) | 3u; w[2]++; return; }
-    if (p == 3) {                                                  /* outcome 5 = the words could not be put (dmmput says why): left */
-        if (dmm_put(io)) { *w = (*w & ~0xffu) | 5u; w[2]++; return; }
-        p = 1;
+    volatile struct data *d = DATA();
+    struct io io;
+    if (how != LOOK) d->wrote = d->pad = 0;
+    lv[0] = lv[1] = lv[2] = NONE;
+    lv[3] = 0;
+    u32 r = io_open(&io, how != LOOK, how != SIDE);
+    if (r == E_OK) {
+        decode(&io);
+        if (read_now(&io, lv, how == SIDE)) r = E_MEM;
+        else if (how != LOOK) {
+            if (how == KEEP && lv[3] && !unfit((u32)__builtin_ctz(lv[3]))) t = (u32)__builtin_ctz(lv[3]);
+            else if (how == CHOICE || !same(cur(&io), image(&io, t), IMGLEN)) {
+                u32 worst = lv[0] > lv[1] ? lv[0] : lv[1];
+                if (lv[2] > worst) worst = lv[2];
+                if (worst == NONE || (t && worst == MIXED)) r = E_UNKNOWN;
+                else if (!guards_ok(&io, how == SIDE)) r = E_GUARD;
+                else if (TALL(t) && !dmm_ok(&io) && dmm_put(&io)) r = E_DMM;      /* the block puts the words itself when they may be put */
+                else r = switch_to(&io, t, d);
+                if (r == E_OK && how != SIDE) d->pad = 10 + screen_to(&io, TALL(t));      /* the data page's word 13 = 10 + the screen's code */
+            }
+#if FROM_PLAYBACK                                                                /* a choice that waited, and every byte of it is there: the screen as after a CHOICE */
+            else if (how != SIDE && (d->want & PEND)) d->pad = 10 + screen_to(&io, TALL(t));
+#endif
+            if (r == E_OK) { lv[0] = lv[1] = lv[2] = t; lv[3] = 1u << t; }
+        }
     }
-    t = p == 1 ? lv[0] : 0;
-    unit_adjust(io, lv, d);
-    r = switch_to(io, lv, t, d);
-    if (r != E_OK) { *w = (*w & ~0xffu) | 4u; w[2]++; return; }
-    lv[0] = lv[1] = lv[2] = t;
-    d->pad = 10 + screen_to(io, t != 0);
-    *w = ((*w & ~0xffu) + 0x100u) | (t ? 1u : 2u);
-    w[2] = 0;
+    io_close(&io);
+    for (u32 l = 0; l < 3; l++) d->lv[l] = lv[l];
+    if (lv[2] < NST) d->last = lv[2];
+    return r;
+}
+
+/* put() for the getter and for Sony's steps, which can not be refused: when that fails, Off; when Off fails too, Off on the main
+ * processor's side alone, whose tables are what Sony's recorder reads (three tries in all). Inside Movie a gate that fits and could only
+ * not be looked at is left as it is. The caller holds the lock. Returns bit 0: something was changed; bit 1: the last put() was good. */
+__attribute__((noinline)) static u32 settle(u32 t, u32 how, u32 by)
+{
+    volatile struct data *d = DATA();
+    u32 lv[4], r, first = E_OK, n = 0, again = 0;
+    for (;;) {
+        r = put(t, how, lv);
+        if (!first) first = r;
+        if (r == E_OK) { n = d->wrote != 0; break; }
+        if (again == 2u || (how == KEEP && by != BY_ENTER && !unfit(d->last))) break;
+        how = again++ || how == SIDE ? SIDE : PUT;
+        t = 0;
+    }
+    if (r == E_OK && (d->want & 0xffu) == d->last + 1u) d->want &= 0xffu;           /* the chosen state is in place */
+    if (n) {
+        SEEN_DROP();
+#if HAVE_SUBPAGE
+        cache_value(VALUE[shown()]);
+#endif
+    }
+    *WAKE = ((*WAKE & ~0xffu) + (n << 8)) | by << 4 | first;
+    return n | (r == E_OK) << 1;
+}
+
+/* settle() for Sony's steps, which run in a thread of their own: PUT the chosen state, or KEEP, SIDE or AWAY. Returns 1 when something was changed. */
+static u32 ready(u32 how, u32 by)
+{
+    u32 n = 0;
+    if (take(PATIENCE)) { n = settle(how == PUT ? wanted() : 0, how, by) & 1u; leave(); }
+    else *WAKE = (*WAKE & ~0xffu) | by << 4 | E_BUSY;
+    return n;
 }
 
 u32 og_avail(void) { return 0; }                 /* +0xa8: never greyed (see BLOCKED) */
 /* +0x70: the leaf's own predicate (Sony's tests file format and frame rate): always listed */
 u32 og_cond(void) { return 1; }
 
-/* +0x78: the value staged while browsing, else the state level 5 holds (the sensor side decides what is recorded); on a body with the
- * getter's short memory, the answer kept from the last whole read while it is young enough. */
+/* +0x78: the value staged while browsing; in Movie a choice that waits for the next way into it; else what memory holds (level 5: the
+ * sensor side decides what is recorded), on a body with the getter's short memory the answer kept from the last whole read while it is
+ * young enough. When the camera does not hold what it should, the getter puts it right where a choice may be made (BLOCKED) and no step of
+ * Sony's is on its way (the mode asked for is the mode the camera is in): on stills the chosen state, or Off when the settings do not take
+ * it (FROM_PLAYBACK: Off); in Movie a gate that is only partly there goes Off. */
 u32 og_get(void)
 {
     volatile struct data *d = DATA();
     label();
     d->gets++;
     if (d->staged) return VALUE[d->staged - 1];
+    const u32 movie = sysmode() == 3u;
+    u32 s = shown();
+    if ((FROM_PLAYBACK || movie) && (d->want & PEND)) { }               /* a choice that waits: the camera is not looked at */
 #ifdef GET_CACHE_MS
-    u32 was = d->commits, kept, put_right = 0;
-    if (!wake_word()[1] && seen_get(&kept)) {
-#if HAVE_SUBPAGE
-        cache_value(VALUE[kept]);
+    else if (!*BUSY && seen_get(&s)) { }
 #endif
-        return VALUE[kept];
-    }
-#endif
-    struct io io;
-    u32 lv[3] = { NONE, NONE, NONE }, r = io_open(&io, 0);
-    if (r == E_OK) {
-        decode(&io);
-        if (read_now(&io, lv)) r = E_MEM;
-    }
-    if (r == E_OK && HALF(lv) && !wake_word()[1] && wake_word()[2] < WAKE_TRIES && !BLOCKED() && wake_plan(&io, lv[0])) {
-        io_close(&io);                                                  /* half there after a wake: put right (see wake_repair) */
-        r = io_open(&io, 1);                                            /* with /proc/self/mem, for libmpr.so */
-        if (r == E_OK) {
-            decode(&io);
-            if (read_now(&io, lv)) r = E_MEM;
-            else if (HALF(lv)) {
-                wake_repair(&io, lv, d, 0);
-#ifdef GET_CACHE_MS
-                put_right = 1;
-#endif
+    else if (take(0)) {
+        u32 lv[4], right = 1;
+        const u32 r = put(0, LOOK, lv);
+        d->gerr = r;
+        s = lv[2] < NST ? lv[2] : 0;
+        if (r == E_OK && d->want && *TRIES < 3u && !BLOCKED() && mode_in() == sysmode()) {
+            const u32 t = !movie ? (FROM_PLAYBACK ? 0 : wanted()) : lv[3] ? (u32)__builtin_ctz(lv[3]) : 0;
+            if (!(lv[3] >> t & 1)) {
+                right = 0;
+                const u32 good = settle(t, PUT, BY_GET) & 2u;
+                s = d->last;
+                *TRIES = good && s == t ? 0 : *TRIES + 1u;
             }
         }
-    }
-    io_close(&io);
-    for (u32 l = 0; l < 3; l++) d->lv[l] = lv[l];
-    u32 s = lv[2] < NST ? lv[2] : 0;
-    d->last = s;
-    d->gerr = r;
 #ifdef GET_CACHE_MS
-    if (r == E_OK && !put_right && lv[0] < NST && lv[0] == lv[1] && lv[1] == lv[2] && !wake_word()[1] && d->commits == was) seen_put(lv[0]);
-    else SEEN_DROP();
+        if (r == E_OK && right && lv[3]) seen_put(s);
+        else SEEN_DROP();
 #endif
+        (void)right;
+        leave();
+    }
+    if (s >= NST) s = 0;
 #if HAVE_SUBPAGE
     cache_value(VALUE[s]);
 #endif
@@ -1151,8 +1405,8 @@ u32 og_get(void)
 }
 
 #if HAVE_SUBPAGE
-/* +0x78 on the FX6's branch: Sony calls the leaf's set once, with the confirmed row's value (there is no browsing stage): that state,
- * written as a commit of its row (og_commit). */
+/* +0x78 on the FX6's branch: Sony calls the leaf's set once, with the confirmed row's value (there is no browsing stage): a commit of its
+ * row (og_commit). */
 void og_set(u32 raw)
 {
     u32 alias = NONE;
@@ -1171,7 +1425,8 @@ void og_set(u32 raw)
 }
 #endif
 
-/* +0x88: the confirmed row's alias -> the state, written. Returns 1 when the camera holds it. */
+/* +0x88: the confirmed row's alias -> the state: written, or in Movie (FROM_PLAYBACK: in every mode) remembered. Returns 1 when the choice is
+ * taken. */
 static u32 commit_core(u32 alias, u32 *tp)
 {
     volatile struct data *d = DATA();
@@ -1183,40 +1438,27 @@ static u32 commit_core(u32 alias, u32 *tp)
     SEEN_DROP();
     *tp = t;
     d->commits = ((d->commits + 1) & 0xffffu) | (alias << 16);
-    d->wrote = 0;
-    d->pad = 0;
     d->fmt = format_now();
     if (t == NONE) { d->err = E_ALIAS; return 0; }
     if (BLOCKED()) { d->err = E_MODE; return 0; }
-    if (t && !fmt_allows(t)) { d->err = E_FORMAT; return 0; }
-    struct io io;
-    wake_word()[1] = 1;                                                 /* a commit runs: the getter leaves a half state alone */
-    u32 lv[3] = { NONE, NONE, NONE }, r = io_open(&io, 1);
-    if (r == E_OK) {
-        decode(&io);
-        if (read_now(&io, lv)) r = E_MEM;
-        else if (lv[0] == NONE || lv[1] == NONE || lv[2] == NONE) r = E_UNKNOWN;
-        else if (!guards_ok(&io)) r = E_GUARD;
-        else if (t && !dmm_ok(&io) && dmm_put(&io)) r = E_DMM;      /* the block puts the words itself when they may be put */
-        else {
-            unit_adjust(&io, lv, d);
-            r = switch_to(&io, lv, t, d);
-            if (r == E_OK) lv[0] = lv[1] = lv[2] = t;
-            if (r == E_OK) d->pad = 10 + screen_to(&io, t != 0);         /* the data page's word 13 = 10 + the screen's code */
-        }
-    }
-    if (r == E_DMM && HALF(lv)) wake_repair(&io, lv, d, 1);            /* refused in the half state after a wake: at least one state, Off */
-    io_close(&io);
-    wake_word()[1] = 0;
-    if (r == E_OK) wake_word()[2] = 0;
-    for (u32 l = 0; l < 3; l++) d->lv[l] = lv[l];
-    d->err = r;
-    d->last = lv[2];
+    if (unfit(t)) { d->err = E_FORMAT; return 0; }
+    if (!take(PATIENCE)) { d->err = E_BUSY; return 0; }
+    u32 r = E_OK;
+    d->wrote = d->pad = 0;
+    if (FROM_PLAYBACK || !(sysmode() == 2u && mode_in() == 2u)) d->want = (t + 1u) | PEND;      /* Movie, or on the way in or out: a step of Sony's puts it */
+    else {
+        u32 lv[4];
+        r = put(t, CHOICE, lv);
+        if (r == E_OK) d->want = t + 1u;
+        else if (!t) d->want = 1u | PEND;                               /* Off is Off: tried again until it is in place */
 #ifdef GET_CACHE_MS
-    if (r == E_OK) seen_put(t);                                         /* before the layout call below, which asks the item again */
-    else SEEN_DROP();
+        if (r == E_OK) seen_put(t);
+        else SEEN_DROP();
 #endif
-    if (RELAYOUT && r == E_OK && d->pad == 11 && sysmode() == 3) relayout();   /* the screen words were written (pad = 10 + 1) in movie mode: lay out again */
+    }
+    if (r == E_OK) *TRIES = 0;
+    d->err = r;
+    leave();
     return r == E_OK;
 }
 u32 og_commit(u32 alias)
@@ -1224,18 +1466,75 @@ u32 og_commit(u32 alias)
     volatile struct data *d = DATA();
     u32 t = NONE;
     u32 r = commit_core(alias, &t);
-    d->dbg = (d->err & 0xffu) | (d->lv[2] & 0xfu) << 8 | (d->lv[1] & 0xfu) << 12 | (d->lv[0] & 0xfu) << 16 | (d->fmt & 0x3fu) << 20 | (t & 0xfu) << 26
-             | ((sysmode() - 1u) & 3u) << 30;
+    d->dbg = (d->err & 0xfu) | (d->err == E_FORMAT ? unfit(t) & 0xfu : 0) << 4 | (d->lv[2] & 0xfu) << 8 | (d->lv[1] & 0xfu) << 12
+             | (d->lv[0] & 0xfu) << 16 | (d->fmt & 0x3fu) << 20 | (t & 0xfu) << 26 | ((sysmode() - 1u) & 3u) << 30;
 #if HAVE_SUBPAGE
     cache_value(og_val());
 #endif
     return r;
 }
 #if HAVE_SUBPAGE
-/* +0x80 and +0x88 on the FX6's branch (Sony's read its model's value words there): the value of the state last read or written */
+/* +0x80 and +0x88 on the FX6's branch (Sony's read its model's value words there): what the getter shows, without a look at the camera */
 u32 og_val(void)
 {
-    u32 s = DATA()->last;
+    u32 s = shown();
     return VALUE[s < NST ? s : 0];
+}
+#endif
+
+/* ---- SONY'S STEPS. appFw.so changes what the camera does through step objects, run one after the other in a thread of their own, after the
+ * settings have been stored. Each class has a table of functions; the card module points the run function of four of them here, and each
+ * of these calls Sony's own run function with the same object, once, and gives back what it returned (THE CHOICE AND THE STATE above). */
+typedef u64 (*run_t)(void *step);
+
+/* sequence_mode_transition: leaves the mode the camera is in and enters the step's own (MODE_TO: the word of the object that run() writes to
+ * mode_in()'s place at its end). It always enters Movie from the beginning, also from playback, and from Movie itself (a card is formatted). */
+#if FROM_PLAYBACK
+u64 og_run_mode(void *step)
+{
+    const u32 to = *(const volatile u32 *)((u64)step + MODE_TO), in = mode_in();
+    if (to == 3u && active()) ready(in == 3u ? KEEP : in > 3u && *CAME ? PUT : in > 1u ? AWAY : SIDE, BY_ENTER);      /* 0 and 1: as below */
+    if (to < 3u) *CAME = 0;
+    else if (in == 3u) *CAME = 1u;
+    const u64 r = FN(run_t, RUN_MODE)(step);
+    if (in == 3u && to > 3u && active()) ready(PUT, BY_LEAVE);
+    if (in > 2u && to == 2u && active()) ready(AWAY, BY_LEAVE);
+    return r;
+}
+#else
+u64 og_run_mode(void *step)
+{
+    const u32 to = *(const volatile u32 *)((u64)step + MODE_TO), in = mode_in();
+    if (to == 3u && active()) {
+        const u32 put_it = in == 2u || (!HAVE_STILLS && in > 3u);       /* from stills; on the FX6 from playback */
+        ready(put_it ? PUT : in > 1u ? KEEP : SIDE, BY_ENTER);          /* 0 and 1: starting up with the dial on MOVIE, after a wake */
+    }
+    const u64 r = FN(run_t, RUN_MODE)(step);
+    if (HAVE_STILLS && to == 2u && in == 3u && active() && wanted() != DATA()->last) ready(PUT, BY_LEAVE);
+    return r;
+}
+#endif
+static u32 keep(u32 by)
+{
+    return active() && mode_in() == 3u ? ready(KEEP, by) : 0;
+}
+/* sequence_set_movie_format (File Format, its frame rate, S&Q) and sequence_set_movie_rec_param: both open the recorder anew. */
+u64 og_run_format(void *step) { keep(BY_FORMAT); return FN(run_t, RUN_FORMAT)(step); }
+u64 og_run_rec(void *step) { keep(BY_REC); return FN(run_t, RUN_REC)(step); }
+#if HAVE_CROP
+/* sequence_set_apsc_mode (Super 35) leaves the recorder as it was opened. So when something changed here the recorder is opened anew after
+ * it, as Sony does after every recording: its own sequence_set_movie_rec_param, made on the stack, run and ended. */
+typedef void (*step_t)(void *step);
+u64 og_run_crop(void *step)
+{
+    const u32 changed = keep(BY_CROP);
+    const u64 r = FN(run_t, RUN_CROP)(step);
+    if (changed) {
+        u64 rec[REC_STEP_BYTES / 8] __attribute__((aligned(16)));
+        FN(step_t, REC_STEP_NEW)(rec);
+        FN(run_t, RUN_REC)(rec);
+        FN(step_t, REC_STEP_END)(rec);
+    }
+    return r;
 }
 #endif

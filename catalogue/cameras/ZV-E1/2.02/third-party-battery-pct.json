@@ -1,0 +1,179 @@
+{
+ "$comment": "Made by features/third-party-battery-pct/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "third-party-battery-pct",
+ "model": "ZV-E1",
+ "firmware": "2.02",
+ "recipe": {
+  "file": "features/third-party-battery-pct/recipe.py",
+  "version": 2,
+  "build": "05605117fbb232ce35ede73ea614cadb"
+ },
+ "inputs": {
+  "design": "battpct_only_zve1_v1",
+  "variant": "pct_12",
+  "pct_sites": [
+   "0x2453fe4",
+   "0x2454074",
+   "0x24543a0",
+   "0x245440c",
+   "0x245484c",
+   "0x2454854",
+   "0x2454870",
+   "0x2454878",
+   "0x2454948",
+   "0x24549ac",
+   "0x2454b1c",
+   "0x2454b2c"
+  ]
+ },
+ "files": {
+  "appFw.so": "88146fa5f5844b45de9f20ab5f1750aa6e821e10658af37f88ce7d4d76a833f8"
+ },
+ "target": {
+  "model": "ZV-E1",
+  "firmware": "2.02",
+  "version_txt": "32000_08.2025101101",
+  "modules": [
+   {
+    "name": "battpct_only_zve1_v1",
+    "kind": "app-code",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2453fd4",
+      "bytes": "e1040054607841b9e0030035605841b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454390",
+      "bytes": "f92300f93f3c00b981030054605841b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x245483c",
+      "bytes": "0000010b604a00b980008052603200b9"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2453fe4",
+      "old": "75804639",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454074",
+      "old": "95224139",
+      "new": "15008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x24543a0",
+      "old": "76804639",
+      "new": "16008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x245440c",
+      "old": "76204139",
+      "new": "16008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x245484c",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454854",
+      "old": "80c24239",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454870",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454878",
+      "old": "81c24239",
+      "new": "01008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454948",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x24549ac",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454b1c",
+      "old": "80224139",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2454b2c",
+      "old": "80c24239",
+      "new": "00008052"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 alexeiu (contributor; see NOTICE)
 
 // The endpoints, the reset and the vendor requests are picked as Sony-PMCA-RE picks them.
 // Sony-PMCA-RE: https://github.com/ma1co/Sony-PMCA-RE, MIT licence, Copyright (c) 2015 ma1co (the licence's text is in
@@ -158,6 +159,20 @@ impl Transport for NativeTransport {
 
     fn product_id(&self) -> u16 {
         self.pid
+    }
+
+    fn clear_halt(&mut self, read: bool) -> Result<(), Error> {
+        if read {
+            self.ep_in
+                .clear_halt()
+                .wait()
+                .map_err(|e| usb("clearing the bulk-in endpoint", e))
+        } else {
+            self.ep_out
+                .clear_halt()
+                .wait()
+                .map_err(|e| usb("clearing the bulk-out endpoint", e))
+        }
     }
 
     /// The mass-storage reset only (the class request with fixed bytes, then a cleared halt on both bulk endpoints):

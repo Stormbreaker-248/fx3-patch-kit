@@ -1,0 +1,145 @@
+{
+ "$comment": "Made by features/brightmag/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "brightmag",
+ "model": "ZV-E10M2",
+ "firmware": "1.02",
+ "recipe": {
+  "file": "features/brightmag/recipe.py",
+  "version": 3,
+  "build": "98830f2c5ae59a90e8d2a88369e321ac"
+ },
+ "inputs": {
+  "design": "brightmag_zve10m2_v2",
+  "names": "0x4bb9c68",
+  "ranges": "0x3955ca0",
+  "by_source": "0x46a2ff8",
+  "kinds": "0x2313740",
+  "rule": "0x475ec08",
+  "slots": [
+   {
+    "slot": "0x5525fc8",
+    "block": "0x4938938",
+    "actions": "0x3e99500"
+   },
+   {
+    "slot": "0x5525fd0",
+    "block": "0x4938498",
+    "actions": "0x3e98f90"
+   }
+  ],
+  "key_only": {
+   "block": "0x47033e8",
+   "actions": "0x39b21b0"
+  }
+ },
+ "files": {
+  "appFw.so": "bf000e13f33109cfd09152777480de196bc6dd7a25c8d2e9d5c3e6829dc23d92"
+ },
+ "target": {
+  "model": "ZV-E10M2",
+  "firmware": "1.02",
+  "version_txt": "33002_03.2025101101",
+  "modules": [
+   {
+    "name": "brightmag_zve10m2_v2",
+    "kind": "patchset",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x475ec10",
+      "bytes": "020a000072050000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x4938940",
+      "bytes": "02000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3e99500",
+      "bytes": "00010000755300007453000005020000020a0000020a0000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x49384a0",
+      "bytes": "02000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3e98f90",
+      "bytes": "00010000755300007453000005020000020a0000020a0000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x47033f0",
+      "bytes": "01000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x39b21b0",
+      "bytes": "05020000020a0000020a0000"
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x5525fc8",
+      "old": {
+       "file": "appFw.so",
+       "off": "0x4938938"
+      },
+      "new": {
+       "file": "appFw.so",
+       "off": "0x47033e8"
+      }
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x5525fd0",
+      "old": {
+       "file": "appFw.so",
+       "off": "0x4938498"
+      },
+      "new": {
+       "file": "appFw.so",
+       "off": "0x47033e8"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

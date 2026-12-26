@@ -7,8 +7,8 @@ line = "Alpha"
 order = 9
 firmware = ["4.00"]
 kit = "a1ii-open-gate-test"
-kit_version = "4.0"
-stage = "3×3 mode swap, not proven"
+kit_version = "5.2"
+stage = "3840×2560 records, but with colour bands; the first test of kit 5.2 took the blue cast away"
 
 [format]
 name = "alcat/1"

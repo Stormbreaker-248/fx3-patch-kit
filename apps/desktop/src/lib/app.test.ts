@@ -92,6 +92,18 @@ describe("runOutcomeText", () => {
     expect(stopped("apply", 0).what).toMatch(/You stopped it/);
   });
 
+  it("says a stopped try did not start and a stopped install installed nothing", () => {
+    const stopped = (mode: RunMode, done: number) => runOutcomeText({ code: "STOPPED", mode, message: "Stopped", total: 3, done });
+    expect(stopped("try", 1).what).toBe("You stopped it after 1 of 3 steps, so the try did not start. What was sent lies unused on the camera's RAM disk.");
+    expect(stopped("install", 2).what).toMatch(/after 2 of 3 steps, so nothing was installed/);
+    for (const mode of ["try", "install"] as const) {
+      expect(stopped(mode, 1).tone).toBe("neutral");
+      expect(stopped(mode, 1).next).toMatch(/battery out for 10 seconds/);
+      expect(stopped(mode, 0).what).toBe("You stopped it. Nothing more was sent.");
+      expect(stopped(mode, 0).next).toBeUndefined();
+    }
+  });
+
   it("gives the reason, not the person, when a check stopped the run", () => {
     const t = runOutcomeText({ code: "STOPPED", mode: "verify", message: "step 1 (status): a result file is already on the RAM disk", total: 1 });
     expect(t.tone).toBe("problem");
@@ -105,6 +117,22 @@ describe("runOutcomeText", () => {
     expect(t.next).toContain("within 3 minutes");
     expect(t.next).toContain("unplug the USB cable and plug it in again");
     expect(t.next).not.toContain("cable carries data");
+  });
+
+  it("never tells the person to clear the log that a reading is about", () => {
+    const every = (["OK", "STOPPED", "NO_CAMERA", "CAMERA_BETWEEN", "STEP_REFUSED"] as const).flatMap((code) =>
+      ["", "Stopped", "the camera's copy function failed"].flatMap((message) =>
+        [0, 1].flatMap((done) => [undefined, 0].map((failedAt) => ({ code, t: runOutcomeText({ code, mode: "read-log", message, done, failedAt, total: 1 }) }))),
+      ),
+    );
+    for (const { code, t } of every) {
+      expect(`${t.title} ${t.what} ${t.next}`, code).not.toMatch(/cold boot|10 seconds|dial|cable, then/i);
+      if (code === "NO_CAMERA" || code === "STEP_REFUSED") expect(t.next, code).toMatch(/do not switch the camera off, and leave the battery in/);
+    }
+    const t = text("STEP_REFUSED", "read-log", { failedAt: 0 });
+    expect([t.tone, t.title, t.what]).toEqual(["problem", "The log was not read", "Raw message"]);
+    // The person's own Stop is no problem.
+    expect(runOutcomeText({ code: "STOPPED", mode: "read-log", message: "Stopped", total: 1 }).tone).toBe("neutral");
   });
 
   it("talks about the board, not the camera, when flashing", () => {

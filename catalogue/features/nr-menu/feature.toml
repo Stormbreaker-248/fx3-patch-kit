@@ -1,0 +1,19 @@
+id = "nr-menu"
+name = "Noise Reduction and Roll Lock menu"
+version = "1.0.0"
+category = "menu"
+summary = "New items in the camera's own movie menu: noise reduction off and on, as a whole or in four parts, and a lock that stops the stabiliser from turning the sensor, for anamorphic lenses."
+use = "Movie Settings ends with Noise Reduction and Roll Lock (FX6: Shooting › Noise Suppression, no Roll Lock). Off turns all movie noise reduction off; On brings it back. NR: Temporal, Luminance, Color and High ISO switch one part each; Noise Reduction then reads Custom. If an earlier USB step left a part off, choose On to clear it. Roll Lock (not on FX2, ZV-E10 II) is for anamorphic lenses: On stops the stabiliser from turning the sensor, nothing else. It starts Off; no camera has tried it yet. Not while recording. The power switch keeps your choices; a battery pull undoes them. If nothing changes, switch to stills and back. A7 IV: do not put Spatial noise reduction off on the same card."
+class = "code"
+when = ["session"]
+routes = ["card", "ram"]
+
+[format]
+name = "alcat/1"
+build = "376f944dc9aa76e2fe57eb9ad677fbb3"
+
+[credit]
+by = "Arcane Lantern"
+url = "https://github.com/ArcaneLantern"
+licence = "GPL-3.0-only"
+terms = "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"

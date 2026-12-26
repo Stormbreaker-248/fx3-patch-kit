@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_fx6_v2",
+ "date": "2026-12-23",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader), with a card that carries this module and five test modules: the module applied as the loader's own interpreter applies it, after its WHEN record read the Frequency word at 23.98, and the memory the gate left equals it byte for byte. The emulation puts a module's WHEN bytes at its place itself, so it does not show that the place is the right word: the builder checks that against the camera's own file (the Frequency leaf's property is read at that place). This second version is the first one's block byte for byte; its WHEN record alone differs (the first read the flicker-reduction frequency's word, and a tester's FX6V left it out at 25p and at 23.98p, issue 18). Its block's cases (70) and Sony's own menu code of this body run on it (36 checks) pass. Nothing of the FX6's menu has run on a camera.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-23 (loader/bodies/ILME-FX6/6.02/RESULT_emu_1.9_c1f47589.txt)"
+}

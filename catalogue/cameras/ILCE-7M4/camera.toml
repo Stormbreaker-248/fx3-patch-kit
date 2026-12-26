@@ -7,7 +7,7 @@ line = "Alpha"
 order = 1
 firmware = ["6.02"]
 kit = "a7iv-open-gate-test"
-kit_version = "2.2"
+kit_version = "2.6"
 stage = "4K and 5.7K open gate work"
 
 [format]

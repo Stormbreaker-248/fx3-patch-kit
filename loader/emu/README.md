@@ -17,8 +17,9 @@ python -B loader/emu/emu.py ILCE-7CM2/2.01 --firmware <the extracted update of t
   - `qemu-aarch64` registered under binfmt_misc;
   - `unshare`;
   - a kernel with kprobe tracing.
-- The body's main initrd, unpacked read-only into WSL. By default it is `~/a7iv/initrd_main_<extracted_as>/root` of WSL's first
-  user (`--initrd` names another place).
+- The body's main initrd, unpacked read-only into WSL (or on Linux natively). By default it is `~/a7iv/initrd_main_<extracted_as>/root`
+  of WSL's first user (`--initrd` names another place). On Linux hosts (or with `--linux-native`), `emu.py` invokes `gcc`, `bash`, and
+  `unshare` directly using native POSIX paths (root is required for the `inner.py` sandbox).
 - The extracted update of that firmware: the camera's own `im.elf`, `appFw.so`, `libMWF.so`, `libsencore.so` and `fserr.sh`.
   Each file is checked by SHA-256 against the catalogue's facts.
 
@@ -28,7 +29,7 @@ python -B loader/emu/emu.py ILCE-7CM2/2.01 --firmware <the extracted update of t
 |---|---|
 | `emu.py` | The driver (Windows side). It builds the body's loader with `build.py` and checks the kit (its pins, no key in it). It then makes the model and the cards, runs the reference, builds the stand-in and runs the cases in WSL. Last, it compares memory byte for byte and writes `out/emu/<MODEL>/<FW>/RESULT.txt`. |
 | `model.py` | The camera application's memory, made from the body's own files. `im.elf` sits where its headers put it. `appFw.so`, `libMWF.so` (its two GOT words relocated) and `libsencore.so`'s code are mapped as the dynamic loader maps them; `appFw.so`'s relative relocations are applied (a card's pointer records name such words), the ones that name a symbol are not. The application's maps that a card's tree records name are built as its start-up builds them, with only the keys the records name, each holding the value its record expects (the result says which). |
-| `cards.py` | The cards. Each holds the catalogue's modules for the body plus five test modules made from its own `appFw.so`: data, code and zero tail, the two slots, and a choice of two states. A feature the card builder refuses for that body (for example one with av-cam guards, on a body whose coprocessor facts are not read) is left off, and the result names it. There are also cards with a module marked WAKE, a coprocessor write, another body's target, and a changed byte. All are signed with the emulation's own key, which no camera holds. |
+| `cards.py` | The cards. Each holds the catalogue's modules for the body plus five test modules made from its own `appFw.so`: data, code and zero tail, the two slots, and a choice of two states. The module for the slots has a page of the code slot to itself; where a body's features take every page (as the FX2's and the A7C II's did for a while), it uses the free bytes after the last of their code, with the same records and checks. A feature the card builder refuses for that body (for example one with av-cam guards, on a body whose coprocessor facts are not read) is left off, and the result names it. There are also cards with a module marked WAKE, a coprocessor write, another body's target, and a changed byte. All are signed with the emulation's own key, which no camera holds. |
 | `reference.py` | The loader's own interpreter (`core/alb.c`, `appmem.c`, `interp.c`), built for this PC with the body's header. It runs on the model and says what each card must do, page by page. |
 | `stand_in.c` | The stand-in for the camera application. It is a static program of this PC, named `im.elf`, and runs as process 514. It maps the body's files as the model says, and its monitor thread calls the loader's stub as the camera's does. Everything about the body comes from `body.txt`. |
 | `sandbox.py` | The sandbox (WSL side, as root in `unshare`). It holds the body's initrd, Sony's `fserr.sh`, `/etc` as the camera's FAT12 volume, the RAM disk, cards as loop devices, and a trace taken by the kernel. |

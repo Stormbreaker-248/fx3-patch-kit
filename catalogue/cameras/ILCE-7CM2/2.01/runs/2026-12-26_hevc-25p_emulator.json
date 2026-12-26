@@ -1,0 +1,21 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "hevc-25p",
+ "design": "hevc25_c2_v2",
+ "date": "2026-12-26",
+ "on": "emulator",
+ "who": "Arcane Lantern",
+ "route": null,
+ "result": "passes",
+ "seen": "The start-up loader 1.9's whole emulation on this firmware's own files (the RAM-only try and the installed loader, 120 checks), with a card that carries every feature the catalogue has for this body that the card builder takes (big6, brightmag, cardspeed-off, desqueeze-menu, hevc-25p, histogram-level-overlay, log-gamut-rows, nr-menu, ntsc-pal-popup-off, open-gate-menu, shutter-angle, third-party-battery-pct) and five test modules: each module applied, or left out by its WHEN record, as the loader's own interpreter does it, and the memory the gate left equals the interpreter's byte for byte. The camera's own choice code was also run for every file format, colour depth and frame rate (675 cases): one answer changes, XAVC S 4K at 4:2:2 10-bit, and all are the FX2's, where the change has recorded. No clip has been recorded with it on this body.",
+ "ref": "Arcane Lantern's loader emulation, 2026-12-26 (loader/bodies/ILCE-7CM2/2.01/RESULT_emu_1.9_c1f47589.txt)"
+}

@@ -29,6 +29,10 @@ export const GLOSSARY = {
     term: "Mass Storage",
     text: "The USB mode in which the camera shows up as a drive. Set it at MENU › Setup › USB › USB Connection Mode.",
   },
+  "image-processor": {
+    term: "Image processor",
+    text: "The part of the camera that takes the picture from the sensor, frame by frame. When it stops, the whole camera restarts. It writes a log of its own, which outlives such a restart.",
+  },
   proven: {
     term: "Proven on this camera",
     text: "Every step of this choice has run on this camera model and firmware and did what it should.",

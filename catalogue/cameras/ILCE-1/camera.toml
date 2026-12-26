@@ -7,7 +7,8 @@ line = "Alpha"
 order = 8
 firmware = ["4.00"]
 kit = "a1-open-gate-test"
-stage = "Diagnostic tests"
+kit_version = "0.10"
+stage = "Full-height window built; its tests have not run yet"
 
 [format]
 name = "alcat/1"

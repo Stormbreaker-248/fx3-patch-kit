@@ -7,7 +7,8 @@ line = "Alpha"
 order = 2
 firmware = ["5.01"]
 kit = "a7siii-open-gate-test"
-stage = "3840×2560 works with the C3 preview"
+kit_version = "1.2"
+stage = "3840×2560 and 4224×2816 record, at 24p and 29.97p"
 
 [format]
 name = "alcat/1"
@@ -25,6 +26,7 @@ usb = "MENU › Setup › USB › USB Connection Mode"
 
 [plans]
 og4k = "works"
-ogbig = "test"
+ogbig = "works"
+nr = "test"
 big6 = "works"
-loader = "emulated"
+loader = "test"

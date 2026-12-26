@@ -4,6 +4,7 @@
 // The troubleshooting cases: the run window's own next steps, and each body's own menu path.
 
 import { describe, expect, it } from "vitest";
+import { RESTART_TITLE } from "@/lib/keptlog";
 import { runOutcomeText } from "@/lib/runText";
 import { bodyById } from "@/lib/bodies";
 import { troubleCases } from "./troubleshoot";
@@ -22,8 +23,18 @@ describe("troubleCases", () => {
   });
 
   it("every case has a title and a text, and the ids are unique", () => {
-    const cases = troubleCases(bodyById("a7iv"), "6.02");
-    expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
-    for (const c of cases) expect(c.title && c.text).toBeTruthy();
+    for (const readsLog of [false, true]) {
+      const cases = troubleCases(bodyById("a7iv"), "6.02", readsLog);
+      expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
+      for (const c of cases) expect(c.title && c.text).toBeTruthy();
+    }
+  });
+
+  it("sends the person to the camera's own log before the cold boot that clears it, where the app can read it", () => {
+    const text = (readsLog: boolean) => troubleCases(bodyById("a7iv"), "6.02", readsLog).find((c) => c.id === "restart")?.text ?? "";
+    expect(text(false)).toMatch(/^Take the battery out for 10 seconds\./);
+    expect(text(true)).toContain(RESTART_TITLE);
+    expect(text(true).indexOf(RESTART_TITLE)).toBeLessThan(text(true).indexOf("battery out for 10 seconds"));
+    expect(text(true)).toMatch(/leave the battery in: both can clear the log/);
   });
 });

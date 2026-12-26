@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+#
+# The Noise Reduction menu's places in the FX6 6.02 (ILME-FX6). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ILME-FX6-6.02.toml), but the page: the items are listed last in Sony's own Noise Suppression page
+# (Shooting). What each key is: ILCE-7M4-6.02.toml. The FX6 has no stills mode: a choice is written while the picture runs.
+# No [roll]: as far as we know this camera's sensor does not move, so a roll lock would do nothing (its program does hold the same code).
+
+model = "ILME-FX6"
+firmware = "6.02"
+magic = 0x3658524e                      # "NRX6"
+design = "nrsw_fx6_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x40f024
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cmp r1, #2 -> movs r1, #1
+at = 0x32a21c
+old = "0229"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x32a468
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # movw r1, #0x10a8; ldrh r1, [r2, r1] -> movw r1, #0x80; uxtb r1, r1: a gain of 128. The one-word
+at = 0x9da90c                           # change of the other bodies would leave 168 here, where one of this body's strengths is not 0 yet
+old = "41f2a801515a"
+new = "40f28001c9b2"
+
+[item]                                  # five leaves and eleven options, free in every list Sony's start-up fills (0x62f and 0x1638 to 0x163a
+data_index = 0x62a                      # are the Open Gate item's)
+option0 = 0x1643
+on_text = 0x20056f1                     # Sony's own "On"; "Off" is the Open Gate item's
+
+[page]                                  # Noise Suppression: the sub-page's record, its children as Sony has them, its number and group
+page = 0x29364a8
+page_count0 = 13
+kids0 = 0x293b5a8
+last_kid = 0x74f
+page_menu_id = 0x50
+group = 0x50
+
+[hook]                                  # the page's own Back leaf (0x743): its predicate, asked when the page or the list that leads to it
+record = 0x2d82300                      # is built
+at = 0x68
+old = 0xcdb134
+
+[mode_change]
+sub = 0x14d3de4
+outer = 0x14d3e5c

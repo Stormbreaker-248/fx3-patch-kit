@@ -1,0 +1,25 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_zv_v1",
+ "date": "2026-12-23",
+ "on": "camera",
+ "who": "tester (issue 30)",
+ "route": "card",
+ "result": "works",
+ "seen": "On one ZV-E1 2.02 (NTSC), from the card with the loader installed: after a battery pull the loader started by itself and the Open Gate item was there. 4K 3:2 chosen in a still mode, then Movie: the clips are real 3840x2560 (3:2). Chosen while already in Movie, clips stayed 16:9 until a visit to stills and back, as the item's words say. The tester names no frame rate, clip length or in-camera playback.",
+ "ref": "https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/30",
+ "video": "ntsc",
+ "applied": true,
+ "app": "0.3.1",
+ "loader": "1.9"
+}

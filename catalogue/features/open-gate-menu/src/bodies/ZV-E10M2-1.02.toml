@@ -15,15 +15,13 @@
 model = "ZV-E10M2"
 firmware = "1.02"
 magic = 0x3245474f                      # the block's first word ("OGE2")
-design = { ntsc = "ogmenu_e10_v1", pal = "ogmenu_pal_e10_v1" }   # the module of each family
+design = { ntsc = "ogmenu_e10_v4", pal = "ogmenu_pal_e10_v4" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x16106c0
 system_mode = 0x268c6dc
 file_format = 0x9f83270
-vdf_layout = 0x30dac84
-relayout = 0
 page = 0x4f898b0
 page_menu_id = 35
 page_count0 = 36
@@ -33,6 +31,7 @@ row_template = 0x4f57cb8
 off_text = 0x200a00f
 column = 3
 layout = "e10"
+way_in = "playback"                     # a size goes in only on the way from Movie into the playback screen (src/menu.c, FROM PLAYBACK); why: at the states below
 
 [appfw.dialog]
 site = 0x1a0d804
@@ -87,12 +86,30 @@ rows_off = 0x500
 desc_len = 0xc0
 
 [appfw.rec_frame_rate]
-items = [[0x1aec640, 0x1b41f9c], [0x1aec720, 0x1b41e14]]
+# Sony's own Rec Frame Rate items, one for each File Format: in Movie the item takes no choice while the one the camera shows is greyed (while recording, ...)
+formats = [5, 6, 7, 8, 9, 10, 11]
+items = [[0x1aec640, 0x1b41f9c], [0x1aec720, 0x1b41e14], [0x1aec800, 0x1b41c1c], [0x1aec8e0, 0x1b41a24],
+         [0x1aec9c0, 0x1b4189c], [0x1aecaa0, 0x1b41714], [0x1aecb80, 0x1b41554]]
 
 [appfw.ntsc_pal]
 place = 0x9f4d800
 ntsc = [108, 4361, 4361]
 pal = [108, 4362, 4362]
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is): the frame rate, S&Q, Super 35, the camera's mode
+names = 0x4bb9c68
+types = 0x39238e0
+ranges = 0x3955ca0
+records = 0x4af2e08
+record_bytes = 48
+kept = 8                                # the person's own choice is this many bytes after the value in use
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+mode = 0x5080420
+format = 0x508a338
+rec = 0x508a3d8
+mode_to = 0x580                         # the field of a mode step that says which mode it enters
+raw_out = 0x18285c8                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]
 inst = 0x1752c0
@@ -121,26 +138,74 @@ phys = 0x401000000
 [libmpr]
 symbol = "_ZN3mpr4EditEPv"              # a function defined in libmpr.so only: finds its load base
 
+[player]                                # 5.7K changes these instructions of Sony's player, which may be running when a size goes in: src/ogmenu.py lets no other step do
+                                        # that on such a body, and src/emu_block.py runs every mixture of the old and the new ones
+step = "play57end_zve10m2_v1"
+enter = 0xfc1b0                         # one more picture turn missed: the count goes up by one and is held against the limit
+go_on = 0xfc23c
+too_many = 0xfc1e8                      # "Movie file error"
+count = 0xfab90                         # words of the player's object (x20)
+limit = 0xfab98                         # the last word read there
+height_below = 0xf4                     # the height in the clip's label: a halfword this far below the frame's pointer (x29)
+
 [tables]                                # the kit's state tables (helper folder); names of the steps
 dmm = "dmmwb_zve10m2_v1"                # L13: the movie raw write buffer's size (four words)
 screen = "lcdfill_zve10m2_v1"           # S16: the whole 3:2 picture on the 3:2 rear screen, and the focus-frame rectangles
 
-# The state is the kit's default apply (L13, L5, L16, L19), which has NOT been run on a camera: the FX30 kit's exact 3:2 window (it
-# records on FX30s) on this body's tables, the ZV-E1 kit's encoder bytes. Its level 5 writes the stored records of the five 4K drive
+# The state is the kit's default apply (L13, L5, L16, L19): the FX30 kit's exact 3:2 window (it records on FX30s) on this body's
+# tables, the ZV-E1 kit's encoder bytes. Over USB it restarted eight of the ten cameras with a clear report and two record
+# (zve10ii-open-gate-test issues 2, 3, 4, 6, 7, 9, 14 and 17). On those two (Liancycling's, issue 6; giovaaaaar's, issue 14) the state was written
+# with the dial left on Movie, and stills and back to Movie ended in a crash. So here a size goes in only on the way from Movie into the playback screen
+# (appfw.way_in; src/menu.c, FROM PLAYBACK). Emulated only: nobody has run that, and what stops the other cameras is not found. The feature's words say
+# so. An eleventh camera records 4K 3:2 in XAVC HS 4K at 24p with its owner's port (VariadAgency, a6700-open-gate-test issue 13), whose sensor step is
+# ogsq_zve10m2_v1's, byte for byte; the same port restarted another camera. Its level 5 writes the stored records of the five 4K drive
 # modes that share the window (which of them Sony's 24p menu setting picks was not traced), in their NTSC or PAL timing; the block
 # writes all five, as the kit does.
+#
+# v2 adds the dead and hot pixel step (ddxbase by Maximapple, zve10ii-open-gate-test pull request 12; the FX30's body file says how it works and why `order`
+# and `hooks` are here) and the third Rec Frame Rate item (issue 27, found by Maximapple). The open-gate window begins at column 134, two past a
+# multiple of four, and the hardware takes a window's edge in steps of four: that step alone corrects two pixels too far to the right. The FX30 has the
+# same window, and its kit's step has a second routine for it; ddxcopy (src/hotpixel/) is one for this body, written after that one. Both steps
+# are emulated only, held against Sony's functions in the camera's own program.
+#
+# v4: the kit's 5.7K state is a row. `takes` in each state says which formats and rates it is made for. No 29.97p, though its tables exist and
+# pass the emulation: with this window testers' cameras restart at 24p and at 25p, and the cause is not found.
+# - 5.7K is an enlargement of a picture 4,336 pixels wide: no more detail than 4K 3:2. Over USB two cameras recorded it at 24p (that kit's issues
+#   6 and 14).
+# - A 5.7K clip froze one of them in playback (issue 14); the FX2's two steps (play57, play57end, by yanispap) at this body's places are for that:
+#   emulated only. 4K 3:2 clips play there without help.
+# - Every size also carries the step for the clip's information (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's
+#   codec record; after Maximapple's xml3x2 and lynchseattle's xmlmeta and codeclevel). Emulated only.
+# The tables of the states lie in data pages behind the block's own (src/ogmenu.py, Konst).
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32). Made for this body by the rule that Sony's own pairs of
+# records follow, and checked with Sony's two routines from this body's program: emulated only.
 [families.ntsc]
 mode = 0x8c0
 more = [0x830, 0x880, 0x890, 0x8d0]
+order = ["ogfile2560_hs_s_zve10m2_v2", "ogfile57r300m1_zve10m2_v4", "clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1", "play57_zve10m2_v1", "play57end_zve10m2_v1", "outsz2560_zve10m2_v1", "og57cp_zve10m2_v2", "ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1", "ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1", "zafrec_zve10m2_v1", "ogsq_zve10m2_v1"]
+hooks = [["clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1"], ["ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1"], ["ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_zve10m2_v1", l16 = "outsz2560_zve10m2_v1", l19 = "ogfile2560_hs_s_zve10m2_v2", formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (24p)", l5 = "ogsq_zve10m2_v1", l16 = ["outsz2560_zve10m2_v1", "ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1", "ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1", "zafrec_zve10m2_v1"], l19 = ["ogfile2560_hs_s_zve10m2_v2", "clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (24p)", l5 = "ogsq_zve10m2_v1", l16 = ["og57cp_zve10m2_v2", "ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1", "ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1", "zafrec_zve10m2_v1"], l19 = ["ogfile57r300m1_zve10m2_v4", "clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1", "play57_zve10m2_v1", "play57end_zve10m2_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P"] } },
 ]
 
-[families.pal]
+[families.pal]                         # 25p: XAVC S 4K only (XAVC HS 4K offers 50p and 100p)
 mode = 0x8c0
 more = [0x830, 0x880, 0x890, 0x8d0]
+order = ["ogfile2560_hs_s_zve10m2_v2", "ogfile57r300m1_zve10m2_v4", "clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1", "play57_zve10m2_v1", "play57end_zve10m2_v1", "outsz2560_zve10m2_v1", "og57cp_zve10m2_v2", "ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1", "ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1", "zafrec_zve10m2_v1", "ogsq_zve10m2_v1"]
+hooks = [["clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1"], ["ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1"], ["ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_zve10m2_v1", l16 = "outsz2560_zve10m2_v1", l19 = "ogfile2560_hs_s_zve10m2_v2", formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (25p)", l5 = "ogsq_zve10m2_v1", l16 = ["outsz2560_zve10m2_v1", "ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1", "ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1", "zafrec_zve10m2_v1"], l19 = ["ogfile2560_hs_s_zve10m2_v2", "clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1"], takes = { "XAVC S 4K" = ["25P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (25p)", l5 = "ogsq_zve10m2_v1", l16 = ["og57cp_zve10m2_v2", "ddxcopy_zve10m2_cave_v1", "ddxcopy_zve10m2_commit_v1", "ddxbase_zve10m2_cave_v1", "ddxbase_zve10m2_commit_v1", "zafrec_zve10m2_v1"], l19 = ["ogfile57r300m1_zve10m2_v4", "clipinfo_zve10m2_cave_v1", "clipinfo_zve10m2_commit_v1", "play57_zve10m2_v1", "play57end_zve10m2_v1"], takes = { "XAVC S 4K" = ["25P"] } },
 ]
+
+[[leftover]]                            # the scaler unit-count byte the kit's 5.7K step sets, which the camera saves (menu.c left_ok): 3 is accepted, and 0 is put back when a choice goes in
+area = "coprocessor"
+address = 0x15ff090
+stock = 0
+value = 3

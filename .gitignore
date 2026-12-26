@@ -41,6 +41,9 @@ desktop.ini
 
 # catalogue output (catalogue.py matrix / extensions)
 /catalogue/build/
+# the step tables that the Open Gate menu's builders write
+/catalogue/features/open-gate-menu/src/hotpixel/tab/
+/catalogue/features/open-gate-menu/src/clipinfo/tab/
 # the app's site map, made by npm run catalogue (catalogue.py sites)
 apps/desktop/src/generated/
 # alpk-dev: a helper built from the template, and saved runs

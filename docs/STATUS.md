@@ -2,7 +2,7 @@
 
 Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-only, see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).
 
-What is real in the app, what has run on a camera, and what is still a preview (app 0.3.1). The README has the short form; each part's own README says exactly what has run and what has not. [GUIDE.md](GUIDE.md) walks through the start-up loader's steps.
+What is real in the app, what has run on a camera, and what is still a preview (app 0.3.2). The README has the short form; each part's own README says exactly what has run and what has not. [GUIDE.md](GUIDE.md) walks through the start-up loader's steps.
 
 ## Finding and asking the camera, and its Windows driver
 
@@ -18,7 +18,15 @@ The Set up the loader screen (and the Setup edition) makes your card key, writes
 
 That was loader 1.8. Loader 1.9, which the app carries since 0.3.0, takes the two facts only a camera gives, the camera application's process id and the card driver's nodes, from the camera at the install, so Install opens on every body after that camera's own RAM-only try: fifteen more bodies (A7C II, FX2, ZV-E1, A7S III, A6700, FX30, FX3, FX3A, A7R V, A7CR, A1, A1 II, A9 III, ZV-E10 II, FX6) have the RAM-only try and the install, and each build passed the whole emulation on its body's own files, the installed route included.
 
-1.9 runs installed on one camera: on 17 December 2026 the app moved an Alpha 7 IV from 1.8 to 1.9 (remove, a RAM-only try and its report, the install, and a start whose loader applied the card). Its RAM-only try has also run on testers' cameras, by their own reports of 18 to 22 December 2026 (issues 6, 9, 10, 11, 14, 16, 17, 19 and 20): an FX3 on 7.02, three FX30s on 6.01, two more Alpha 7 IVs, one of them on PAL, and an A7R V on 4.00, on PAL. One of those FX30s then had 1.9 installed and started from it after a battery pull (issue 21, 22 December 2026): the first install reported on a body other than the Alpha 7 IV. Its Open Gate menu was put in place from the card and a 3840x2560 clip recorded; a start with no card, Remove and long clips were not tried there. A tester's FX3 on 7.02 has it installed too (issue 22, the same day): it started by itself at several power-on starts. On that FX3 the Open Gate item restarts the camera on entering Movie with a size chosen; the cause is not found, and the item should stay Off on an FX3. No install has been reported on any body but the Alpha 7 IV.
+1.9 runs installed on four cameras. On 17 December 2026 the app moved an Alpha 7 IV from 1.8 to 1.9 (remove, a RAM-only try and its report, the install, and a start whose loader applied the card). The other three are testers', by their own reports:
+
+- an FX30 on 6.01 (issue 21, 22 December): it started from the loader after a battery pull, and its Open Gate item, put in place from the card, recorded a 3840x2560 clip;
+- an FX3 on 7.02 (issue 22, the same day): it started by itself at several power-on starts. On that FX3 the Open Gate item, up to 0.3.1, restarts the camera on entering Movie with a size chosen, so there it should stay Off. The next version's goes in another way, which held on testers' FX3s over USB; from the menu nobody has run it;
+- a ZV-E1 on 2.02 (issue 30, 23 December): it started by itself after a battery pull, with the Open Gate item, the De-Squeeze menu and the Log and gamut rows from its card.
+
+A start with no card, Remove and long clips have not been reported from any of the three. An A7C II's tester says the loader is installed there too (issue 26); that start's own report has not been read.
+
+Its RAM-only try has run on testers' cameras, by their reports of 18 to 26 December 2026 (issues 6, 9, 10, 11, 14, 16, 17, 18, 19, 20, 26, 28, 30, 34, 36 and 37): the FX3, the ZV-E1, three FX30s on 6.01, two more Alpha 7 IVs, one of them on PAL, an A7R V on 4.00, on PAL, three A7C IIs on 2.01, an FX6 on 6.02 and an A7S III on 5.01. The one of 24 December, on an FX30, had the Noise Reduction menu, the Open Gate item with playback and the battery percentage on its card, and the tester says all three work; all three have changed since.
 
 On macOS the app cannot take a camera's Mass Storage interface yet: macOS's own disk driver holds it, and the app stops there and says so. The camera's steps have run on Windows only. Linux builds and has not been tried on a camera.
 
@@ -30,6 +38,10 @@ On the RAM patches screen, for the ILME-FX3 on 7.02: two patches, each with chec
 - **Battery Warning Patch - Custom Style**, a smaller number inside the battery, while charging too: the same first two designs and `battpct_inside_fx3_v3`. It ran on that FX3 the same day, in stills, movie and playback.
 
 Put back of both ran on that FX3 the same day: every place was written and read back as the firmware's own. In movie Sony's own display for a third-party battery is an empty frame without a number. Changing from one patch straight to the other has passed the emulator only. How they are made: [ram/README.md](../apps/desktop/src-tauri/ram/README.md).
+
+## Why did the camera restart?
+
+On the full app's SD loader screen, “Why did the camera restart?” reads the log that the camera's image processor keeps over a restart, and says in plain words whether the camera restarted by itself, and why. It is real, for the 16 bodies with a start-up loader: one read-only library goes to the camera in the same kind of session as the loader's jobs. It has passed an emulator with each body's own code. No camera has run it from the app; the USB kits' read of the same log has run on ten of the sixteen.
 
 ## Everything else
 

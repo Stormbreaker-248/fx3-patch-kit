@@ -12,7 +12,9 @@ and five test modules made from the body's own appFw.so, so that every kind of r
   emu-code-v1     class code: one word of appFw.so's code, and 16 bytes into its zero tail after the code (four returns: nothing calls
                   them) where the loader lends that tail: only a tail that runs to the end of its page (core/appmem.c app_where); a body
                   whose next segment's bytes start inside that page has no tail to lend, and its card has no tail write;
-  emu-slots-v1    class code: the two slots the stub makes (".code", ".data"): bytes, and two pointers placed by the interpreter;
+  emu-slots-v1    class code: the two slots the stub makes (".code", ".data"): bytes, and two pointers placed by the interpreter; in the
+                  code slot's first page after the features' own, or, on a body whose features take every page the loader lends, in the free
+                  bytes after the last of their code (slot_place below): the same records and the same checks at another place;
   emu-state-a-v1  and emu-state-b-v1, one choice (the number after the catalogue's own choices on the card): a module for each "state"
                   of the camera, told apart by bytes of appFw.so; only the first matches (the ELF header as it is), so one is applied and the
                   other skipped, as the A7 IV's NTSC and PAL menus.
@@ -95,6 +97,27 @@ def sites(appfw, code, taken, n):
     return out
 
 
+CODE_LENT = 0xF000                                                  # what the loader lends a card's modules of the code slot (core API 4 keeps the rest)
+
+
+def slot_place(modules, used):
+    """Where emu-slots-v1's 24 bytes of the code slot go: (offset, True if that page is its own). The page after the features' blocks; if
+    the loader lends no such page, the first free 16-byte step after the last byte any of the features' records names there."""
+    c0 = (used + 0xFFF) & ~0xFFF
+    if c0 + 24 <= CODE_LENT:
+        return c0, True
+    end = 0
+    for m in modules:
+        for o in m["ops"]:
+            if o.get("space") == "app" and o.get("file") == ".code":
+                n = 8 if o["op"] == "ptr" else len(bytes.fromhex(o.get("new") or o.get("bytes") or ""))
+                assert n, "a record of the code slot whose length is not known: %s in %s" % (o["op"], m["name"])
+                end = max(end, int(o["addr"], 16) + n)
+    c0 = (end + 15) & ~15
+    assert end and c0 + 24 <= CODE_LENT, "the features leave the test module no room in the code slot"
+    return c0, False
+
+
 def choice_after(modules):
     """The first choice number the modules' WHEN records do not use (the card builder numbers a card's choices from 1)."""
     used = [int(o["choice"], 0) if isinstance(o["choice"], str) else int(o["choice"]) for m in modules for o in m["ops"]
@@ -160,7 +183,8 @@ def make(body, appfw):
     """{card name: bundle bytes or None (no file)}, the sources, and what the cases need to know of them."""
     model, fw = body["model"], body["firmware"]
     cat, used, core, feats, left = catalogue_modules(model, fw)
-    slot_at = ((used["code"] + 0xFFF) & ~0xFFF, (used["data"] + 0xFFF) & ~0xFFF)
+    code_at, own_page = slot_place(cat, used["code"])
+    slot_at = (code_at, (used["data"] + 0xFFF) & ~0xFFF)
     state_choice = choice_after(cat)
     mods, wake, tail = test_modules(body, appfw, _taken(cat), slot_at, state_choice)
     core = max(core, 2)                                             # a choice: core API 2
@@ -187,7 +211,8 @@ def make(body, appfw):
     cards["nofile"] = None
     info = {"tail": tail, "catalogue_features": feats, "catalogue_left": left, "catalogue_modules": [m["name"] for m in cat],
             "test_modules": [m["name"] for m in mods], "state_choice": state_choice,
-            "wake_site": [int(wake["ops"][1]["addr"], 16), wake["ops"][1]["old"], wake["ops"][1]["new"]], "slot_at": slot_at}
+            "wake_site": [int(wake["ops"][1]["addr"], 16), wake["ops"][1]["old"], wake["ops"][1]["new"]], "slot_at": slot_at,
+            "slot_own_page": own_page}
     return cards, sources, info
 
 

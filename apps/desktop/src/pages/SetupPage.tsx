@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 // The start-up loader in three steps: your camera, try it in RAM, install. It is the whole of the Setup edition and a
 // screen of the full app. The rule for Install is the owner's (loader/RULES.md section 5, lib/setup.ts): it opens on a
@@ -129,6 +130,9 @@ export function SetupPage() {
     setInstalled(null);
     setFetched(null);
     setTriedAt(null);
+    setLastRun(null);
+    setAsk(null);
+    setReplace(null);
   }, [bodyFw]);
 
   const cameraReady = cameraKnown && offer !== "none";
@@ -399,7 +403,7 @@ export function SetupPage() {
                   {writing ? <LoaderCircle className="animate-spin" /> : <FileText />} {tryCard ? "Write the try card again…" : "Write the try card…"}
                 </Button>
                 <span className="text-[12.5px] text-muted-foreground">
-                  {tryCard ? `Written ${tryCard.date}: ${tryCard.modules.length} module(s), card number ${tryCard.sequence}.` : "Pick your card's top folder (in a card reader, or the camera's card in Mass Storage). The app writes ALANTERN.BIN there."}
+                  {tryCard ? `Written ${tryCard.date}: ${tryCard.modules.length} module(s), card number ${tryCard.sequence}.` : "Pick your card's top folder (in a card reader, or the camera's card in Mass Storage). The app writes ALANTERN.BIN there. A card freshly formatted in the camera is best."}
                 </span>
               </section>
 

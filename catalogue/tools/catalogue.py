@@ -5,7 +5,7 @@
 
     python catalogue/tools/catalogue.py check [--firmware-root DIR]
         Every file: format and credit, names, folders. Every feature file: made by its recipe's current version from its own
-        inputs (no hand edits). With --firmware-root (extracted updates, each under its firmware.toml extracted_as name): each
+        inputs (no hand edits). No feature writes a byte another feature of that camera guards or writes. With --firmware-root (extracted updates, each under its firmware.toml extracted_as name): each
         camera's files are the ones firmware.toml names, and every feature file is made again from them and must come out the same.
     python catalogue/tools/catalogue.py firmware MODEL/FIRMWARE --firmware DIR --extracted-as NAME [--file NAME[=PATH]] ...
         Write (or update) cameras/MODEL/FIRMWARE/firmware.toml from an extracted update: /version.txt and each named file's
@@ -336,6 +336,25 @@ def check_feature_file(path, mod, fw, model, firmware, rep, data):
     return doc
 
 
+def shared_bytes(docs):
+    """[(feature that writes, feature that has the byte, op, place)]: where one feature of a camera writes a byte that another one
+    guards or writes. A guard holds the camera's stock bytes, so the second feature of such a pair is refused, or put back, once
+    the first is on: the two could not be on one card. A feature's own blocks (allocs) are its alone and are left out. A tree record
+    names a table and a key, so two of them meet only at the same key of the same table."""
+    have = {}
+    for name, doc in docs.items():
+        have[name] = []
+        for op in (op for m in doc["target"]["modules"] for op in m["ops"] if "addr" in op and "alloc" not in op):
+            n = 8 if op["op"] in ("ptr", "tree") else len(op.get("bytes", op.get("new", ""))) // 2
+            have[name].append(((op.get("space"), op.get("file"), op.get("key")), int(op["addr"], 16), n, op["op"]))
+    out = []
+    for one, ops in sorted(have.items()):
+        for where, addr, n, _ in (o for o in ops if o[3] not in ("guard", "when")):
+            for other in sorted(set(have) - {one}):
+                out += [(one, other, o, hex(addr)) for w, x, k, o in have[other] if w == where and x < addr + n and addr < x + k]
+    return out
+
+
 def check_platform_file(path, mod, fw, model, firmware, rep, data):
     """platform.json: made by the current platform recipe, from the files firmware.toml names, and exactly what the recipe makes
     from its inputs (with the camera's own files at hand: from them; without: from the facts it records, shape only)."""
@@ -495,6 +514,9 @@ def walk(firmware_root=None):
                     docs[p.stem] = check_feature_file(p, mod, fw, model, firmware, rep, data)
                 except (Refused, ValueError, KeyError) as e:
                     rep.bad("%s: %s" % (C.rel(p), e))
+            for one, other, op, place in shared_bytes({n: d for n, d in docs.items() if d}):
+                rep.bad("%s: %s writes %s, which %s %s: they could not be on one card" % (
+                    C.rel(vd / (one + ".json")), one, place, other, "guards as stock" if op in ("guard", "when") else "writes too"))
             for p in sorted((vd / "runs").glob("*")) if (vd / "runs").is_dir() else []:
                 try:
                     run = check_run(p, vd, docs, rep)

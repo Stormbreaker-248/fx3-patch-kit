@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 """Tests of the bundle format ALB1: the PC tool (tools/alb.py) against the camera-side check (core/alb.c, core/ed25519.c).
 ArcaneLantern Boot, session AL1, 2026-12-05. Nothing here touches a camera.
@@ -41,6 +42,7 @@ sys.path.insert(0, str(HERE))
 from support import ZIG  # noqa: E402
 SOURCES = ["core/alb.c", "core/ed25519.c"]
 QUICK = "--quick" in sys.argv
+LINUX_NATIVE = sys.platform.startswith("linux") or "--linux-native" in sys.argv
 A7IV = ("ILCE-7M4", "30181_18.2026041801")
 POLICY = {"model": A7IV[0], "firmware": A7IV[1], "core_api": 2,
           "windows": [["avcam", 0, 0x2000000], ["vcd", 0, 0x1400000], ["cp", 0x108000, 0x2000000]], "app_files": ["appFw.so", "libmpr.so"]}
@@ -58,9 +60,17 @@ def ok(cond, text):
     return bool(cond)
 
 
-def wsl_path(p):
+def wsl_path(p, linux_native=None):
+    if LINUX_NATIVE if linux_native is None else linux_native:
+        return str(Path(p).resolve())
     p = str(Path(p).resolve())
     return "/mnt/" + p[0].lower() + p[2:].replace("\\", "/")
+
+
+def bash_cmd(script, linux_native=None):
+    if LINUX_NATIVE if linux_native is None else linux_native:
+        return ["bash", "-c", script]
+    return ["wsl.exe", "-e", "bash", "-c", script]
 
 
 def run(cmd, **kw):
@@ -91,8 +101,9 @@ def build_c():
        + ("" if r.returncode == 0 else ":\n" + r.stderr[-3000:]))
     san = "cd '%s' && gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -std=gnu11 -Wall -Wextra -Werror -I core -I tests %s tests/albcheck_main.c -o out/albcheck_san" % (
         wsl_path(LOADER), " ".join(SOURCES))
-    r = run(["wsl.exe", "-e", "bash", "-c", san], text=True)
-    ok(r.returncode == 0, "the check builds in WSL with the address and undefined-behaviour sanitizers" + ("" if r.returncode == 0 else ":\n" + r.stderr[-3000:]))
+    r = run(bash_cmd(san), text=True)
+    where = "natively on Linux" if LINUX_NATIVE else "in WSL"
+    ok(r.returncode == 0, "the check builds %s with the address and undefined-behaviour sanitizers" % where + ("" if r.returncode == 0 else ":\n" + r.stderr[-3000:]))
 
 
 def stream(records, how="native", name="stream.bin"):
@@ -104,7 +115,7 @@ def stream(records, how="native", name="stream.bin"):
         r = run([str(OUT / "albcheck.exe"), "stream"], input=blob)
     else:
         exe = "ASAN_OPTIONS=detect_leaks=0 ./out/albcheck_san" if how == "san" else "qemu-aarch64 ./out/albcheck_aarch64"
-        r = run(["wsl.exe", "-e", "bash", "-c", "cd '%s' && %s stream < out/%s" % (wsl_path(LOADER), exe, name)])
+        r = run(bash_cmd("cd '%s' && %s stream < out/%s" % (wsl_path(LOADER), exe, name)))
     lines = r.stdout.decode("ascii", "replace").split()
     if r.returncode or len(lines) != len(records):
         return None, "exit %s, %d answers for %d records: %s" % (r.returncode, len(lines), len(records), r.stderr.decode("utf8", "replace")[-1500:])

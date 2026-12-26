@@ -64,6 +64,7 @@ These keep cameras safe. The tools enforce most of them; the rest are up to you.
 | The card file in Rust | `cargo test` in `crates/bundle` (every source built to the loader tool's bytes, and its check's answer for 1,235 sound and damaged files) | Rust |
 | The engine | `cargo test` in `crates/engine` (the protocol against the kits' own vectors, and whole sessions on the simulated camera); `cargo run --example probe` lists connected Sony devices without sending anything; `alpk-dev check` runs your helper library on the simulated camera | Rust |
 | The start-up loader with a body's catalogue card | `python -B loader/tests/test_records.py MODEL/FW --firmware DIR`: the loader's own interpreter applies the card on that body's files, every changed byte held to the records; `python -B loader/emu/emu.py MODEL/FW --firmware DIR` runs the whole loader ([loader/emu/](../loader/emu/README.md)) | Python 3.11, zig, the extracted update ([FIRMWARE.md](FIRMWARE.md)); the whole emulation also WSL |
+| The app's camera library | `python -B apps/desktop/camera/test_keptlog.py`: the built library in an emulator; with `--firmware-root DIR` on each body's own code | Python 3.11, zig (`loader/requirements-build.txt`), unicorn |
 | The app | `npm run check` in `apps/desktop` (it makes the catalogue file first); `cargo test` in `apps/desktop/src-tauri` (the start-up loader's jobs on the simulated camera, and the catalogue file's signature check) | Node.js 22, Python 3.11, Rust |
 
 The app's **Developer mode** (Settings) is for your own unsigned extensions and code extensions on your own machine, and says plainly that the app can't vouch for them. The Extensions screen it unlocks is still a demo screen. On the SD loader screen (the maintainers' screen) it also lets the start-up loader's RAM try, install and remove run on your camera with a card key you type in; that key is not held to the install rule, which the Set up the loader screen keeps for everyone else.
@@ -72,7 +73,7 @@ The app's **Developer mode** (Settings) is for your own unsigned extensions and 
 
 - **Real and tested on the computer:**
   - the extension format and its tool;
-  - the catalogue and its recipes (nine features over sixteen bodies, among them Big 6, the De-Squeeze and Open Gate menus, the log and gamut rows and HEVC at 25p), and the app's list of cameras made from it (all 18 bodies; firmware facts read for 15);
+  - the catalogue and its recipes (sixteen features over sixteen bodies, among them Big 6, the De-Squeeze and Open Gate menus, the log and gamut rows and HEVC at 25p), and the app's list of cameras made from it (all 18 bodies; firmware facts read for 16);
   - the engine's protocol, guard, step, several steps in one session, the simulated camera, and `alpk-dev check`;
   - the card file in Rust (`crates/bundle`), equal to the loader's tool on every test case;
   - the catalogue file the app ships (`alcatalogue/1`, made by `catalogue.py compile`, signed and checked by `alext catalogue-sign` / `catalogue-verify`); the Support screen's Catalogue tab and the SD loader screen read it;
@@ -80,7 +81,7 @@ The app's **Developer mode** (Settings) is for your own unsigned extensions and 
   - the app's card writer (`apps/desktop/src-tauri/src/card.rs`): the person's card key, and every card held to `catalogue.py card` on its generated cases (`catalogue.py card-vectors`);
   - the install rule (`apps/desktop/src-tauri/src/trial.rs`, `src/lib/setup.ts`): a try's final report judged, a try that worked kept on the computer, an install refused without it and the report's link; the Setup screen in the browser preview;
   - the whole-loader emulation on each body's own files (`loader/emu/`): loader 1.9's RAM-only and installed routes on all sixteen bodies (the A7 IV's, with the coprocessor writer, in the maintainers' working tree);
-  - the loader's own interpreter applying a body's catalogue card on that body's files, with no other tree (`loader/tests/test_records.py`: A7 IV, A7C II, A7S III);
+  - the loader's own interpreter applying a body's catalogue card on that body's files, with no other tree (`loader/tests/test_records.py`: all sixteen bodies);
   - the Windows driver install.
 - **Run on a camera** (an A7 IV on firmware 6.02, Windows with Zadig's driver; `loader/DESIGN.md` 26.3 to 26.6 and 31.1):
   - the queries for the camera's model and firmware;
@@ -90,7 +91,7 @@ The app's **Developer mode** (Settings) is for your own unsigned extensions and 
 - **Not yet:**
   - Applying RAM patches, the Card bundle and Keys screens are still demo screens, and some option lists are still typed in.
   - No release is tagged yet, so no catalogue file has shipped signed by the release key ([RELEASING.md](RELEASING.md)). The installers are not code-signed: each release lists their SHA-256.
-  - Not run on a camera: the WinUSB route, macOS or Linux, the Pico patcher, any extension, the start-up loader's install on any body but the A7 IV, one tester's FX30 and another's FX3 (loader 1.9 brings it to the others, emulated only; its RAM-only try has run on testers' FX3, FX30, A7 IV and A7R V cameras, by their reports of 18 to 22 December 2026; on the A7 IV 1.9 runs installed since 17 December 2026, on that FX30 by its owner's report of 22 December).
+  - Not run on a camera: the WinUSB route, macOS or Linux, the Pico patcher, any extension, the start-up loader's install on any body but the A7 IV and testers' FX30, FX3 and ZV-E1 (loader 1.9 brings it to the others, emulated only; its RAM-only try has also run on testers' A7 IV, A7C II, A7R V, A7S III and FX6 cameras, by their reports of 18 to 26 December 2026).
   - A feature whose modules a camera applied, but whose effect on that camera nobody has reported yet, stays `test` there.
 
 Each part's own README says exactly what has run and what hasn't.

@@ -19,28 +19,16 @@
   "build": "91de54f47c5c362b57294b35f44f23f6"
  },
  "inputs": {
-  "design": "hevc25_c2_v1",
+  "design": "hevc25_c2_v2",
   "design_build": null,
-  "from": "the kit's helper tables for hevc25_c2_v1, through loader/tools/menu_bundle.py",
-  "core_api_min": 4,
+  "from": "the kit's helper tables for hevc25_c2_v1, through loader/tools/menu_bundle.py, without their two av-cam guards",
+  "core_api_min": 1,
   "allocs": [],
   "modules": [
    {
-    "name": "hevc25_c2_v1",
+    "name": "hevc25_c2_v2",
     "kind": "app-code",
     "ops": [
-     {
-      "op": "guard",
-      "space": "avcam",
-      "addr": "0x38f760",
-      "bytes": "01000000000f00007008000017000000"
-     },
-     {
-      "op": "guard",
-      "space": "avcam",
-      "addr": "0x39180c",
-      "bytes": "8604000074040000770400007a040000"
-     },
      {
       "op": "guard",
       "space": "app",
@@ -2585,7 +2573,7 @@
     ]
    }
   ],
-  "note": "The same two instructions on the A7C II 2.01. It ports the two places yanispap found on a PAL FX2 (FX2 kit, pull request 19) to this firmware; nothing of it has run on this body. Its kit table also guards two av-cam words, so a card carries it only where the body's coprocessor facts are read."
+  "note": "The same two instructions on the A7C II 2.01. It ports the two places yanispap found on a PAL FX2 (FX2 kit, pull request 19) to this firmware; nothing of it has run on this body. Version 2 (2026-12-26): without the kit table's two guards in the av-cam image, so that a start-up card can carry it. They only compared two entries of the encoder's lists with the stock ones; the change writes nothing there, and the loader checks the firmware itself before anything."
  },
  "files": {
   "appFw.so": "2ea02f7ecbc5bb917316fe8ef4ce5ffd87eb66efaae78ba2ce11420552df539b"
@@ -2594,25 +2582,13 @@
   "model": "ILCE-7CM2",
   "firmware": "2.01",
   "version_txt": "32014_05.2025101101",
-  "core_api_min": 4,
+  "core_api_min": 1,
   "allocs": [],
   "modules": [
    {
-    "name": "hevc25_c2_v1",
+    "name": "hevc25_c2_v2",
     "kind": "app-code",
     "ops": [
-     {
-      "op": "guard",
-      "space": "avcam",
-      "addr": "0x38f760",
-      "bytes": "01000000000f00007008000017000000"
-     },
-     {
-      "op": "guard",
-      "space": "avcam",
-      "addr": "0x39180c",
-      "bytes": "8604000074040000770400007a040000"
-     },
      {
       "op": "guard",
       "space": "app",

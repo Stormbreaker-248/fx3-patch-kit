@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 //! One step: a helper library, pinned by its SHA-256, written to the camera and run once, in the kits' order.
 //!
@@ -111,6 +112,18 @@ pub fn result_complete(data: &[u8]) -> bool {
         return false;
     };
     text.parse::<usize>().ok() == Some(line_start + MARK.len())
+}
+
+/// How a result ends, for the log. Some of the kits' read libraries close with a bare "== done" line, which carries no byte count: such a
+/// result is not called complete, since nothing says how long it should be, but it was not cut off before its last line either.
+pub fn result_ending(data: &[u8]) -> &'static str {
+    if result_complete(data) {
+        "complete"
+    } else if data == b"== done\n" || data.ends_with(b"\n== done\n") {
+        "ends with \"== done\" without a byte count, so its length was not checked"
+    } else {
+        "NOT complete (no correct \"== done\" line at the end)"
+    }
 }
 
 /// Delete the library and confirm it is gone. Never stops the step: the answer is recorded.
@@ -227,8 +240,20 @@ pub(crate) fn step(s: &mut Service, opts: &StepOptions, r: &mut StepReport) -> R
         }
     };
 
-    // 4. Always delete the library again.
-    r.library_gone = Some(remove_library(s, r)?);
+    // 4. Always delete the library again, without masking an earlier write error if cleanup fails too.
+    match remove_library(s, r) {
+        Ok(gone) => r.library_gone = Some(gone),
+        Err(cleanup_err) => {
+            r.library_gone = Some(false);
+            r.say(format!("Cleanup failed: {cleanup_err}"));
+            if let Some(e) = write_error {
+                return Err(Error::Stopped(format!(
+                    "the write got no answer ({e}) and the library could not be removed ({cleanup_err}); the result is not read"
+                )));
+            }
+            return Err(cleanup_err);
+        }
+    }
     if let Some(e) = write_error {
         return Err(Error::Stopped(format!(
             "the write got no answer ({e}); the result is not read"
@@ -247,11 +272,7 @@ pub(crate) fn step(s: &mut Service, opts: &StepOptions, r: &mut StepReport) -> R
         "Result: {} bytes, SHA-256 {}, {}",
         result.len(),
         sha256_hex(&result),
-        if r.result_complete {
-            "complete"
-        } else {
-            "NOT complete (no correct \"== done\" line at the end)"
-        }
+        result_ending(&result)
     ));
     r.result = Some(result);
     if !opts.keep_result {

@@ -1,0 +1,2222 @@
+{
+ "a7iv": {
+  "model": "ILCE-7M4",
+  "firmware": "6.02",
+  "suffix": "a7iv",
+  "step": "ogfile2560_hs_s_v2",
+  "build": "a7iv_602",
+  "version": "30181_18.2026041801",
+  "sha256": "1a7a8007828810f948eb4fb95b9a269176355553a69977f6d8f2ae59516f5532",
+  "free": [
+   3055172,
+   3055616
+  ],
+  "table": 2962104,
+  "rows": 14,
+  "table_pointer": 3152496,
+  "table_used_at": 863036,
+  "hooks": {
+   "layout": [
+    2437124,
+    2338552
+   ],
+   "sps": [
+    1930080,
+    2156068
+   ],
+   "nal": [
+    1931476,
+    2157256
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2238640,
+    2
+   ],
+   "eq": [
+    2238648,
+    2238720
+   ],
+   "ne": [
+    2238656,
+    2238860
+   ],
+   "to_2160": 2238756
+  },
+  "wide": [
+   2244980,
+   2250536,
+   2251620,
+   2251688,
+   2252168
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2436656,
+   "add_sps": 1929832,
+   "add_nal": 1931244,
+   "copy_sps": 2156068,
+   "copy_nal": 2157256,
+   "layout_set": 2309764,
+   "level": 2238228,
+   "add_ps": 2240088,
+   "converter": 1146280,
+   "xml_new": 2436576,
+   "xml_codec": 2426108,
+   "xml_text": 2438460,
+   "xml_parse": 2440844,
+   "xml_tables": 2424788,
+   "xml_basic": 2442236,
+   "xml_marks": 2445192,
+   "xml_status": 2441988,
+   "file_new": 2271024,
+   "file_buffer": 2271092,
+   "file_open": 2273092,
+   "file_close": 2271408,
+   "mp4_new": 2238868,
+   "mp4_config": 2239256,
+   "mp4_open": 2270080,
+   "mp4_head": 2241780,
+   "mp4_video": 2254540,
+   "mp4_audio": 2240736,
+   "mp4_xml": 2240852,
+   "mp4_profile": 2255940,
+   "mp4_finish": 2242048,
+   "level_a": 2245080,
+   "level_b": 2245384,
+   "moov": 2245696
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11f8c8",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 2%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 100% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 100% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 1.0,
+   "level_b": 1.0,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1177800,
+  "kit": {
+   "window": [
+    "0x381000",
+    "0x3f000"
+   ],
+   "guard": [
+    3676992,
+    "01000000000f00007008000010000000"
+   ],
+   "track": [
+    2239376,
+    2239452
+   ],
+   "wide": [
+    2244980,
+    2250536,
+    2251620,
+    2251688,
+    2252168
+   ]
+  }
+ },
+ "a7c2": {
+  "model": "ILCE-7CM2",
+  "firmware": "2.01",
+  "suffix": "c2",
+  "step": "ogfile2560_hs_s_c2_v2",
+  "build": "a7c2_201",
+  "version": "32014_05.2025101101",
+  "sha256": "4fb6d886c1ac620399d09c9c2ffc074315968cf0ada764062913c4e0783fc7f9",
+  "free": [
+   3032372,
+   3035136
+  ],
+  "table": 2939656,
+  "rows": 14,
+  "table_pointer": 3131984,
+  "table_used_at": 863364,
+  "hooks": {
+   "layout": [
+    2422388,
+    2323816
+   ],
+   "sps": [
+    1915476,
+    2141464
+   ],
+   "nal": [
+    1916872,
+    2142652
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2224036,
+    2
+   ],
+   "eq": [
+    2224044,
+    2224116
+   ],
+   "ne": [
+    2224052,
+    2224256
+   ],
+   "to_2160": 2224152
+  },
+  "wide": [
+   2230376,
+   2235932,
+   2237016,
+   2237084,
+   2237564
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2421920,
+   "add_sps": 1915228,
+   "add_nal": 1916640,
+   "copy_sps": 2141464,
+   "copy_nal": 2142652,
+   "layout_set": 2295028,
+   "level": 2223624,
+   "add_ps": 2225484,
+   "converter": 1142436,
+   "xml_new": 2421840,
+   "xml_codec": 2411372,
+   "xml_text": 2423724,
+   "xml_parse": 2426108,
+   "xml_tables": 2410052,
+   "xml_basic": 2427500,
+   "xml_marks": 2430456,
+   "xml_status": 2427252,
+   "file_new": 2256288,
+   "file_buffer": 2256356,
+   "file_open": 2258356,
+   "file_close": 2256672,
+   "mp4_new": 2224264,
+   "mp4_config": 2224652,
+   "mp4_open": 2255344,
+   "mp4_head": 2227176,
+   "mp4_video": 2239936,
+   "mp4_audio": 2226132,
+   "mp4_xml": 2226248,
+   "mp4_profile": 2241336,
+   "mp4_finish": 2227444,
+   "level_a": 2230476,
+   "level_b": 2230780,
+   "moov": 2231092
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11e808",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 1%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1173512,
+  "kit": {
+   "window": [
+    "0x38f000",
+    "0x3f000"
+   ],
+   "guard": [
+    3733344,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2224772,
+    2224848
+   ],
+   "wide": [
+    2230376,
+    2235932,
+    2237016,
+    2237084,
+    2237564
+   ]
+  }
+ },
+ "a7cr": {
+  "model": "ILCE-7CR",
+  "firmware": "2.01",
+  "suffix": "a7cr",
+  "step": "ogfile2560_hs_s_a7cr_v2",
+  "build": "a7cr_201",
+  "version": "32013_05.2025101101",
+  "sha256": "f6f8682705bff072e710c6931b168ea2fb1356364d9956bae7db8ef445804b6c",
+  "free": [
+   3032372,
+   3035136
+  ],
+  "table": 2939656,
+  "rows": 14,
+  "table_pointer": 3131984,
+  "table_used_at": 863364,
+  "hooks": {
+   "layout": [
+    2422388,
+    2323816
+   ],
+   "sps": [
+    1915476,
+    2141464
+   ],
+   "nal": [
+    1916872,
+    2142652
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2224036,
+    2
+   ],
+   "eq": [
+    2224044,
+    2224116
+   ],
+   "ne": [
+    2224052,
+    2224256
+   ],
+   "to_2160": 2224152
+  },
+  "wide": [
+   2230376,
+   2235932,
+   2237016,
+   2237084,
+   2237564
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2421920,
+   "add_sps": 1915228,
+   "add_nal": 1916640,
+   "copy_sps": 2141464,
+   "copy_nal": 2142652,
+   "layout_set": 2295028,
+   "level": 2223624,
+   "add_ps": 2225484,
+   "converter": 1142436,
+   "xml_new": 2421840,
+   "xml_codec": 2411372,
+   "xml_text": 2423724,
+   "xml_parse": 2426108,
+   "xml_tables": 2410052,
+   "xml_basic": 2427500,
+   "xml_marks": 2430456,
+   "xml_status": 2427252,
+   "file_new": 2256288,
+   "file_buffer": 2256356,
+   "file_open": 2258356,
+   "file_close": 2256672,
+   "mp4_new": 2224264,
+   "mp4_config": 2224652,
+   "mp4_open": 2255344,
+   "mp4_head": 2227176,
+   "mp4_video": 2239936,
+   "mp4_audio": 2226132,
+   "mp4_xml": 2226248,
+   "mp4_profile": 2241336,
+   "mp4_finish": 2227444,
+   "level_a": 2230476,
+   "level_b": 2230780,
+   "moov": 2231092
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11e808",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 1%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1173512,
+  "kit": {
+   "window": [
+    "0x38f000",
+    "0x3f000"
+   ],
+   "guard": [
+    3733344,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2224772,
+    2224848
+   ],
+   "wide": [
+    2230376,
+    2235932,
+    2237016,
+    2237084,
+    2237564
+   ]
+  }
+ },
+ "fx2": {
+  "model": "ILME-FX2",
+  "firmware": "1.01",
+  "suffix": "fx2",
+  "step": "ogfile2560_hs_s_fx2_v2",
+  "build": "fx2_101",
+  "version": "45002_02.2025101101",
+  "sha256": "c749bfaf0bf66421509870458c26ba89599083bdc08f2d6d36c2e8cb30ef2950",
+  "free": [
+   3032668,
+   3035136
+  ],
+  "table": 2939992,
+  "rows": 14,
+  "table_pointer": 3131984,
+  "table_used_at": 863364,
+  "hooks": {
+   "layout": [
+    2422732,
+    2324160
+   ],
+   "sps": [
+    1915820,
+    2141808
+   ],
+   "nal": [
+    1917216,
+    2142996
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2224380,
+    2
+   ],
+   "eq": [
+    2224388,
+    2224460
+   ],
+   "ne": [
+    2224396,
+    2224600
+   ],
+   "to_2160": 2224496
+  },
+  "wide": [
+   2230720,
+   2236276,
+   2237360,
+   2237428,
+   2237908
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2422264,
+   "add_sps": 1915572,
+   "add_nal": 1916984,
+   "copy_sps": 2141808,
+   "copy_nal": 2142996,
+   "layout_set": 2295372,
+   "level": 2223968,
+   "add_ps": 2225828,
+   "converter": 1142412,
+   "xml_new": 2422184,
+   "xml_codec": 2411716,
+   "xml_text": 2424068,
+   "xml_parse": 2426452,
+   "xml_tables": 2410396,
+   "xml_basic": 2427844,
+   "xml_marks": 2430800,
+   "xml_status": 2427596,
+   "file_new": 2256632,
+   "file_buffer": 2256700,
+   "file_open": 2258700,
+   "file_close": 2257016,
+   "mp4_new": 2224608,
+   "mp4_config": 2224996,
+   "mp4_open": 2255688,
+   "mp4_head": 2227520,
+   "mp4_video": 2240280,
+   "mp4_audio": 2226476,
+   "mp4_xml": 2226592,
+   "mp4_profile": 2241680,
+   "mp4_finish": 2227788,
+   "level_a": 2230820,
+   "level_b": 2231124,
+   "moov": 2231436
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11e7f4",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 1%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1173492,
+  "kit": {
+   "window": [
+    "0x3aa000",
+    "0x3f000"
+   ],
+   "guard": [
+    3845892,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2225116,
+    2225192
+   ],
+   "wide": [
+    2230720,
+    2236276,
+    2237360,
+    2237428,
+    2237908
+   ]
+  }
+ },
+ "a7s3": {
+  "model": "ILCE-7SM3",
+  "firmware": "5.01",
+  "suffix": "s3",
+  "step": "ogfile2560_hs_s_s3_v2",
+  "build": "a7s3_501",
+  "version": "39183_16.2026041504",
+  "sha256": "59ea134f5a40166379258126b7ff02c0b36b9846129b22b4cdc7faa52c927459",
+  "free": [
+   3059620,
+   3059712
+  ],
+  "table": 2966536,
+  "rows": 14,
+  "table_pointer": 3156560,
+  "table_used_at": 863788,
+  "hooks": {
+   "layout": [
+    2441528,
+    2342956
+   ],
+   "sps": [
+    1934484,
+    2160472
+   ],
+   "nal": [
+    1935880,
+    2161660
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2243044,
+    2
+   ],
+   "eq": [
+    2243052,
+    2243124
+   ],
+   "ne": [
+    2243060,
+    2243264
+   ],
+   "to_2160": 2243160
+  },
+  "wide": [
+   2249384,
+   2254940,
+   2256024,
+   2256092,
+   2256572
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2441060,
+   "add_sps": 1934236,
+   "add_nal": 1935648,
+   "copy_sps": 2160472,
+   "copy_nal": 2161660,
+   "layout_set": 2314168,
+   "level": 2242632,
+   "add_ps": 2244492,
+   "converter": 1147340,
+   "xml_new": 2440980,
+   "xml_codec": 2430512,
+   "xml_text": 2442864,
+   "xml_parse": 2445248,
+   "xml_tables": 2429192,
+   "xml_basic": 2446640,
+   "xml_marks": 2449596,
+   "xml_status": 2446392,
+   "file_new": 2275428,
+   "file_buffer": 2275496,
+   "file_open": 2277496,
+   "file_close": 2275812,
+   "mp4_new": 2243272,
+   "mp4_config": 2243660,
+   "mp4_open": 2274484,
+   "mp4_head": 2246184,
+   "mp4_video": 2258944,
+   "mp4_audio": 2245140,
+   "mp4_xml": 2245256,
+   "mp4_profile": 2260344,
+   "mp4_finish": 2246452,
+   "level_a": 2249484,
+   "level_b": 2249788,
+   "moov": 2250100
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11fd34",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 2%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 100% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 100% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 1.0,
+   "level_b": 1.0,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1178932,
+  "kit": {
+   "window": [
+    "0x38b000",
+    "0x3f000"
+   ],
+   "guard": [
+    3718188,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2243780,
+    2243856
+   ],
+   "wide": [
+    2249384,
+    2254940,
+    2256024,
+    2256092,
+    2256572
+   ]
+  }
+ },
+ "fx3": {
+  "model": "ILME-FX3",
+  "firmware": "7.02",
+  "suffix": "fx3",
+  "step": "ogfile2560_hs_s_fx3_v3",
+  "build": "fx3_702",
+  "version": "39180_21.2025122503",
+  "sha256": "9aeef3b9edb3d011c0c90cd2387b3a47bd3b506ebfa57be39ad1a9729771b57c",
+  "free": [
+   3021100,
+   3022848
+  ],
+  "table": 2928904,
+  "rows": 13,
+  "table_pointer": 3119680,
+  "table_used_at": 857316,
+  "hooks": {
+   "layout": [
+    2425508,
+    2327092
+   ],
+   "sps": [
+    1918748,
+    2144736
+   ],
+   "nal": [
+    1920144,
+    2145924
+   ]
+  },
+  "level_words": {},
+  "wide": [],
+  "parts": {
+   "size": 304,
+   "video": 72,
+   "sound": 100,
+   "texts": [
+    208,
+    240,
+    272
+   ]
+  },
+  "fn": {
+   "init": 2425040,
+   "add_sps": 1918500,
+   "add_nal": 1919912,
+   "copy_sps": 2144736,
+   "copy_nal": 2145924,
+   "layout_set": 2298304,
+   "level": 2226896,
+   "add_ps": 2228720,
+   "converter": 1138668,
+   "xml_new": 2424960,
+   "xml_codec": 2414492,
+   "xml_text": 2426820,
+   "xml_parse": 2429204,
+   "xml_tables": 2413172,
+   "xml_basic": 2430560,
+   "xml_marks": 2433516,
+   "xml_status": 2430312,
+   "file_new": 2259564,
+   "file_buffer": 2259632,
+   "file_open": 2261632,
+   "file_close": 2259948,
+   "mp4_new": 2227520,
+   "mp4_config": 2227908,
+   "mp4_open": 2258624,
+   "mp4_head": 2230412,
+   "mp4_video": 2243108,
+   "mp4_audio": 2229368,
+   "mp4_xml": 2229484,
+   "mp4_profile": 2244508,
+   "mp4_finish": 2230680,
+   "level_a": 2233712,
+   "level_b": 2234016,
+   "moov": 2234328
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11d9d8",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 0%)",
+   "level": "called at the same place in a function that matches; 73% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 96% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "all 63 instructions, there once (the next best place has 14%)",
+   "mp4_open": "72% of the A7 IV's instructions; the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "xml_text": "all 6 instructions; the one of 7 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "mp4_config": "40% of the A7 IV's instructions; the function right after mp4_new, as on the A7 IV",
+   "converter": "called by the recorder before the XML set-up with the settings; 31% of the A7 IV's instructions"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 0.738,
+   "add_ps": 1.0,
+   "converter": 0.31,
+   "xml_new": 1.0,
+   "xml_codec": 0.968,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 0.406,
+   "mp4_open": 0.724,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1169880,
+  "kit": {
+   "window": [
+    "0x393000",
+    "0x3e000"
+   ],
+   "guard": [
+    3748780,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2228028,
+    2228340
+   ],
+   "wide": [
+    2233612,
+    2239168,
+    2240252,
+    2240328,
+    2240736
+   ]
+  }
+ },
+ "fx3a": {
+  "model": "ILME-FX3A",
+  "firmware": "2.02",
+  "suffix": "fx3a",
+  "step": "ogfile2560_hs_s_fx3_v3",
+  "build": "fx3a_202",
+  "version": "39181_05.2025122504",
+  "sha256": "db4e1734f0f40f73c7b1c1ac01fe9bf9a5b09f7cba827a57bfd4d6deee6a36c7",
+  "free": [
+   3021100,
+   3022848
+  ],
+  "table": 2928904,
+  "rows": 13,
+  "table_pointer": 3119680,
+  "table_used_at": 857316,
+  "hooks": {
+   "layout": [
+    2425508,
+    2327092
+   ],
+   "sps": [
+    1918748,
+    2144736
+   ],
+   "nal": [
+    1920144,
+    2145924
+   ]
+  },
+  "level_words": {},
+  "wide": [],
+  "parts": {
+   "size": 304,
+   "video": 72,
+   "sound": 100,
+   "texts": [
+    208,
+    240,
+    272
+   ]
+  },
+  "fn": {
+   "init": 2425040,
+   "add_sps": 1918500,
+   "add_nal": 1919912,
+   "copy_sps": 2144736,
+   "copy_nal": 2145924,
+   "layout_set": 2298304,
+   "level": 2226896,
+   "add_ps": 2228720,
+   "converter": 1138668,
+   "xml_new": 2424960,
+   "xml_codec": 2414492,
+   "xml_text": 2426820,
+   "xml_parse": 2429204,
+   "xml_tables": 2413172,
+   "xml_basic": 2430560,
+   "xml_marks": 2433516,
+   "xml_status": 2430312,
+   "file_new": 2259564,
+   "file_buffer": 2259632,
+   "file_open": 2261632,
+   "file_close": 2259948,
+   "mp4_new": 2227520,
+   "mp4_config": 2227908,
+   "mp4_open": 2258624,
+   "mp4_head": 2230412,
+   "mp4_video": 2243108,
+   "mp4_audio": 2229368,
+   "mp4_xml": 2229484,
+   "mp4_profile": 2244508,
+   "mp4_finish": 2230680,
+   "level_a": 2233712,
+   "level_b": 2234016,
+   "moov": 2234328
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11d9d8",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 0%)",
+   "level": "called at the same place in a function that matches; 73% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 96% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "all 63 instructions, there once (the next best place has 14%)",
+   "mp4_open": "72% of the A7 IV's instructions; the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "xml_text": "all 6 instructions; the one of 7 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "mp4_config": "40% of the A7 IV's instructions; the function right after mp4_new, as on the A7 IV",
+   "converter": "called by the recorder before the XML set-up with the settings; 31% of the A7 IV's instructions"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 0.738,
+   "add_ps": 1.0,
+   "converter": 0.31,
+   "xml_new": 1.0,
+   "xml_codec": 0.968,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 0.406,
+   "mp4_open": 0.724,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1169880,
+  "kit": {
+   "window": [
+    "0x393000",
+    "0x3e000"
+   ],
+   "guard": [
+    3748780,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2228028,
+    2228340
+   ],
+   "wide": [
+    2233612,
+    2239168,
+    2240252,
+    2240328,
+    2240736
+   ]
+  }
+ },
+ "zve1": {
+  "model": "ZV-E1",
+  "firmware": "2.02",
+  "suffix": "zv",
+  "step": "ogfile2560_hs_s_zv_v2",
+  "build": "zve1_202",
+  "version": "32000_08.2025101101",
+  "sha256": "e45dde41291cf45dd80897e0d9fa03818c1cdc14ae4d466c64f3d48af419e7cd",
+  "free": [
+   2916068,
+   2916352
+  ],
+  "table": 2829560,
+  "rows": 14,
+  "table_pointer": 3013456,
+  "table_used_at": 825332,
+  "hooks": {
+   "layout": [
+    2326832,
+    2228316
+   ],
+   "sps": [
+    1819996,
+    2045984
+   ],
+   "nal": [
+    1821392,
+    2047172
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2128556,
+    2
+   ],
+   "eq": [
+    2128564,
+    2128636
+   ],
+   "ne": [
+    2128572,
+    2128776
+   ],
+   "to_2160": 2128672
+  },
+  "wide": [
+   2134896,
+   2140452,
+   2141536,
+   2141604,
+   2142084
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2326364,
+   "add_sps": 1819748,
+   "add_nal": 1821160,
+   "copy_sps": 2045984,
+   "copy_nal": 2047172,
+   "layout_set": 2199528,
+   "level": 2128144,
+   "add_ps": 2130004,
+   "converter": 1059664,
+   "xml_new": 2326284,
+   "xml_codec": 2315816,
+   "xml_text": 2328168,
+   "xml_parse": 2330552,
+   "xml_tables": 2314496,
+   "xml_basic": 2331944,
+   "xml_marks": 2334900,
+   "xml_status": 2331696,
+   "file_new": 2160788,
+   "file_buffer": 2160856,
+   "file_open": 2162856,
+   "file_close": 2161172,
+   "mp4_new": 2128784,
+   "mp4_config": 2129172,
+   "mp4_open": 2159844,
+   "mp4_head": 2131696,
+   "mp4_video": 2144456,
+   "mp4_audio": 2130652,
+   "mp4_xml": 2130768,
+   "mp4_profile": 2145856,
+   "mp4_finish": 2131964,
+   "level_a": 2134996,
+   "level_b": 2135300,
+   "moov": 2135612
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x10a390",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 1%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 4%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EE",
+  "init_caller": 1090448,
+  "kit": {
+   "window": [
+    "0x38d000",
+    "0x3a000"
+   ],
+   "guard": [
+    3725372,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2129292,
+    2129368
+   ],
+   "wide": [
+    2134896,
+    2140452,
+    2141536,
+    2141604,
+    2142084
+   ]
+  }
+ },
+ "a7r5": {
+  "model": "ILCE-7RM5",
+  "firmware": "4.00",
+  "suffix": "a7r5",
+  "step": "ogfile2560_hs_s_a7r5_v2",
+  "build": "a7r5_400",
+  "version": "31180_08.2025103103",
+  "sha256": "ba1aa289a142c2d0b41d0864a57a0d72a2c796de89c5caf215ebaf124143e9af",
+  "free": [
+   3048100,
+   3048360
+  ],
+  "table": 2954840,
+  "rows": 14,
+  "table_pointer": 3144272,
+  "table_used_at": 863788,
+  "hooks": {
+   "layout": [
+    2436712,
+    2338140
+   ],
+   "sps": [
+    1929732,
+    2155720
+   ],
+   "nal": [
+    1931128,
+    2156908
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2238292,
+    2
+   ],
+   "eq": [
+    2238300,
+    2238372
+   ],
+   "ne": [
+    2238308,
+    2238512
+   ],
+   "to_2160": 2238408
+  },
+  "wide": [
+   2244632,
+   2250188,
+   2251272,
+   2251340,
+   2251820
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2436244,
+   "add_sps": 1929484,
+   "add_nal": 1930896,
+   "copy_sps": 2155720,
+   "copy_nal": 2156908,
+   "layout_set": 2309352,
+   "level": 2237880,
+   "add_ps": 2239740,
+   "converter": 1144076,
+   "xml_new": 2436164,
+   "xml_codec": 2425696,
+   "xml_text": 2438048,
+   "xml_parse": 2440432,
+   "xml_tables": 2424376,
+   "xml_basic": 2441824,
+   "xml_marks": 2444780,
+   "xml_status": 2441576,
+   "file_new": 2270612,
+   "file_buffer": 2270680,
+   "file_open": 2272680,
+   "file_close": 2270996,
+   "mp4_new": 2238520,
+   "mp4_config": 2238908,
+   "mp4_open": 2269668,
+   "mp4_head": 2241432,
+   "mp4_video": 2254192,
+   "mp4_audio": 2240388,
+   "mp4_xml": 2240504,
+   "mp4_profile": 2255592,
+   "mp4_finish": 2241700,
+   "level_a": 2244732,
+   "level_b": 2245036,
+   "moov": 2245348
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11f070",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 2%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1175664,
+  "kit": {
+   "window": [
+    "0x38a000",
+    "0x3f000"
+   ],
+   "guard": [
+    3714600,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2239028,
+    2239104
+   ],
+   "wide": [
+    2244632,
+    2250188,
+    2251272,
+    2251340,
+    2251820
+   ]
+  }
+ },
+ "fx30": {
+  "model": "ILME-FX30",
+  "firmware": "6.01",
+  "suffix": "fx30",
+  "step": "ogfile2560_hs_s_fx30_v2",
+  "build": "fx30_601",
+  "version": "31182_15.2025122501",
+  "sha256": "2ba4e927c2f9eef19802c46adbce8de3902536af300a9827b22356658924e9ce",
+  "free": [
+   3021148,
+   3022848
+  ],
+  "table": 2928952,
+  "rows": 13,
+  "table_pointer": 3119680,
+  "table_used_at": 857316,
+  "hooks": {
+   "layout": [
+    2425552,
+    2327136
+   ],
+   "sps": [
+    1918792,
+    2144780
+   ],
+   "nal": [
+    1920188,
+    2145968
+   ]
+  },
+  "level_words": {},
+  "wide": [],
+  "parts": {
+   "size": 304,
+   "video": 72,
+   "sound": 100,
+   "texts": [
+    208,
+    240,
+    272
+   ]
+  },
+  "fn": {
+   "init": 2425084,
+   "add_sps": 1918544,
+   "add_nal": 1919956,
+   "copy_sps": 2144780,
+   "copy_nal": 2145968,
+   "layout_set": 2298348,
+   "level": 2226940,
+   "add_ps": 2228764,
+   "converter": 1138668,
+   "xml_new": 2425004,
+   "xml_codec": 2414536,
+   "xml_text": 2426864,
+   "xml_parse": 2429248,
+   "xml_tables": 2413216,
+   "xml_basic": 2430604,
+   "xml_marks": 2433560,
+   "xml_status": 2430356,
+   "file_new": 2259608,
+   "file_buffer": 2259676,
+   "file_open": 2261676,
+   "file_close": 2259992,
+   "mp4_new": 2227564,
+   "mp4_config": 2227952,
+   "mp4_open": 2258668,
+   "mp4_head": 2230456,
+   "mp4_video": 2243152,
+   "mp4_audio": 2229412,
+   "mp4_xml": 2229528,
+   "mp4_profile": 2244552,
+   "mp4_finish": 2230724,
+   "level_a": 2233756,
+   "level_b": 2234060,
+   "moov": 2234372
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x11d9d8",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 0%)",
+   "level": "called at the same place in a function that matches; 73% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 96% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 2%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "all 63 instructions, there once (the next best place has 14%)",
+   "mp4_open": "72% of the A7 IV's instructions; the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "xml_text": "all 6 instructions; the one of 7 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "mp4_config": "40% of the A7 IV's instructions; the function right after mp4_new, as on the A7 IV",
+   "converter": "called by the recorder before the XML set-up with the settings; 31% of the A7 IV's instructions"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 0.738,
+   "add_ps": 1.0,
+   "converter": 0.31,
+   "xml_new": 1.0,
+   "xml_codec": 0.968,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 0.406,
+   "mp4_open": 0.724,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EERNS2_10ClipStatusE",
+  "init_caller": 1169880,
+  "kit": {
+   "window": [
+    "0x390000",
+    "0x3e000"
+   ],
+   "guard": [
+    3737196,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2228072,
+    2228384
+   ],
+   "wide": [
+    2233656,
+    2239212,
+    2240296,
+    2240372,
+    2240780
+   ]
+  }
+ },
+ "zve10m2": {
+  "model": "ZV-E10M2",
+  "firmware": "1.02",
+  "suffix": "zve10m2",
+  "step": "ogfile2560_hs_s_zve10m2_v2",
+  "build": "zve10m2_102",
+  "version": "33002_03.2025101101",
+  "sha256": "8adab656b6ee3e2cf308c9fa95c8a4509fc23dd23f5474912e9258a48efb8d8b",
+  "free": [
+   2871124,
+   2871296
+  ],
+  "table": 2785152,
+  "rows": 14,
+  "table_pointer": 2968424,
+  "table_used_at": 809460,
+  "hooks": {
+   "layout": [
+    2283872,
+    2185568
+   ],
+   "sps": [
+    1777248,
+    2003236
+   ],
+   "nal": [
+    1778644,
+    2004424
+   ]
+  },
+  "level_words": {
+   "mov": [
+    2085808,
+    2
+   ],
+   "eq": [
+    2085816,
+    2085888
+   ],
+   "ne": [
+    2085824,
+    2086028
+   ],
+   "to_2160": 2085924
+  },
+  "wide": [
+   2092148,
+   2097704,
+   2098788,
+   2098856,
+   2099336
+  ],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2283404,
+   "add_sps": 1777000,
+   "add_nal": 1778412,
+   "copy_sps": 2003236,
+   "copy_nal": 2004424,
+   "layout_set": 2156780,
+   "level": 2085396,
+   "add_ps": 2087256,
+   "converter": 1042720,
+   "xml_new": 2283324,
+   "xml_codec": 2272856,
+   "xml_text": 2285208,
+   "xml_parse": 2287516,
+   "xml_tables": 2271536,
+   "xml_basic": 2288908,
+   "xml_marks": 2291768,
+   "xml_status": 2288660,
+   "file_new": 2118040,
+   "file_buffer": 2118108,
+   "file_open": 2120108,
+   "file_close": 2118424,
+   "mp4_new": 2086036,
+   "mp4_config": 2086424,
+   "mp4_open": 2117096,
+   "mp4_head": 2088948,
+   "mp4_video": 2101708,
+   "mp4_audio": 2087904,
+   "mp4_xml": 2088020,
+   "mp4_profile": 2103108,
+   "mp4_finish": 2089216,
+   "level_a": 2092248,
+   "level_b": 2092552,
+   "moov": 2092864
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0x10607c",
+   "add_sps": "called at the same place in a function that matches; 100% of its 66 instructions; its only caller is add_ps",
+   "add_nal": "called at the same place in a function that matches; 100% of its 62 instructions; its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 1%)",
+   "level": "called at the same place in a function that matches; 100% of its 160 instructions",
+   "add_ps": "all 114 instructions, there once (the next best place has 5%)",
+   "converter": "called by the recorder before the XML set-up with the settings; 100% of the A7 IV's instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 100% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_new": "all 97 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_config": "all 192 instructions, there once (the next best place has 0%); the function right after mp4_new, as on the A7 IV",
+   "mp4_open": "all 203 instructions, there once (the next best place has 0%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 4%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 4%)",
+   "mp4_finish": "all 52 instructions, there once (the next best place has 11%); the function right after mp4_head, as on the A7 IV",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "called at the same place in a function that matches; 100% of its 63 instructions",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "level_words": "the one choice between 2160, 4320 and 1080 lines in the level function; each answer read from where the branch goes. Its only callers fill avcC and hvcC of a new file, and Sony's own set-up of a file's track has 720, 1080, 2160 and 4320 lines"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 1.0,
+   "add_ps": 1.0,
+   "converter": 1.0,
+   "xml_new": 1.0,
+   "xml_codec": 1.0,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 1.0,
+   "mp4_config": 1.0,
+   "mp4_open": 1.0,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 1.0,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EE",
+  "init_caller": 1073276,
+  "kit": {
+   "window": [
+    "0x3a6000",
+    "0x3a000"
+   ],
+   "guard": [
+    3826828,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2086544,
+    2086620
+   ],
+   "wide": [
+    2092148,
+    2097704,
+    2098788,
+    2098856,
+    2099336
+   ]
+  }
+ },
+ "a6700": {
+  "model": "ILCE-6700",
+  "firmware": "2.00",
+  "suffix": "a6700",
+  "step": "ogfile2560_hs_s_a6700_v2",
+  "build": "a6700_200",
+  "version": "32001_06.2025052401",
+  "sha256": "95756ae25a7ca0fbf226918cba37409e0b8c619d28fba8a11e3c73c4800eb99d",
+  "free": [
+   2692228,
+   2693480
+  ],
+  "table": 2614672,
+  "rows": 12,
+  "table_pointer": 2788216,
+  "table_used_at": 780620,
+  "hooks": {
+   "layout": [
+    2209236,
+    2111596
+   ],
+   "sps": [
+    1707000,
+    1932792
+   ],
+   "nal": [
+    1708396,
+    1933980
+   ]
+  },
+  "level_words": {},
+  "wide": [],
+  "parts": {
+   "size": 312,
+   "video": 80,
+   "sound": 100,
+   "texts": [
+    216,
+    248,
+    280
+   ]
+  },
+  "fn": {
+   "init": 2208768,
+   "add_sps": 1706752,
+   "add_nal": 1708164,
+   "copy_sps": 1932792,
+   "copy_nal": 1933980,
+   "layout_set": 2082808,
+   "level": 2014580,
+   "add_ps": 2016472,
+   "converter": 1001264,
+   "xml_new": 2208688,
+   "xml_codec": 2198220,
+   "xml_text": 2210572,
+   "xml_parse": 2212880,
+   "xml_tables": 2196900,
+   "xml_basic": 2214272,
+   "xml_marks": 2217132,
+   "xml_status": 2214024,
+   "file_new": 2044068,
+   "file_buffer": 2044136,
+   "file_open": 2046136,
+   "file_close": 2044452,
+   "mp4_new": 2015180,
+   "mp4_config": 2015564,
+   "mp4_open": 2032460,
+   "mp4_head": 2018164,
+   "mp4_video": 2033244,
+   "mp4_audio": 2017120,
+   "mp4_xml": 2017236,
+   "mp4_profile": 2034644,
+   "mp4_finish": 2018432,
+   "level_a": 2021344,
+   "level_b": 2021648,
+   "moov": 2021960
+  },
+  "why": {
+   "init": "all 126 instructions up to the end of the layout block, there once; its only caller is the recorder at 0xfbd2c",
+   "add_sps": "all 66 instructions, there once (the next best place has 80%); its only caller is add_ps",
+   "add_nal": "all 62 instructions, there once (the next best place has 11%); its only caller is add_ps",
+   "copy_sps": "called at the same place in a function that matches; 100% of its 68 instructions",
+   "copy_nal": "called at the same place in a function that matches; 100% of its 51 instructions",
+   "layout_set": "all 179 instructions, there once (the next best place has 0%)",
+   "level": "called at the same place in a function that matches; 51% of its 160 instructions",
+   "xml_new": "all 20 instructions, there once (the next best place has 50%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_codec": "called at the same place in a function that matches; 97% of its 93 instructions",
+   "xml_parse": "all 14 instructions, there once (the next best place has 35%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_tables": "all 8 instructions, there once (the next best place has 75%); called by the exported mpr::Init",
+   "xml_basic": "all 198 instructions, there once (the next best place has 0%); called by the exported mpr::GetRecordInfoFromNrtMeta",
+   "xml_marks": "all 31 instructions, there once (the next best place has 19%)",
+   "xml_status": "all 33 instructions, there once (the next best place has 66%)",
+   "file_new": "all 17 instructions, there once (the next best place has 17%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_buffer": "all 21 instructions, there once (the next best place has 33%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_open": "all 77 instructions, there once (the next best place has 3%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "file_close": "all 78 instructions, there once (the next best place has 12%); the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_head": "all 67 instructions, there once (the next best place has 1%)",
+   "mp4_video": "all 83 instructions, there once (the next best place has 0%)",
+   "mp4_audio": "all 29 instructions, there once (the next best place has 13%)",
+   "mp4_xml": "all 34 instructions, there once (the next best place has 8%)",
+   "mp4_profile": "all 46 instructions, there once (the next best place has 2%)",
+   "level_a": "called at the same place in a function that matches; 98% of its 76 instructions",
+   "level_b": "called at the same place in a function that matches; 98% of its 78 instructions",
+   "moov": "all 63 instructions, there once (the next best place has 14%)",
+   "mp4_new": "65% of the A7 IV's instructions; the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "mp4_open": "85% of the A7 IV's instructions; the call at the same place in the exported mpr::GetRecordInfoFromMp4",
+   "xml_text": "all 6 instructions; the one of 8 such functions that the exported mpr::CreateNrtMetaTakeData calls",
+   "mp4_config": "22% of the A7 IV's instructions; the function right after mp4_new, as on the A7 IV",
+   "mp4_finish": "11% of the A7 IV's instructions; the function right after mp4_head, as on the A7 IV",
+   "converter": "called by the recorder before the XML set-up with the settings; 23% of the A7 IV's instructions",
+   "add_ps": "96% of its 114 instructions, the only caller of add_sps and add_nal"
+  },
+  "share": {
+   "init": 1.0,
+   "add_sps": 1.0,
+   "add_nal": 1.0,
+   "copy_sps": 1.0,
+   "copy_nal": 1.0,
+   "layout_set": 1.0,
+   "level": 0.519,
+   "add_ps": 0.965,
+   "converter": 0.235,
+   "xml_new": 1.0,
+   "xml_codec": 0.978,
+   "xml_text": 1.0,
+   "xml_parse": 1.0,
+   "xml_tables": 1.0,
+   "xml_basic": 1.0,
+   "xml_marks": 1.0,
+   "xml_status": 1.0,
+   "file_new": 1.0,
+   "file_buffer": 1.0,
+   "file_open": 1.0,
+   "file_close": 1.0,
+   "mp4_new": 0.66,
+   "mp4_config": 0.229,
+   "mp4_open": 0.852,
+   "mp4_head": 1.0,
+   "mp4_video": 1.0,
+   "mp4_audio": 1.0,
+   "mp4_xml": 1.0,
+   "mp4_profile": 1.0,
+   "mp4_finish": 0.115,
+   "level_a": 0.987,
+   "level_b": 0.987,
+   "moov": 1.0
+  },
+  "xml_reader": "_ZN3mpr24GetRecordInfoFromNrtMetaEPKcRN6NRTDEF16BasicInformationERSt6vectorINS2_8MarkTypeESaIS6_EE",
+  "init_caller": 1031468,
+  "kit": {
+   "window": [
+    "0x391000",
+    "0x3e000"
+   ],
+   "guard": [
+    3741116,
+    "01000000000f00007008000017000000"
+   ],
+   "track": [
+    2015672,
+    2015976
+   ],
+   "wide": [
+    2021260,
+    2028544,
+    2029608,
+    2029684,
+    2030080
+   ]
+  }
+ }
+}

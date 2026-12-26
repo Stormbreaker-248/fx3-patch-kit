@@ -145,6 +145,13 @@ class Tail(unittest.TestCase):
             s.at(0xFFC, 8)                                       # across the end of the page
 
 
+def own_places(inputs):
+    """The places of a second feature: beside the first one's, since two features of a camera never write the same byte (check)."""
+    ops = inputs["modules"][0]["ops"]
+    ops[1]["addr"], ops[2]["addr"] = hex(M.ITEM + 8), hex(TAIL + 0x20)
+    ops[5].update(addr=hex(M.OPENER_SLOT), old={"file": "appFw.so", "off": hex(M.OPENER)})
+
+
 class Card(M.MadeUpCamera):
     def setUp(self):
         super().setUp()
@@ -174,6 +181,7 @@ class Card(M.MadeUpCamera):
         twin = self.root / "features" / "open-gate-menu"
         inputs = records_inputs(design="twin_v1")
         inputs["modules"][0]["name"] = "twin_v1"
+        own_places(inputs)
         write(self.inputs_file, C.dumps(inputs))
         rc, out, err = M.recipe_build(C.load_recipe(twin.name), "build", M.CAMERA, "--firmware", self.update, "--inputs", self.inputs_file)
         self.assertEqual(rc, 0, err)
@@ -183,20 +191,20 @@ class Card(M.MadeUpCamera):
         self.assertEqual((ops[3]["addr"], ops[5]["new"]["off"], ops[6]["addr"], ops[6]["new"]["off"]), ("0x2000", "0x2020", "0x2010", "0x1000"))
 
     def test_each_features_choice_gets_the_cards_next_number(self):
-        def with_choice(design, feature):
+        def with_choice(design, feature, place):
             i = records_inputs(design=design)
             i["modules"] = [{"name": design + "_a", "kind": "app-code", "ops": [
                 {"op": "when", "space": "app", "file": "appFw.so", "addr": "0x900", "bytes": "0100", "choice": "video"},
-                {"op": "write", "space": "app", "file": "appFw.so", "addr": hex(M.ITEM + 4), "new": "0102"}]},
+                {"op": "write", "space": "app", "file": "appFw.so", "addr": place, "new": "0102"}]},
                 {"name": design + "_b", "kind": "app-code", "ops": [
                     {"op": "when", "space": "app", "file": "appFw.so", "addr": "0x900", "bytes": "0200", "choice": "video"},
-                    {"op": "write", "space": "app", "file": "appFw.so", "addr": hex(M.ITEM + 4), "new": "0103"}]}]
+                    {"op": "write", "space": "app", "file": "appFw.so", "addr": place, "new": "0103"}]}]
             i["allocs"] = []
             write(self.inputs_file, C.dumps(i))
             rc, _, err = M.recipe_build(C.load_recipe(feature), "build", M.CAMERA, "--firmware", self.update, "--inputs", self.inputs_file)
             self.assertEqual(rc, 0, err)
-        with_choice("one_v1", FEATURE)
-        with_choice("two_v1", "open-gate-menu")
+        with_choice("one_v1", FEATURE, hex(M.ITEM + 4))
+        with_choice("two_v1", "open-gate-menu", hex(M.ITEM + 8))
         src, _ = self.card([FEATURE, "open-gate-menu"])
         t = src["targets"][0]
         self.assertEqual([m["ops"][0]["choice"] for m in t["modules"]], [1, 1, 2, 2])

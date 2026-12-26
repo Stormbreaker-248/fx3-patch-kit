@@ -7,6 +7,7 @@ line = "Cinema Line"
 order = 16
 firmware = ["6.02"]
 kit = "fx6-open-gate-test"
+kit_version = "0.7"
 stage = "3840×2560 records in XAVC-I/L"
 
 [format]
@@ -24,4 +25,4 @@ version = "MENU › Maintenance › Version"
 
 [plans]
 og4k = "works"
-loader = "emulated"
+loader = "test"

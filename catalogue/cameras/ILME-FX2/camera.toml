@@ -7,8 +7,8 @@ line = "Cinema Line"
 order = 14
 firmware = ["1.01"]
 kit = "fx2-open-gate-test"
-kit_version = "1.2"
-stage = "3840×2560 works, NTSC and PAL"
+kit_version = "1.4"
+stage = "3840×2560 works, NTSC and PAL; 5760×3840 records at 24p and 25p"
 
 [format]
 name = "alcat/1"
@@ -26,8 +26,9 @@ usb = "MENU › Setup › USB › USB Connection Mode"
 
 [plans]
 og4k = "works"
-og57 = "test"
+og57 = "works"
 ogbig = "works"
 dsq = "works"
+nr = "test"
 codec = "works"
 loader = "emulated"

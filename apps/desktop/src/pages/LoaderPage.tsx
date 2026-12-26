@@ -10,6 +10,7 @@ import { Input, Label } from "@/components/ui/controls";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Segmented } from "@/components/ui/navigation";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/overlays";
 import { DemoBanner, Note, PageHeader, SectionTitle } from "@/components/shell/bits";
+import { RestartCard } from "@/components/feature/RestartCard";
 import { inTauri, startLoaderJob } from "@/lib/api";
 import { loaderOffer, useCatalogue } from "@/lib/catalogue";
 import { isAppPid, isCardKey, type LoaderJob, type LoaderOutcome, outcomeReport, statusFacts } from "@/lib/loader";
@@ -212,6 +213,8 @@ export function LoaderPage() {
           </CardContent>
         </Card>
       )}
+
+      {(!app || cat !== undefined) && <RestartCard body={body} firmware={firmware} can={!app || onCamera} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
         <Card>

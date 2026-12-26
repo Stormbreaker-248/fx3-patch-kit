@@ -5,7 +5,7 @@
 # built (src/ogmenu.py): the code at a function, the record at a table, the symbol in each library.
 # This body's menu code is a framework of its own ("fx6": 0x88-byte rows and 0xe0-byte leaves, one byte per product column, functions as
 # pointers). Sony fills the same kind of containers as on the ZV-E10 II's branch (leaf, option, option -> leaf, leaf -> group; a menu id is
-# its data index), so the item is a NEW leaf (0x62f, options 0x164e and 0x164f: free in every table Sony's start-up fills), put in with
+# its data index), so the item is a NEW leaf (0x62f, options 0x1638 to 0x163a: free in every table Sony's start-up fills), put in with
 # Sony's own inserters. Its page is Rec Format (sub-page 0x55, under Project), whose child list is full: the block lists the item last in a
 # copy of it. Sony caches each leaf's flags and value and each option's flags: the block fills the item's entries. The hook is Rec Format's
 # Back leaf: its predicate ("always") becomes the block's og_page_vis. The FX6 has no stills mode and no File Format word: a state needs
@@ -16,12 +16,13 @@
 model = "ILME-FX6"
 firmware = "6.02"
 magic = 0x3658474f                      # the block's first word ("OGX6")
-design = { ntsc = "ogmenu_fx6_v1" }     # 60 Hz only: the kit's sensor step changes the 23.98p mode (0x8c0); its 25p was never run
+design = { ntsc = "ogmenu_fx6_v4" }     # 23.98p only: the kit's sensor step changes the 23.98p mode (0x8c0); its 25p was never run
+                                        # (v2: the module's condition reads the Frequency word; v1 read another setting's, below; v3: the settings and
+                                        # steps below)
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0xb19bd0
-relayout = 0
 page = 0x2935b00                        # Rec Format: {u32 id 0x55, u32 title, u32 count, u32 0, u64 children} (sub-page of Project)
 page_menu_id = 0x55
 page_count0 = 12
@@ -37,12 +38,12 @@ layout = "fx6"
 # of Sony's model (its leaf's getter reads it): Codec 7 XAVC-I, 8 XAVC-L; Video Format 1 = 3840x2160P (on the FX6 XAVC-L QFHD is 4:2:0
 # 8-bit only); Frequency 7 = 23.98; Imager Scan Mode 0 = FF; S&Q Motion's Setting 1 = Off; Proxy Rec's Setting 1 = Off
 format_words = [
-  { name = "codec", at = 0x4ddfd48 },
-  { name = "video_format", at = 0x4ddfd98 },
-  { name = "frame_rate", at = 0x4ddfcb8 },
-  { name = "scan_mode", at = 0x4ddfce0 },
-  { name = "sq", at = 0x4ddf9a8 },
-  { name = "proxy", at = 0x4dd6150 },
+  { name = "codec", setting = "setting_select_codec", at = 0x4ddfd48 },
+  { name = "video_format", setting = "setting_video_format", at = 0x4ddfd98 },
+  { name = "frame_rate", setting = "setting_frequency_rec_format", at = 0x4ddfcb8 },
+  { name = "scan_mode", setting = "setting_imager_scanmode", at = 0x4ddfce0 },
+  { name = "sq", setting = "setting_slow_quick_motion", at = 0x4ddf9a8 },
+  { name = "proxy", setting = "setting_sq_proxy_recording", at = 0x4dd6150 },
 ]
 
 [appfw.hook]                            # Rec Format's Back leaf (0x75f, every column, no property): its predicate +0x68 returns 1
@@ -73,7 +74,7 @@ dg = 0xda1c5c
 [appfw.item]
 data_index = 0x62f                      # free in every table (leaf numbers 0x630..0xcdf are all in use)
 menu_id = 0x62f
-option0 = 0x164e                        # 0x164e, 0x164f: the highest free pair
+option0 = 0x1638                        # 0x1638 to 0x163a; the Noise Reduction items' (from 0x1643) leave room for eight here; 0xe1b to 0x164f are free
 group = 0x55                            # every Rec Format leaf's group is the sub-page's id
 template = 0x2d91dc8                    # Frequency (leaf 0x761): the descriptor's template (screens, kind, layout words)
 property = 0x3b17                       # "no property" (as Back): the leaf and its rows belong to no word of Sony's model
@@ -86,10 +87,37 @@ desc_len = 0xe0
 [appfw.rec_frame_rate]                  # a choice waits while Sony greys Codec or Video Format (recording, ...): their availability
 items = [[0xcdb134, 0xd41f58], [0xcdb134, 0xd41a88]]   # functions (+0xc8; 0 = selectable), each with "always" as its predicate
 
+# The module's condition. The FX6 has no NTSC/PAL setting: Rec Format's Frequency (leaf 0x761, eight rows) is the one setting, and its
+# word is the setting word frame_rate above. The module is for 23.98p, the one rate its state takes, so the condition is that word = 7.
+# ogmenu.py checks it against the camera's own file: the leaf is a child of the Rec Format page, the model's property table gives the
+# leaf's property (+0x60: 0xa0c) a read function, and that function reads this place.
+# v1 named 0x4ddfc50 here as "System Frequency: 0 = 50 Hz, 1 = 60 Hz". That is the word of another setting with 50 Hz and 60 Hz rows,
+# the flicker-reduction frequency (property 0xa09, leaf 0x752, not on this page; the function that takes its value logs
+# extern_BKID_APP_EXTERN_REDUCE_FLICKER_FREQUENCY). On a tester's FX6V it read 0 at 25p and at 23.98p, so the loader skipped the
+# module at both (issue 18; the word was identified by Maximapple there, and read again here in the 6.02's own code).
 [appfw.ntsc_pal]
-place = 0x4ddfc50                       # System Frequency's model word: 0 = 50 Hz, 1 = 60 Hz
-ntsc = [1]
-pal = [0]
+place = 0x4ddfcb8                       # Frequency's model word (the value the menu shows): 7 = 23.98
+ntsc = [7]
+word = "frame_rate"                     # the setting word of format_words this is
+leaf = 0x2d91dc8                        # Frequency's leaf (0x761), a child of the Rec Format page
+props = 0x29c7668                       # the model's property table: 0x30-byte entries, +0x28 the function that reads the word
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is)
+names = 0x28287e0
+records = 0x2b78b38
+record_bytes = 48
+kept = 8                                # the word in use is this many bytes before the one the record's function gives
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+# Sony's table from settings to steps (0x4da65b0, filled at start-up) queues the format step for a change of Frequency, S&Q Motion or Proxy Rec,
+# and the rec step for Frequency's too. Codec, Video Format, Frequency and Imager Scan Mode are put in force together (0x13166b8; by the assignable
+# scan mode button 0x1317694), and both report that as a change of Frequency. So each of the six words goes through one of these steps.
+mode = 0x2ecccb8                        # its modes are the other bodies': 3 Movie, 4 stills playback, 5 and 6 playback of clips and thumbnails (the jump tables in run)
+format = 0x2ed8530
+rec = 0x2ed85d0
+mode_to = 0x7cc                         # the field of a mode step that says which mode it enters
+raw_out = 0x2068658                    # where the format step asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
+raw_copied = 0x1e17978                 # where its object gets the two settings that takes
 
 [libobj]                                # no libObj.so on the FX6: the resource manager is libuxengine.so's, the text maker liblibra.so's
 lib = "libuxengine.so"
@@ -117,13 +145,40 @@ symbol = "_ZN3mpr4EditEPv"              # a function defined in libmpr.so only: 
                                         # broke the preview on two FX6s and is not in its apply; no raw write buffer step
 
 # The state is the FX6 kit's apply (D16 dmm7slot_fx6_v1, L5 ogsq_fx6_v1, L19 ogfile2560_xavc_fx6_v2, L16 outsz2560_fx6_v1), which
-# RECORDS 3840x2560 at 23.98p in XAVC-I and XAVC-L on two FX6s (2026-11-26, the kit's issues 1 and 2). The memory step is a level-16
-# words step (its own coprocessor RAM words), so level 16 has two steps. order = the kit's order: the kit writes with the picture stopped
-# (one USB session), the block while it runs, so it keeps that order toward the gate and the reverse toward Off (menu.c RANKED).
+# RECORDS 3840x2560 at 23.98p in XAVC-I and XAVC-L on two FX6s (2026-11-26, the kit's issues 1 and 2). The memory step, found by Mininoob
+# (issue 2), is a level-16 words step (its own coprocessor RAM words), so level 16 has several steps. order = the kit's order, kept toward the gate, and the reverse
+# toward Off (menu.c RANKED). Like the kit the block puts a gate in place with the picture stopped: on the way from playback into Movie.
+# Only Off, for a setting the gate is not made for, is also written in Movie, before the step of Sony's that opens the recorder anew.
+#
+# v4: The tables of the states lie in data pages behind the block's own (src/ogmenu.py, Konst). The state is the same.
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32). Made for this body by the rule that Sony's own pairs of
+# records follow, and checked with Sony's two routines from this body's program: emulated only.
+#
+# e95quiet and nodist (level 16, words) are made from the FX6 kit's option --fix, by zayday2255 (fx6-open-gate-test pull request 3), which ran on their
+# FX6. With open gate both FX6s that recorded showed the error E95-311, with beeps and a blinking lamp, until they were switched off. It is Sony's notice
+# that a picture of the sensor did not come through in time (the lines "FW: Lost CamCoreL0 out" and "FW: S-Ele Refresh!" of 0x40fd54 and 0x40fc48), entry 1
+# of the table 0xe4f274. Of the 13 bodies only this one has a code there; on the others the same event stays unsaid. e95quiet is that option's first word:
+# Sony's "no code" in its place, in both 3:2 sizes. It hides the notice, it does not bring a picture back.
+# nodist is in the second size only and leaves out the lens distortion correction, as the option's second word does: on zayday2255's camera half the
+# pictures of a clip had a black strip at the top; a clip of the other tester's, Mininoob's, has none in its 472. That word sets two bits of Sony's test switch 0x1626dc3, and the block this
+# byte is in is one the camera saves at a normal switch-off and loads at each start (emu_block.py saved_areas): once set, the correction stays off after a
+# battery pull too. So nodist changes the three instructions that ask for the two bits instead (0x42319a, 0x9d7630, 0x433792), and [[leftover]] takes the
+# switch back on a camera the option has run on. In this form nobody has run it.
+# Both go in before the sensor's step and come out after it, as in the kit.
 [families.ntsc]
 mode = 0x8c0
-order = ["dmm7slot_fx6_v1", "ogsq_fx6_v1", "ogfile2560_xavc_fx6_v2", "outsz2560_fx6_v1"]
+order = ["e95quiet_fx6_v1", "nodist_fx6_v1", "dmm7slot_fx6_v1", "zafrec_fx6_v1", "ogsq_fx6_v1", "ogfile2560_xavc_fx6_v2", "outsz2560_fx6_v1"]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_fx6_v1", l16 = ["dmm7slot_fx6_v1", "outsz2560_fx6_v1"], l19 = "ogfile2560_xavc_fx6_v2", formats = { codec = [7, 8], video_format = [1], frame_rate = [7], scan_mode = [0], sq = [1], proxy = [1] } },
+  { name = "4K 3:2", label = "4K 3:2 (24p)", l5 = "ogsq_fx6_v1", l16 = ["dmm7slot_fx6_v1", "e95quiet_fx6_v1", "outsz2560_fx6_v1", "zafrec_fx6_v1"], l19 = "ogfile2560_xavc_fx6_v2", formats = { codec = [7, 8], video_format = [1], frame_rate = [7], scan_mode = [0], sq = [1], proxy = [1] } },
+  { name = "4K 3:2 Dist.Off", label = "4K 3:2 Dist.Off (24p)", l5 = "ogsq_fx6_v1", l16 = ["dmm7slot_fx6_v1", "e95quiet_fx6_v1", "nodist_fx6_v1", "outsz2560_fx6_v1", "zafrec_fx6_v1"], l19 = "ogfile2560_xavc_fx6_v2", formats = { codec = [7, 8], video_format = [1], frame_rate = [7], scan_mode = [0], sq = [1], proxy = [1] } },
 ]
+
+[[leftover]]                            # Sony's test switch the kit's option --fix sets, which the camera saves (menu.c left_ok): 0x18 is accepted, the next choice puts 0 back
+area = "coprocessor"
+address = 0x1626dc3
+stock = 0
+value = 0x18

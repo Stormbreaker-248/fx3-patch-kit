@@ -1,0 +1,116 @@
+{
+ "$comment": "Made by features/cardspeed-off/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "cardspeed-off",
+ "model": "ILME-FX3A",
+ "firmware": "2.02",
+ "recipe": {
+  "file": "features/cardspeed-off/recipe.py",
+  "version": 1,
+  "build": "7159d176e22861322ea0fb93ea413d31"
+ },
+ "inputs": {
+  "design": "cardspeed_off_fx3a_v1",
+  "inhibit_map": "0x2e5049c",
+  "slot1_bl": "0x2e6a574",
+  "slot2_bl": "0x2e6a59c"
+ },
+ "files": {
+  "appFw.so": "1c69fa20282097c11a5d6cb133f1b706cbbf046e5719b377b0d29f259dfd2725"
+ },
+ "target": {
+  "model": "ILME-FX3A",
+  "firmware": "2.02",
+  "version_txt": "39181_05.2025122504",
+  "modules": [
+   {
+    "name": "cardspeed_off_fx3a_v1",
+    "kind": "app-code",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e5049c",
+      "bytes": "2100805260015037"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e504a4",
+      "old": "c100805220017837",
+      "new": "00008052c0035fd6"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e504ac",
+      "bytes": "a1008052e000703781008052a00068376100805260006037002c4bd301781f53e003012ac0035fd6"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e6a574",
+      "bytes": "ca97ff97"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e6a578",
+      "bytes": "802a00b9"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e6a57c",
+      "old": "a03240391f000071e013861a",
+      "new": "1f2003d51f2003d51f2003d5"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e6a59c",
+      "bytes": "c097ff97"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e6a5a0",
+      "bytes": "802e00b9"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2e6a5a4",
+      "old": "a03240391f000071e013861a",
+      "new": "1f2003d51f2003d51f2003d5"
+     }
+    ]
+   }
+  ]
+ }
+}

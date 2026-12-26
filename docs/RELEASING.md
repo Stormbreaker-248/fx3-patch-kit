@@ -14,6 +14,7 @@ maintainer reads the draft, and publishes it. Nothing is published by CI alone.
 | The app and its core | this repository, at the tag |
 | The catalogue file (`alcatalogue/1`) | made from `catalogue/` by `npm run catalogue` at build time, with the release key's signature from `apps/desktop/release/catalogue.json.sig` |
 | The start-up loader's files | built from `loader/` by `npm run loader` (`loader/build_all.py`), each body's build held to its expected list |
+| The app's own read-only camera library | built from `apps/desktop/camera/` by `npm run camera` (`npm run loader` runs it too), held to the size and SHA-256 in `pin.json` |
 | The camera's login constants | fetched by `scripts/fetch-login-keys.mjs` from Sony-PMCA-RE at the pinned commit, checked by SHA-256, packed with its licence |
 | The list of third-party licences | `apps/desktop/src-tauri/THIRD_PARTY_LICENSES.txt`, made by `npm run licences` and checked by CI |
 
@@ -50,7 +51,9 @@ node tools/alext/alext.mjs keygen <a folder outside the repository>/release.key
    [GUIDE.md](GUIDE.md) ("Get the app"): read those four places again.
 3. **Testers.** Run [desktop-build.yml](../.github/workflows/desktop-build.yml) by hand (Actions, "Run workflow"): it keeps each
    system's installers and checksums as the run's artifact for 30 days. Testers on several bodies use the Setup edition: the
-   camera, a RAM-only try with a card it wrote, the report. A try's report goes in as the loader's result for that body, never as a feature's run record
+   camera, a RAM-only try with a card it wrote, the report. A test build needs no signature, and stops on one that belongs to another
+   catalogue: take an older `apps/desktop/release/catalogue.json.sig` off that branch first. The app then shows its catalogue as
+   unsigned. A try's report goes in as the loader's result for that body, never as a feature's run record
    ([catalogue/README.md](../catalogue/README.md#commands)); a feature's status changes only through its own run records.
 4. **Sign the catalogue file**, on the maintainer's computer, from the commit to be tagged:
 

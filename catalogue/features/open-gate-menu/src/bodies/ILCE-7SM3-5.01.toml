@@ -10,15 +10,13 @@
 model = "ILCE-7SM3"
 firmware = "5.01"
 magic = 0x3153474f                      # the block's first word ("OGS1")
-design = { ntsc = "ogmenu_s3_v1" }      # NTSC only: the kit's open gate is 23.98p (it has no PAL steps)
+design = { ntsc = "ogmenu_s3_v4", pal = "ogmenu_pal_s3_v4" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x16d8d60
 system_mode = 0x28a1408
 file_format = 0x7f81c10
-vdf_layout = 0x34fa5d0
-relayout = 0
 page = 0x5883460
 page_menu_id = 35
 page_count0 = 36
@@ -93,12 +91,30 @@ rows_off = 0x500
 desc_len = 0xc0
 
 [appfw.rec_frame_rate]
-items = [[0x1bf11e0, 0x1c42290], [0x1bf12c0, 0x1c42108]]
+# Sony's own Rec Frame Rate items, one for each File Format: in Movie the item takes no choice while the one the camera shows is greyed (while recording, ...)
+formats = [5, 6, 7, 8, 9, 10, 11]
+items = [[0x1bf11e0, 0x1c42290], [0x1bf12c0, 0x1c42108], [0x1bf13a0, 0x1c41f10], [0x1bf1480, 0x1c41d18],
+         [0x1bf1560, 0x1c41b90], [0x1bf1640, 0x1c41a08], [0x1bf1720, 0x1c41848]]
 
 [appfw.ntsc_pal]
 place = 0x7f43bb8
 ntsc = [124, 4898, 4898]
 pal = [124, 4899, 4899]
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is): the frame rate, S&Q, Super 35, the camera's mode
+names = 0x56aff48
+types = 0x431fe48
+ranges = 0x43580c0
+records = 0x55c8bd0
+record_bytes = 48
+kept = 8                                # the person's own choice is this many bytes after the value in use
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+mode = 0x5917698
+format = 0x5922bf0
+rec = 0x5922c90
+mode_to = 0x76c                         # the field of a mode step that says which mode it enters
+raw_out = 0x18df4cc                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]
 inst = 0x170b60
@@ -122,10 +138,46 @@ symbol = "_ZN3mpr4EditEPv"              # a function defined in libmpr.so only: 
 [tables]                                # the kit's state tables (helper folder); names of the steps
 screen = "lcdratio32_s3_v1"             # the A7S III kit's rear-screen step (S16): the screen and viewfinder at 3:2 with the focus frames
                                         # no raw write buffer step: the A7S III's 3840x2560 state needs none (the kit's apply: L5, L16, L19)
-
-[families.ntsc]                         # the kit's default state (apply): WORKS on an A7S III (3840x2560, XAVC HS 4K / XAVC S 4K, 23.98p)
+#
+# v2 adds two steps by Maximapple and the third Rec Frame Rate item (issue 27, found by Maximapple):
+# - the dead and hot pixel step (ddxbase; the FX30's body file says how it works and why `order` and `hooks` are here). This
+#   kit's step (a7siii-open-gate-test pull request 14); the same routine is proven on the ZV-E1, and over USB a tester's A7S III ran this
+#   one at 3840x2560: "the pixel fix seems to work" (that kit's issue 31, one body).
+# - the item's own 4K 3:2 clips play in the camera at 3:2 (avdec32: ten instructions of av-cam.bin over seven pages, from the FX3 kit's step
+#   of that name). On this body it is emulated only (a7siii-open-gate-test pull request 16).
+# Neither has run from the menu.
+#
+# v4: 4K 3:2 at 29.97p, the 4.2K row (4224 x 2816, the sensor pixel for pixel) at 24p and 29.97p, and a PAL family. `takes` in each state says
+# which formats and rates it is made for.
+# - 29.97p: mlafx's sensor and encoder rows (a7siii-open-gate-test pull request 32), which ran on their A7S III over USB, 4K and 4.2K, on top of
+#   the 24p steps; 4.2K at 24p ran there too.
+# - PAL (25p, drive mode 0x820): the same sensor cells, with the FX3's 50 Hz timing row and stored record, which ran on a PAL FX3 over USB.
+#   Nothing of it has run on an A7S III set to PAL. There is no XAVC S-I step for this body.
+# - Every size also carries the step for the clip's information (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's
+#   codec record; after Maximapple's xml3x2 and lynchseattle's xmlmeta and codeclevel). Emulated only.
+# The tables of the states lie in data pages behind the block's own (src/ogmenu.py, Konst).
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32). Made for this body by the rule that Sony's own pairs of
+# records follow, and checked with Sony's two routines from this body's program: emulated only.
+[families.ntsc]                         # 4K 3:2 at 23.98p is the kit's default state (apply), which works on an A7S III over USB
 mode = 0x8c0
+mode2 = 0x820
+order = ["ogfile2560_hs_s_s3_v2", "ogfile2560_30p_s3_v1", "ogfile4224_s3_v1", "ogfile4224_30p_s3_v1", "clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1", "avdec32_s3_v2", "dmm7slot_s3_v2", "outsz2560_s3_v1", "outsz4224_s3_v1", "ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1", "zafrec_s3_v1", "ogsq_s3_v5", "ogsq30_s3_draft", "ogh2816_s3_v1", "oghx30_s3_draft"]
+hooks = [["clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1"], ["ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_s3_v5", l16 = "outsz2560_s3_v1", l19 = "ogfile2560_hs_s_s3_v2", formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (24/30p)", l5 = ["ogsq_s3_v5", "ogsq30_s3_draft"], l16 = ["outsz2560_s3_v1", "ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1", "zafrec_s3_v1"], l19 = ["ogfile2560_hs_s_s3_v2", "ogfile2560_30p_s3_v1", "clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1", "avdec32_s3_v2"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"] } },
+  { name = "4.2K 3:2", label = "4.2K 3:2 (24/30p)", l5 = ["ogh2816_s3_v1", "oghx30_s3_draft"], l16 = ["dmm7slot_s3_v2", "outsz4224_s3_v1", "ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1", "zafrec_s3_v1"], l19 = ["ogfile4224_s3_v1", "ogfile4224_30p_s3_v1", "clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"] } },
+]
+
+[families.pal]
+mode = 0x820
+order = ["ogfile2560_hs_s_s3_v2", "ogfile4224_s3_v1", "clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1", "avdec32_s3_v2", "dmm7slot_s3_v2", "outsz2560_s3_v1", "outsz4224_s3_v1", "ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1", "zafrec_s3_v1", "ogsq_s3_pal25_v1", "ogh2816_s3_pal25_v1"]
+hooks = [["clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1"], ["ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1"]]
+states = [
+  { name = "Off" },
+  { name = "4K 3:2", label = "4K 3:2 (25p)", l5 = "ogsq_s3_pal25_v1", l16 = ["outsz2560_s3_v1", "ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1", "zafrec_s3_v1"], l19 = ["ogfile2560_hs_s_s3_v2", "clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1", "avdec32_s3_v2"], takes = { "XAVC S 4K" = ["25P"] } },
+  { name = "4.2K 3:2", label = "4.2K 3:2 (25p)", l5 = "ogh2816_s3_pal25_v1", l16 = ["dmm7slot_s3_v2", "outsz4224_s3_v1", "ddxbase_s3_cave_v1", "ddxbase_s3_commit_v1", "zafrec_s3_v1"], l19 = ["ogfile4224_s3_v1", "clipinfo_s3_cave_v1", "clipinfo_s3_commit_v1"], takes = { "XAVC S 4K" = ["25P"] } },
 ]

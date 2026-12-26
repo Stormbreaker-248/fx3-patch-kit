@@ -23,7 +23,7 @@ A test build for the Sony FX3 (ILME-FX3, firmware 7.02). Changed here, against t
     battery: that is the firmware's own display.
 - **`tools/uxcpics/`**: lists and shows the pictures in a camera's own `image_*.uxc` files, and how the battery display uses them. Reads only.
 - **Set up the loader screen**: the steps on the camera for the install; the card's folder is asked for every time.
-- The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.1-10 (Arcane Lantern's 0.3.1, as of their commit 28a9de3 of 2026-12-23, with our tenth set of changes). Its catalogue is built locally
+- The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.2-1 (Arcane Lantern's 0.3.2 before its release, as of their commit 8dd09be of 2026-12-26, with our first set of changes). Its catalogue is built locally
   and not signed with Arcane Lantern's release key.
 
 **Reports of this build** go to this repository's issues, not to Arcane Lantern's: the app's report button opens them here. A
@@ -45,14 +45,14 @@ One app for every camera the Arcane Lantern kits support, on Windows, macOS and 
 - **Extensions**: add changes the kit doesn't ship (a look from a `.cube`, a display colour, a menu value), from anyone, and build them into your card. Anyone can make one or port one; see [docs/extensions](docs/extensions/README.md).
 - **Keys**: create and back up your own signing keys, keep a list of trusted public keys.
 - **Set up the loader**: the start-up loader in three steps: your camera, a try in the camera's RAM that a battery pull undoes, then the install. Install opens for a camera once its own try worked, you marked it working and you sent its report. The same screen is the whole of **Arcane Lantern Setup**, a small edition of this app ([below](#the-setup-edition)).
-- **SD loader**: the loader's tools for maintainers: status, the probe, and in developer mode a try, install and remove with a typed card key.
+- **SD loader**: the loader's tools for maintainers: status, the probe, and in developer mode a try, install and remove with a typed card key. It also reads, from the camera's own log, why the camera restarted.
 - **Pico**: flash a Raspberry Pi Pico 2 as a stand-alone hardware patcher, with wiring and battery-power guides.
 - **Support matrix, Updates, Sessions**: which feature works on which camera and firmware, catalogue updates from this repository, and a full log of every run.
 - **Reports**: after a run, say whether it worked; or report a problem or an idea from Sessions, Support or the command palette ([Reporting](#reporting)).
 
 Patches, camera data and menus come from the data catalogue in this repository ([catalogue/](catalogue/README.md)): the app ships it as one file, and a catalogue update will bring new patches without a new app.
 
-> **Status (0.3.1).** What reaches a camera today is the **start-up loader**, on the *Set up the loader* screen and in the Setup edition: your card key, a card made from the catalogue, a try in the camera's RAM, its report, and the install. It runs installed on one Alpha 7 IV and, by testers' reports, on one FX30 and one FX3; its RAM-only try has run on testers' FX3, FX30, Alpha 7 IV and A7R V cameras; on the other bodies it has passed the emulation only. Finding the camera and reading its model and firmware are real too. **Everything else is a preview on demo data**: applying RAM patches over USB, Card bundle, Keys, Pico, Updates. The camera's steps have run on Windows only; on macOS the app cannot take the camera's USB interface yet. [docs/STATUS.md](docs/STATUS.md) has the full account, and [docs/GUIDE.md](docs/GUIDE.md) walks through the loader's steps and the questions people ask first.
+> **Status (0.3.2).** What reaches a camera today is the **start-up loader**, on the *Set up the loader* screen and in the Setup edition: your card key, a card made from the catalogue, a try in the camera's RAM, its report, and the install. It runs installed on one Alpha 7 IV and, by testers' reports, on one FX30, one FX3 and one ZV-E1; its RAM-only try has also run on testers' A7C II, A7R V, A7S III and FX6 cameras; on the other bodies it has passed the emulation only. Finding the camera and reading its model and firmware are real too. **Everything else is a preview on demo data**: applying RAM patches over USB, Card bundle, Keys, Pico, Updates. The camera's steps have run on Windows only; on macOS the app cannot take the camera's USB interface yet. [docs/STATUS.md](docs/STATUS.md) has the full account, and [docs/GUIDE.md](docs/GUIDE.md) walks through the loader's steps and the questions people ask first.
 
 ## Download
 
@@ -82,7 +82,7 @@ npm run setup:app       # the Setup edition, with live reload (npm run dev:setup
 npm run setup:bundle    # the Setup edition's installers
 ```
 
-The window title always shows the version (`Arcane Lantern Patch Kit 0.3.1`, `Arcane Lantern Setup 0.3.1`). The version lives in five places (`src/build.ts`, `package.json`, `index.html`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`); `npm run check` fails if they differ, or if the Setup edition's title does not end with it.
+The window title always shows the version (`Arcane Lantern Patch Kit 0.3.2`, `Arcane Lantern Setup 0.3.2`). The version lives in five places (`src/build.ts`, `package.json`, `index.html`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`); `npm run check` fails if they differ, or if the Setup edition's title does not end with it.
 
 ### The Setup edition
 
@@ -137,6 +137,8 @@ The Patch Kit is also a development kit: you're free to use it to make patches t
 ## Reporting
 
 A test result is how a change goes from *Test* to *Works* on a camera, so reporting is made easy. Nothing is sent by the app.
+
+**One place for every camera.** Reports about the app, the start-up loader and everything on a card belong in this repository's [issues](https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues), whichever camera they are about. What is fixed here is not carried over to the cameras' separate USB kits for now.
 
 1. **Write it in the app.** After a run on a camera, the run window asks how it went. You can also report from a session on the Sessions screen, from the Support matrix, from the command palette, or from a screen that broke. Pick test result, problem or idea, and say what you saw.
 2. **Read it.** The window shows the exact text: the app's version, the camera and firmware, what you chose, the steps, what the camera did with each item, and the end of the log. Serial numbers, MAC addresses, the user folder in paths and long hex runs are taken out first, and the window says what was taken out.

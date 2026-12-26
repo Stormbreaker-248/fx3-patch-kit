@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 import { useEffect, useState } from "react";
 import {
@@ -399,7 +400,7 @@ function BuildTab({ prefilled, preExt }: { prefilled: boolean; preExt?: string }
               />
               {dest === "card" && (
                 <div className="space-y-2">
-                  <Note tone="info">Writes ALANTERN.NEW, reads it back, then renames it, so a pulled card never holds half a file.</Note>
+                  <Note tone="info">Writes ALANTERN.TMP, reads it back, then renames it to ALANTERN.BIN, so a pulled card never holds half a file.</Note>
                   <Note tone="warn">Formatting the card in the camera erases ALANTERN.BIN. Tip: keep a small card with just this file in slot 2.</Note>
                 </div>
               )}

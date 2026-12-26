@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# The Noise Reduction and Roll Lock menu's places in the FX3 7.02 (ILME-FX3). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ILME-FX3-7.02.toml). What each key is: ILCE-7M4-6.02.toml.
+
+model = "ILME-FX3"
+firmware = "7.02"
+magic = 0x3358524e                      # "NRX3"
+design = "nrsw_fx3_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x40860e
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cmp r1, #2 -> movs r1, #1
+at = 0x322262
+old = "0229"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x3224a0
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # ldrh r1, [r2, r1] -> uxtb r1, r1 (the gain is then 168)
+at = 0x9d8c28
+old = "515a"
+new = "c9b2"
+
+[[left]]                                # the USB kit's temporal step: the byte Sony's code tests, saved by the camera
+part = "temporal"
+address = 0x1435ce3
+count = 1
+stock = 0
+value = 1
+
+[[left]]                                # the USB kit's spatial step (CamNrOnOff)
+part = "luminance"
+address = 0x1a45771
+count = 1
+stock = 0
+value = 1
+
+[roll.gate]                             # the Roll Lock, five places, in the order they are written. beq -> nop: the roll filter always takes
+at = 0x96a670                           # Sony's own path for a held axis
+old = "5ed0"
+new = "00bf"
+
+[roll.xy_a]                             # ldrh r2, [r2] -> movs r2, #0
+at = 0x96b15c
+old = "1288"
+new = "0022"
+
+[roll.xy_b]                             # ldrh r0, [r0] -> movs r0, #0
+at = 0x96b168
+old = "0088"
+new = "0020"
+
+[roll.angle_1]                          # ldrsh.w r0, [r0] -> mov.w r0, #0 (the instruction's first half)
+at = 0x96b176
+old = "b0f9"
+new = "4ff0"
+
+[roll.angle_2]                          # the same
+at = 0x96b184
+old = "b0f9"
+new = "4ff0"
+
+# Six leaves this body never shows (all ten product columns 0), whose numbers nothing in appFw.so asks for by value.
+[[host]]                                # Noise Reduction
+leaf = 814
+option0 = 2435
+
+[[host]]                                # NR: Temporal
+leaf = 805
+option0 = 2393
+
+[[host]]                                # NR: Luminance
+leaf = 810
+option0 = 2411
+
+[[host]]                                # NR: Color
+leaf = 806
+option0 = 2395
+
+[[host]]                                # NR: High ISO
+leaf = 581
+option0 = 2149
+
+[[host]]                                # Roll Lock
+leaf = 582
+option0 = 2151
+
+[item]
+on_text = 0x204e07c                     # Sony's own "On"; "Off" is the Open Gate item's
+
+[hook]
+record = 0x43d55f8
+at = 0x20
+old = 0x1e34b14
+
+[mode_change]
+sub = 0x29301c4
+outer = 0x2930214

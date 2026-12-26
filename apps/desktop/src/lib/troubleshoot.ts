@@ -4,6 +4,7 @@
 // The common problems a first-time user meets, each with the one thing to do. The run window's next steps come from
 // runText.ts; the same sentences are used here, so the two can't drift apart.
 
+import { RESTART_TITLE } from "@/lib/keptlog";
 import { runOutcomeText } from "@/lib/runText";
 import { menusOf } from "@/lib/bodies";
 import type { Body } from "@/stubs/types";
@@ -16,7 +17,8 @@ export interface TroubleCase {
 
 const say = (code: "NO_CAMERA" | "CAMERA_BETWEEN" | "STEP_REFUSED") => runOutcomeText({ code, mode: "apply", message: "", total: 1 }).next ?? "";
 
-export function troubleCases(body: Body, firmware: string): TroubleCase[] {
+/** `readsLog`: the app can read this camera's own log of its restarts, which a cold boot clears: so that comes first. */
+export function troubleCases(body: Body, firmware: string, readsLog = false): TroubleCase[] {
   const menus = menusOf(body);
   return [
     {
@@ -42,7 +44,11 @@ export function troubleCases(body: Body, firmware: string): TroubleCase[] {
     {
       id: "restart",
       title: "The camera restarts, freezes or shows an error",
-      text: "Take the battery out for 10 seconds. Every change here is in the camera's memory only, so this cold boot returns it to exactly how Sony made it. Then report what happened, so it can be fixed.",
+      text: `${
+        readsLog
+          ? `If it restarted by itself and is on again, read why first: More tools, SD loader, “${RESTART_TITLE}”. Until then do not switch it off, and leave the battery in: both can clear the log that says why. Then take`
+          : "Take"
+      } the battery out for 10 seconds. Every change here is in the camera's memory only, so this cold boot returns it to exactly how Sony made it. Then report what happened, so it can be fixed.`,
     },
     {
       id: "recording",

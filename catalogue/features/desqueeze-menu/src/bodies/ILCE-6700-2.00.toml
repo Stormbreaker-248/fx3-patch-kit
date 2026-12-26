@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# De-Squeeze Display's places in the A6700 2.00 (ILCE-6700). The menu's common places (the product's column, 3; the text library; Rec Frame
+# Rate's functions) are in the Open Gate menu's body file for the same camera. Every address is checked against the camera's own files when
+# the block is built (dsqmenu.py).
+#
+# This body's menu has no De-Squeeze Display of Sony's, not even a hidden one. As on the ZV-E10 II, whose branch of the menu it shares, the
+# item is made from "Viewfinder Magnifi.", which is hidden here: it gets Sony's own name and help text for De-Squeeze Display.
+#
+# Maximapple ported the menu to this body first (a6700-open-gate-test, branch feat/dsqmenu-a6700, design dsqmenu_a6700_v1). The host item,
+# the borrowed rows and the layout request are the ones that port found, found again here in the camera's files. Two of its places are
+# another product's: the column (it has 9; this body's is 3, so the item would not have been listed) and the function that gives the camera's
+# mode (it has 0x2f8cab8; this body's is 0x2f6f630).
+
+model = "ILCE-6700"
+firmware = "2.00"
+magic = 0x37365344                      # the block's first word ("DS67")
+design = "dsqmenu_a67_v2"
+design_build = "b335e4353293a2d6f8d6db26769953e0"
+note = "This camera has no De-Squeeze Display of its own, so a hidden item takes the name: Setup, Finder/Monitor, right after Finder Color Temp. Nine choices: Off, and eight shapes of the finished picture. Movie (rear screen and viewfinder) and stills (HDMI too). It needs no other feature and stores no setting. With the Open Gate item on, Off gives back that item's full 3:2 preview. It is not offered for My Menu or a custom key. First ported to this body by Maximapple."
+
+[item]
+leaf = 897                              # "Viewfinder Magnifi.": complete, but its column is off for this product
+menu_id = 897                           # in this branch an item's number in the menu is the item's own
+title = [0x21c6dec, 0x21c6e23]          # Sony's "De-Squeeze Display" and its help text
+rows = [2652, 2653, 2678, 2679, 2680, 2681, 2682, 2683, 2684]    # the options that become the nine choices: its own two, then all seven of
+donor = 909                             # ... this item's: "Shoot. Timing Display", hidden here too
+donor_menu_id = 909
+row_texts_off = [0x30, 0x34]            # two more texts a row can have on this branch (the magnifier's rows have them): none
+leaf_index = [0x449e660, 1241]          # Sony's indexes, a number and a record each: the items (leaves), the options
+option_index = [0x44a33f0, 4761]
+option_items = 0x3748508                # and which item an option belongs to (option, menu_id), the array Sony fills the container from
+mymenu_return = 0x22d3e40               # in the routine that lists items (0x22d3dcc): the call to an item's "is it here?" for list 2, My Menu
+layout_request = 0x34943c4              # sends message 0x21, "lay out the preview": the one Sony's De-Squeeze Display ends with elsewhere
+# Sony's table from an item's menu_id to the number the camera saves it under (the item under the cursor, My Menu, the keys), and the pairs
+# (that number, menu_id) it is read back with. Ours is saved as the item listed before it (leaf, menu_id), "Finder Color Temp."
+before = [896, 896]
+saved_codes = 0x406aef8
+saved_items = [0x3f44288, 2081]
+# Sony's texts for the choices that have one, as [name, help]; the others are labels the block makes with the camera's own text maker
+texts = [[0x204e6d8, 0x204e6d8], [0x21c6835, 0x21c6835], [], [0x21c6eee, 0x21c6eee], [], [], [], [], []]
+
+[coprocessor]                           # cpapp-b.bin, at 0x108000 in the coprocessor's RAM
+rear = "3:2"                            # the rear screen's shape; the viewfinder is 4:3 on every body here
+fit = 0x1f5f48
+ratio = 0x1f6170
+frames = [0xe99e30, 0xe99e90]
+shapes = 4                              # pictures per screen in a table (3:2, 4:3, 1:1, 16:9)
+outsize = 0x199ecc4                     # the output size's word, data the program fills in (read only): 3840 x 2160, or a size of the Open Gate item while that is on

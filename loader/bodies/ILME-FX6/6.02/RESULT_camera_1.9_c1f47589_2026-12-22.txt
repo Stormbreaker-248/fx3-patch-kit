@@ -1,0 +1,8 @@
+camera run, 2026-12-22, ILME-FX6 6.02, tester (issue 18): the start-up loader's RAM-only try, twice, from the report attached to the issue and the tester's comments (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/18)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.1, the tester's own build on Windows; the model and firmware picked in the app; the camera names itself ILME-FX6V over USB; version.txt 49186_18.2026091001; the dial on stills at the start
+NOTE  read by a maintainer, 2026-12-24: written by hand, because the report is a problem report (made at our request), which import-report does not take. The two tries, at 25p and at 23.98p, each from a cold start, went the same way; the camera's lines below are those the tester quotes
+RAN   the model query answered busy and the USB descriptor named the body; the service login; the three stages of the try; the CFexpress card and the signed bundle read (sequence 6); INJECT done; the camera application stayed up 60 seconds
+RAN   open-gate-menu (ogmenu-fx6-v1, ogmenu_fx6_v1): skipped (its WHEN record does not hold: the place holds 0), at both frequencies: applied 0, skipped 1, of 1
+SEEN  (the tester) The Open Gate menu does not appear at either frame rate. Why: the module's condition named another setting's word (loader/DESIGN.md section 35); the second version reads the Frequency word
+NOT   a module applied on this body, the install, a power-on start from an installed loader, a switch-off and switch-on
+RESULT the loader did its part on the tester's word (it read the card, left out the one module as the module's own condition says, and the camera stayed up); a RAM-only try counts for the loader only, not for the features on its card

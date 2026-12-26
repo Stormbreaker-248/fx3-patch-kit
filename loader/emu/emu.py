@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 """emu.py: the loader's whole emulation on ONE BODY'S OWN FILES (loader/RULES.md section 5: a body gets the loader only after its build
 passes this). NOTHING HERE TOUCHES A CAMERA.
 
-    python -B loader/emu/emu.py <MODEL>/<FW> --firmware <the body's extracted update> [--initrd <its main initrd's root, in WSL>] [--record]
-                                [--only starter,ram,switch,installed,rules,torn]   (parts alone, to look into them; never recorded)
+    python -B loader/emu/emu.py <MODEL>/<FW> --firmware <the body's extracted update> [--initrd <its main initrd's root>] [--record]
+                                [--linux-native] [--only starter,ram,switch,installed,rules,torn]   (parts alone, to look into them; never recorded)
 
 What it does, in order:
   1. builds the body's loader (build.py, from the catalogue's facts; the body's files checked by SHA-256) and checks the kit: its files
@@ -29,7 +30,9 @@ and the body's main initrd unpacked (default: ~/a7iv/initrd_main_<extracted_as>/
 """
 import hashlib
 import json
+import os
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -61,9 +64,38 @@ def ok(cond, text):
     return bool(cond)
 
 
-def wsl(p):
+def is_linux_native(argv=()):
+    return sys.platform.startswith("linux") or "--linux-native" in argv
+
+
+def wsl(p, linux_native=False):
+    if linux_native:
+        return str(Path(p).resolve())
     p = str(Path(p).resolve()).replace("\\", "/")
     return "/mnt/%s%s" % (p[0].lower(), p[2:])
+
+
+def stand_in_cmd(src, dst, linux_native=False):
+    if linux_native:
+        return ["gcc", "-O1", "-Wall", "-Wextra", "-Werror", "-static-pie", "-pthread", str(Path(src).resolve()), "-o", str(Path(dst).resolve())]
+    return ["wsl.exe", "-e", "bash", "-c", "gcc -O1 -Wall -Wextra -Werror -static-pie -pthread '%s' -o '%s'" % (wsl(src), wsl(dst))]
+
+
+def inner_cmd(initrd, extracted_as, inner_py, kit, sony_check, nbin, linux_native=False):
+    if linux_native:
+        initrd_expr = shlex.quote(initrd) if initrd is not None else '$_U/a7iv/initrd_main_%s/root' % shlex.quote(extracted_as)
+        cmd = ("if id -un 1000 >/dev/null 2>&1; then _U=/home/$(id -un 1000); else _U=\"$HOME\"; fi; "
+               "I=%s; test -x \"$I/lib/ld-linux-aarch64.so.1\" || { echo 'inner: STOP: no initrd at '\"$I\"; exit 3; }; "
+               "W=\"$_U/a7iv/alemu_%s\"; mkdir -p \"$W\"; "
+               "unshare -m -p --fork --propagation private python3 %s \"$W\" %s \"$I\" %s %s"
+               % (initrd_expr, extracted_as, shlex.quote(wsl(inner_py, True)), shlex.quote(wsl(kit, True)),
+                  shlex.quote(wsl(sony_check, True)), shlex.quote(wsl(nbin, True))))
+        return ["bash", "-c", cmd]
+    initrd_expr = initrd if initrd is not None else "/home/$(id -un 1000)/a7iv/initrd_main_%s/root" % extracted_as
+    cmd = ("I=%s; test -x $I/lib/ld-linux-aarch64.so.1 || { echo 'inner: STOP: no initrd at '$I; exit 3; }; W=/home/$(id -un 1000)/a7iv/alemu_%s; mkdir -p $W; "
+           "unshare -m -p --fork --propagation private python3 '%s' $W '%s' $I '%s' '%s'"
+           % (initrd_expr, extracted_as, wsl(inner_py), wsl(kit), wsl(sony_check), wsl(nbin)))
+    return ["wsl.exe", "-u", "root", "-e", "bash", "-c", cmd]
 
 
 def pages_bin(pg):
@@ -76,6 +108,8 @@ def read_pages(b):
 
 def main(argv):
     t0 = time.time()
+    linux_native = is_linux_native(argv)
+    argv = [a for a in argv if a != "--linux-native"]
     if not argv or "/" not in argv[0] or "--firmware" not in argv:
         print(__doc__)
         return 2
@@ -179,6 +213,9 @@ def main(argv):
     lines.append("NOTE  appFw.so's zero tail after its code: %s-%s, %d bytes; %s" % (t["from"], t["to"], t["bytes"], "it runs to the end of its page: the loader "
                  "lends it, and emu-code-v1 writes 16 bytes there" if t["lent"] else "the next segment's bytes start inside its page: the loader does not lend "
                  "it (core/appmem.c), so a module's code for this body goes in the code slot; emu-code-v1 writes no tail here"))
+    if not info["slot_own_page"]:
+        lines.append("NOTE  this body's features take every page the loader lends of the code slot: emu-slots-v1 is at %#x, after the last of "
+                     "their code in the same page (cards.py slot_place)" % info["slot_at"][0])
     plan = {}
     for n, b in cs.items():
         plan[n] = {"ALANTERN.BIN": "card_%s.bin" % n} if b is not None else {}
@@ -232,16 +269,18 @@ def main(argv):
     if "--only" in argv:                                                   # one part, to look into it: never a result to record
         (nbin / "only.txt").write_text(argv[argv.index("--only") + 1].replace(",", " ") + "\n")
 
-    # ---- 4. the stand-in and the cases, in WSL
-    r = subprocess.run(["wsl.exe", "-e", "bash", "-c", "gcc -O1 -Wall -Wextra -Werror -static-pie -pthread '%s' -o '%s'" % (wsl(HERE / "stand_in.c"), wsl(nbin / "stand_in"))],
+    # ---- 4. the stand-in and the cases, on Linux natively or in WSL
+    where = "natively on Linux" if linux_native else "in WSL"
+    r = subprocess.run(stand_in_cmd(HERE / "stand_in.c", nbin / "stand_in", linux_native=linux_native),
                        capture_output=True, text=True)
-    if not ok(r.returncode == 0, "the stand-in (stand_in.c) builds in WSL" + ("" if r.returncode == 0 else ": " + r.stderr[-1500:])):
+    if not ok(r.returncode == 0, "the stand-in (stand_in.c) builds %s" % where + ("" if r.returncode == 0 else ": " + r.stderr[-1500:])):
         return finish(t0, result)
-    initrd = argv[argv.index("--initrd") + 1] if "--initrd" in argv else "/home/$(id -un 1000)/a7iv/initrd_main_%s/root" % body["extracted_as"]
-    cmd = ("I=%s; test -x $I/lib/ld-linux-aarch64.so.1 || { echo 'inner: STOP: no initrd at '$I; exit 3; }; W=/home/$(id -un 1000)/a7iv/alemu_%s; mkdir -p $W; "
-           "unshare -m -p --fork --propagation private python3 '%s' $W '%s' $I '%s' '%s'"
-           % (initrd, body["extracted_as"], wsl(HERE / "inner.py"), wsl(kit), wsl(nbin / "sony_check_script"), wsl(nbin)))
-    p = subprocess.Popen(["wsl.exe", "-u", "root", "-e", "bash", "-c", cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace")
+    initrd = argv[argv.index("--initrd") + 1] if "--initrd" in argv else None
+    if linux_native and hasattr(os, "geteuid") and os.geteuid() != 0:
+        ok(False, "running inner.py natively on Linux requires root (unshare -m -p --fork --propagation private and loop mounts); re-run as root")
+        return finish(t0, result)
+    cmd = inner_cmd(initrd, body["extracted_as"], HERE / "inner.py", kit, nbin / "sony_check_script", nbin, linux_native=linux_native)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace")
     for raw in p.stdout:
         raw = raw.rstrip("\r\n")
         print(raw, flush=True)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 alexeiu (contributor; see NOTICE)
 
 use crate::Error;
 
@@ -22,6 +23,15 @@ pub trait Transport {
         Err(Error::Transport(format!(
             "this connection cannot make {}",
             how.what()
+        )))
+    }
+    /// Clear a halt (STALL) on the bulk-in (`read = true`) or bulk-out (`read = false`) endpoint.
+    /// Bulk-only mass storage calls this after a stalled data phase before reading the CSW.
+    /// A connection that cannot do it says so: the caller then keeps the error it had.
+    fn clear_halt(&mut self, read: bool) -> Result<(), Error> {
+        Err(Error::Transport(format!(
+            "this connection cannot clear a halted bulk-{} endpoint",
+            if read { "in" } else { "out" }
         )))
     }
 }

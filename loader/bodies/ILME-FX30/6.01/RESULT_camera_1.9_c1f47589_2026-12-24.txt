@@ -1,0 +1,11 @@
+camera run, 2026-12-24, ILME-FX30 6.01, tester (issue 34): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/34)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.1; the model and firmware picked in the app
+NOTE  video not said; the dial on stills at the start; the run finished
+NOTE  read by a maintainer, 2026-12-25: the log in the issue ends with the gate's own lines (looked, landed; applied 3, skipped 1, of 4; the camera application stayed up 60 seconds; END). The three camera files named in the report are this repository's, byte for byte (nr-menu, open-gate-menu and third-party-battery-pct as of 24 December 2026); the loader's build is ours too. The catalogue's name in it (d31b95e7c80b0385) is none of our commits', so the app was somebody's own build of 0.3.1, on Windows. The tester's report of 19 December (issue 9) missed playback of 3:2 clips in the camera; this card's Open Gate item has that step
+RAN   nr-menu (nrsw-fx30-v1, nrsw_fx30_v1): put in place
+RAN   open-gate-menu (ogmenu-fx30-v3, ogmenu_fx30_v3): put in place
+RAN   open-gate-menu (ogmenu-pal-fx30-v3, ogmenu_fx30_v3): skipped (for another state of the camera)
+RAN   third-party-battery-pct (battpct-only-fx30-v1, battpct_only_fx30_v1): put in place
+SEEN  Noise Reduction, Opengate(with playback) and battery indicators all work
+NOT   the install, a power-on start from an installed loader, a switch-off and switch-on: this is the RAM-only try alone; which Noise Reduction items were tried, and how long a clip was, are not said
+RESULT works on the tester's word (3 applied, 1 skipped, of 4); a RAM-only try counts for the loader only, not for the features on its card

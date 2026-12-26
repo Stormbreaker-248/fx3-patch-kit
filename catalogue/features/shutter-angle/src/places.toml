@@ -1,0 +1,782 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Maximapple (contributor; see NOTICE)
+#
+# The shutter angle's places in each camera's appFw.so. On the ZV-E1 and the A7S III they are Maximapple's (zve1-open-gate-test pull request 39,
+# a7siii-open-gate-test pull request 24), but for what is new or different in our form: Variable Shutter, the run mode, the clock, the room for the state on
+# the A7S III, the settings of the frame rates and the functions that change them, sony_notify on the ZV-E1. The other cameras' are ours: the same code of
+# Sony's, found in each program. build_shutter.py checks every one of them against the camera's own file before it builds anything: see check(), by_name()
+# and ways() there.
+#
+# room         where the routine goes: inside the relocation table (.rela.dyn), which the program is finished with once it has started
+# state        32 bytes in the zero rest of the last page of the program's data
+# numbers      what differs between the cameras' settings and code; the names are explained in shutter.S
+# getters      small functions of Sony's that give the place of one setting in memory, and that place
+# functions    Sony's other functions the routine calls
+# ways         Sony's functions by which a person changes what the frame rate comes from: the movie's frame rate, the File Format, the S&Q rate, the one
+#              XAVC S-I DCI 4K has at 24.00p, and the rate S&Q clips are recorded at. The first of each is the one the menu leads to
+# joins        places inside Sony's code the routine goes back to
+# calls        Sony's calls that become calls of the routine: the one for a pressed key, the two that ask for a widget's mode
+# contributed  the same routine as contributed: where its state is, its first word, the length and SHA-256 of its bytes, and the places it has instead
+#              of those above (shutter.S, differences 8 and 9)
+
+["ZV-E1/2.02"]
+design = "shutterangle_zv_v1"
+room = [0x17d2000, 0x17d2c00]
+state = 0x9691f00
+magic = 0x31474e41
+
+["ZV-E1/2.02".numbers]
+NOTIFY = 0x37f
+MOVIE_S = 15
+MOVIE_M = 16
+SQ_S = 20
+SQ_M = 21
+MOVIE_FLEXIBLE = 27
+SQ_FLEXIBLE = 28
+DCI_FORMAT = 12
+OWN_FORMAT = 11
+RATE_2400 = 8
+RATE_OWN = 7
+PARTS_IN_X21 = 1
+TWO_KEYS = 0
+F_SPEED = 0x40
+F_LAYER = 0x3c
+F_MARK = 0x3f
+F_BETWEEN = 0x49
+F_PARTS = 0x4c
+V_MARK = 0x2b7
+V_BETWEEN = 0x2c1
+L_MARK = 0x77
+L_BETWEEN = 0x81
+U_LAYER = 0x2b4
+U_WIDGET = 0x5a0
+
+["ZV-E1/2.02".getters]
+sony_exposure_mode = [0x28bf4a8, 0x7e5b370]
+sony_flexible_shutter = [0x28b05b8, 0x7e4b238]
+sony_variable_shutter = [0x28af820, 0x7e4a510]
+sony_run_mode = [0x28a6740, 0x7e388b8]
+sony_file_format = [0x28ad6b4, 0x7e47ea0]
+sony_file_format_2 = [0x28ad6c8, 0x7e47ea8]
+sony_movie_rates = [0x28ad704, 0x7e47ef0]
+sony_sq_rec_rates = [0x28adccc, 0x7e48768]
+sony_sq_rate = [0x28adde4, 0x7e48880]
+sony_shutter = [0x28aada4, 0x7e43a80]
+sony_step_size = [0x28b06a8, 0x7e4b328]
+sony_speed_limit = [0x28d4ddc, 0x7ec80e8]
+
+["ZV-E1/2.02".functions]
+sony_is_sq = 0x2d0e364
+sony_speed_list = 0x2d13e28
+sony_notify = 0x259fa14
+sony_lock = 0x2dba780
+sony_unlock = 0x2dba38c
+sony_control_lock = 0x25b4624
+sony_control_unlock = 0x25b4634
+sony_msec_now = 0x17de3e0
+sony_step = 0x268e8d0
+sony_key = 0x1910cd8
+sony_text_part = 0x19acb68
+sony_part_is_text = 0x1953bbc
+sony_clear_parts = 0x192a608
+sony_widget_mode = 0x17dd820
+sony_set_widget_mode = 0x17e0310
+
+["ZV-E1/2.02".ways]
+movie_rate = [0x266cf54]
+format = [0x26f482c]
+sq_rate = [0x266f1e4, 0x25f4f10]
+dci_sq_rate = [0x25f5064]
+rec_rate = [0x266f128, 0x266b9d4]
+
+["ZV-E1/2.02".joins]
+sony_back_menu = 0x1d68ca4
+sony_back_remote1 = 0x1c44bb8
+sony_back_remote2 = 0x1c44c40
+sony_text = 0x248cc54
+sony_text_end = 0x248cd1c
+sony_view = 0x1990fb0
+sony_view_go_on = 0x1991008
+sony_live1 = 0x224484c
+sony_live1_go_on = 0x22447d4
+sony_live2 = 0x224a048
+sony_live2_go_on = 0x2249fd0
+sony_live3 = 0x2250c58
+sony_live3_go_on = 0x2250be0
+sony_update_draw = 0x1991088
+sony_update_end = 0x1991130
+sony_belt = 0x2493ec0
+sony_belt_end = 0x2493eb0
+
+["ZV-E1/2.02".calls]
+call_key = [0x1f7c718]
+call_layer = [0x1991d80, 0x1991f6c]
+
+["ZV-E1/2.02".contributed]
+from = "zve1-open-gate-test pull request 39, shutterangle3_zv_v1"
+state = 0x9691f00
+magic = 0x5a565333
+bytes = 2600
+sha256 = "2570b0914ae103c9fc764ac913a5fcfc23b9069abdc14ce851ad65c66b85467a"
+places = { sony_sq_rate = 0x28a9b60, sony_set_movie_rate = 0x266cf54, sony_set_format = 0x26f482c, sony_set_sq_rate = 0x26b15f0, sony_notify = 0x259ec3c }
+
+["ILCE-7SM3/5.01"]
+design = "shutterangle_s3_v1"
+room = [0x1696000, 0x1696c00]
+state = 0x8ecdf00
+magic = 0x31474e41
+
+["ILCE-7SM3/5.01".numbers]
+NOTIFY = 0x399
+MOVIE_S = 15
+MOVIE_M = 16
+SQ_S = 20
+SQ_M = 21
+MOVIE_FLEXIBLE = 27
+SQ_FLEXIBLE = 28
+DCI_FORMAT = 11
+OWN_FORMAT = 12
+RATE_2400 = 7
+RATE_OWN = 8
+PARTS_IN_X21 = 0
+TWO_KEYS = 1
+F_SPEED = 0x44
+F_LAYER = 0x40
+F_MARK = 0x43
+F_BETWEEN = 0x4d
+F_PARTS = 0x50
+V_MARK = 0x2bb
+V_BETWEEN = 0x2c5
+L_MARK = 0x7b
+L_BETWEEN = 0x85
+U_LAYER = 0x2b8
+U_WIDGET = 0x5c0
+
+["ILCE-7SM3/5.01".getters]
+sony_exposure_mode = [0x28be2c8, 0x7f99b78]
+sony_flexible_shutter = [0x28ab6c8, 0x7f85248]
+sony_variable_shutter = [0x28aa8e0, 0x7f844d8]
+sony_run_mode = [0x28a1408, 0x7f721f8]
+sony_file_format = [0x28a84f0, 0x7f81c10]
+sony_file_format_2 = [0x28a8504, 0x7f81c18]
+sony_movie_rates = [0x28a8540, 0x7f81c60]
+sony_sq_rec_rates = [0x28a8b58, 0x7f82518]
+sony_sq_rate = [0x28a8c70, 0x7f82630]
+sony_shutter = [0x28a5b18, 0x7f7d440]
+sony_step_size = [0x28ab7b8, 0x7f85338]
+sony_speed_limit = [0x28d41c0, 0x800bab8]
+
+["ILCE-7SM3/5.01".functions]
+sony_is_sq = 0x2dba4b4
+sony_speed_list = 0x2dbe534
+sony_notify = 0x252b6b8
+sony_lock = 0x2e7849c
+sony_unlock = 0x2e78178
+sony_control_lock = 0x2540a08
+sony_control_unlock = 0x2540a18
+sony_msec_now = 0x16d8970
+sony_step = 0x2772b08
+sony_key = 0x180f7e4
+sony_text_part = 0x1832418
+sony_part_is_text = 0x1815c18
+sony_clear_parts = 0x1815c60
+sony_widget_mode = 0x16d7cc0
+sony_set_widget_mode = 0x16dac70
+
+["ILCE-7SM3/5.01".ways]
+movie_rate = [0x260c4c8]
+format = [0x26925c0]
+sq_rate = [0x260c824, 0x2587e14]
+dci_sq_rate = [0x260c8e0, 0x2587f68]
+rec_rate = [0x260c688, 0x2608ae8]
+
+["ILCE-7SM3/5.01".joins]
+sony_back_menu = 0x1c9ba5c
+sony_back_remote1 = 0x1b64898
+sony_back_remote2 = 0x1b64958
+sony_text = 0x23fc6e4
+sony_text_end = 0x23fc740
+sony_view = 0x1878d90
+sony_view_go_on = 0x1878e1c
+sony_live1 = 0x21cd1e8
+sony_live1_go_on = 0x21cd170
+sony_live2 = 0x21d2a5c
+sony_live2_go_on = 0x21d29e4
+sony_live3 = 0x21d9730
+sony_live3_go_on = 0x21d96b8
+sony_update_draw = 0x1878e9c
+sony_update_end = 0x1878f44
+sony_belt = 0x240356c
+sony_belt_end = 0x240355c
+
+["ILCE-7SM3/5.01".calls]
+call_key = [0x1ec54a0]
+call_layer = [0x18798cc, 0x1879a44]
+
+["ILCE-7SM3/5.01".contributed]
+from = "a7siii-open-gate-test pull request 24, shutterangle3_s3_v1"
+state = 0x8ea0000
+magic = 0x53335333
+bytes = 2552
+sha256 = "f96a93e156149ec37eeb37a36a3aead1d87fd41aac480fb19dd96aab126821ba"
+places = { sony_movie_rates = 0x28a8b58, sony_sq_rate = 0x28a6e4c, sony_set_movie_rate = 0x2608ae8, sony_set_format = 0x26925c0, sony_set_sq_rate = 0x2649ec8 }
+
+["ILCE-7M4/6.02"]
+design = "shutterangle_a7iv_v1"
+room = [0x16d3000, 0x16d3c00]
+state = 0x8f5ffe0
+magic = 0x31474e41
+
+["ILCE-7M4/6.02".numbers]
+NOTIFY = 0x399
+MOVIE_S = 8
+MOVIE_M = 9
+SQ_S = 13
+SQ_M = 14
+MOVIE_FLEXIBLE = 15
+SQ_FLEXIBLE = 16
+DCI_FORMAT = 12
+OWN_FORMAT = 11
+RATE_2400 = 8
+RATE_OWN = 7
+PARTS_IN_X21 = 0
+TWO_KEYS = 1
+F_SPEED = 0x44
+F_LAYER = 0x40
+F_MARK = 0x43
+F_BETWEEN = 0x4d
+F_PARTS = 0x50
+V_MARK = 0x2bb
+V_BETWEEN = 0x2c5
+L_MARK = 0x7b
+L_BETWEEN = 0x85
+U_LAYER = 0x2b8
+U_WIDGET = 0x5c0
+
+["ILCE-7M4/6.02".getters]
+sony_exposure_mode = [0x2909cc8, 0x8002e68]
+sony_flexible_shutter = [0x28f70b8, 0x7fee508]
+sony_variable_shutter = [0x28f62d0, 0x7fed798]
+sony_run_mode = [0x28ecdf8, 0x7fdb4b8]
+sony_file_format = [0x28f3ee0, 0x7feaed0]
+sony_file_format_2 = [0x28f3ef4, 0x7feaed8]
+sony_movie_rates = [0x28f3f30, 0x7feaf20]
+sony_sq_rec_rates = [0x28f4548, 0x7feb7d8]
+sony_sq_rate = [0x28f4660, 0x7feb8f0]
+sony_shutter = [0x28f1508, 0x7fe6700]
+sony_step_size = [0x28f71a8, 0x7fee5f8]
+sony_speed_limit = [0x291fbc4, 0x8074d98]
+
+["ILCE-7M4/6.02".functions]
+sony_is_sq = 0x2e28e20
+sony_speed_list = 0x2e2cea0
+sony_notify = 0x256d4ec
+sony_lock = 0x2ee71e8
+sony_unlock = 0x2ee6ec4
+sony_control_lock = 0x258271c
+sony_control_unlock = 0x258272c
+sony_msec_now = 0x17162b0
+sony_step = 0x27b4fa4
+sony_key = 0x183aaa4
+sony_text_part = 0x1873510
+sony_part_is_text = 0x1856cfc
+sony_clear_parts = 0x1856d44
+sony_widget_mode = 0x1715600
+sony_set_widget_mode = 0x17185b0
+
+["ILCE-7M4/6.02".ways]
+movie_rate = [0x264e0b4]
+format = [0x26d43fc]
+sq_rate = [0x264e410, 0x25c99ac]
+dci_sq_rate = [0x264e4cc, 0x25c9b00]
+rec_rate = [0x264e274, 0x264a6d8]
+
+["ILCE-7M4/6.02".joins]
+sony_back_menu = 0x1cdcc80
+sony_back_remote1 = 0x1ba5a1c
+sony_back_remote2 = 0x1ba5adc
+sony_text = 0x243dbc4
+sony_text_end = 0x243dc20
+sony_view = 0x18b9e88
+sony_view_go_on = 0x18b9f14
+sony_live1 = 0x220e46c
+sony_live1_go_on = 0x220e3f4
+sony_live2 = 0x2213ce0
+sony_live2_go_on = 0x2213c68
+sony_live3 = 0x221a9b4
+sony_live3_go_on = 0x221a93c
+sony_update_draw = 0x18b9f94
+sony_update_end = 0x18ba03c
+sony_belt = 0x2444a8c
+sony_belt_end = 0x2444a7c
+
+["ILCE-7M4/6.02".calls]
+call_key = [0x1f06690]
+call_layer = [0x18ba9c4, 0x18bab3c]
+
+["ILCE-7RM5/4.00"]
+design = "shutterangle_r5_v1"
+room = [0x1697000, 0x1697c00]
+state = 0x8e83f00
+magic = 0x31474e41
+
+["ILCE-7RM5/4.00".numbers]
+NOTIFY = 0x399
+MOVIE_S = 15
+MOVIE_M = 16
+SQ_S = 20
+SQ_M = 21
+MOVIE_FLEXIBLE = 27
+SQ_FLEXIBLE = 28
+DCI_FORMAT = 12
+OWN_FORMAT = 11
+RATE_2400 = 8
+RATE_OWN = 7
+PARTS_IN_X21 = 0
+TWO_KEYS = 1
+F_SPEED = 0x44
+F_LAYER = 0x40
+F_MARK = 0x43
+F_BETWEEN = 0x4d
+F_PARTS = 0x50
+V_MARK = 0x2bb
+V_BETWEEN = 0x2c5
+L_MARK = 0x7b
+L_BETWEEN = 0x85
+U_LAYER = 0x2b8
+U_WIDGET = 0x5c0
+
+["ILCE-7RM5/4.00".getters]
+sony_exposure_mode = [0x28c0ae8, 0x7f34bb0]
+sony_flexible_shutter = [0x28adee8, 0x7f20280]
+sony_variable_shutter = [0x28ad100, 0x7f1f510]
+sony_run_mode = [0x28a3c28, 0x7f0d230]
+sony_file_format = [0x28aad10, 0x7f1cc48]
+sony_file_format_2 = [0x28aad24, 0x7f1cc50]
+sony_movie_rates = [0x28aad60, 0x7f1cc98]
+sony_sq_rec_rates = [0x28ab378, 0x7f1d550]
+sony_sq_rate = [0x28ab490, 0x7f1d668]
+sony_shutter = [0x28a8338, 0x7f18478]
+sony_step_size = [0x28adfd8, 0x7f20370]
+sony_speed_limit = [0x28d69e0, 0x7fa6af0]
+
+["ILCE-7RM5/4.00".functions]
+sony_is_sq = 0x2dbefb0
+sony_speed_list = 0x2dc3024
+sony_notify = 0x252d80c
+sony_lock = 0x2e7d208
+sony_unlock = 0x2e7cee4
+sony_control_lock = 0x2542a30
+sony_control_unlock = 0x2542a40
+sony_msec_now = 0x16da880
+sony_step = 0x2775248
+sony_key = 0x17fb9a4
+sony_text_part = 0x1834410
+sony_part_is_text = 0x1817bfc
+sony_clear_parts = 0x1817c44
+sony_widget_mode = 0x16d9bd0
+sony_set_widget_mode = 0x16dcbc0
+
+["ILCE-7RM5/4.00".ways]
+movie_rate = [0x260e3ec]
+format = [0x2694710]
+sq_rate = [0x260e748, 0x2589d00]
+dci_sq_rate = [0x260e804, 0x2589e54]
+rec_rate = [0x260e5ac, 0x260aa0c]
+
+["ILCE-7RM5/4.00".joins]
+sony_back_menu = 0x1c9db30
+sony_back_remote1 = 0x1b66908
+sony_back_remote2 = 0x1b669c8
+sony_text = 0x23fe74c
+sony_text_end = 0x23fe7a8
+sony_view = 0x187ad88
+sony_view_go_on = 0x187ae14
+sony_live1 = 0x21cf2d8
+sony_live1_go_on = 0x21cf260
+sony_live2 = 0x21d4b4c
+sony_live2_go_on = 0x21d4ad4
+sony_live3 = 0x21db820
+sony_live3_go_on = 0x21db7a8
+sony_update_draw = 0x187ae94
+sony_update_end = 0x187af3c
+sony_belt = 0x24055e0
+sony_belt_end = 0x24055d0
+
+["ILCE-7RM5/4.00".calls]
+call_key = [0x1ec7580]
+call_layer = [0x187b8c4, 0x187ba3c]
+
+["ILCE-7CM2/2.01"]
+design = "shutterangle_c2_v1"
+room = [0x161b000, 0x161bc00]
+state = 0x98a1f00
+magic = 0x31474e41
+
+["ILCE-7CM2/2.01".numbers]
+NOTIFY = 0x380
+MOVIE_S = 15
+MOVIE_M = 16
+SQ_S = 20
+SQ_M = 21
+MOVIE_FLEXIBLE = 27
+SQ_FLEXIBLE = 28
+DCI_FORMAT = 11
+OWN_FORMAT = 12
+RATE_2400 = 7
+RATE_OWN = 8
+PARTS_IN_X21 = 0
+TWO_KEYS = 1
+F_SPEED = 0x44
+F_LAYER = 0x40
+F_MARK = 0x43
+F_BETWEEN = 0x4d
+F_PARTS = 0x50
+V_MARK = 0x2bb
+V_BETWEEN = 0x2c5
+L_MARK = 0x83
+L_BETWEEN = 0x8d
+U_LAYER = 0x2b8
+U_WIDGET = 0x5a8
+
+["ILCE-7CM2/2.01".getters]
+sony_exposure_mode = [0x287a4d0, 0x7e825f0]
+sony_flexible_shutter = [0x2869084, 0x7e70030]
+sony_variable_shutter = [0x28682ec, 0x7e6f308]
+sony_run_mode = [0x285f040, 0x7e5d428]
+sony_file_format = [0x286608c, 0x7e6cbd8]
+sony_file_format_2 = [0x28660a0, 0x7e6cbe0]
+sony_movie_rates = [0x28660dc, 0x7e6cc28]
+sony_sq_rec_rates = [0x28666f4, 0x7e6d4e0]
+sony_sq_rate = [0x286680c, 0x7e6d5f8]
+sony_shutter = [0x28636ac, 0x7e685f0]
+sony_step_size = [0x2869174, 0x7e70120]
+sony_speed_limit = [0x289000c, 0x7ef3cf8]
+
+["ILCE-7CM2/2.01".functions]
+sony_is_sq = 0x2d46a28
+sony_speed_list = 0x2d4c500
+sony_notify = 0x2506ff0
+sony_lock = 0x2e06cc0
+sony_unlock = 0x2e068cc
+sony_control_lock = 0x251dd4c
+sony_control_unlock = 0x251dd5c
+sony_msec_now = 0x165e430
+sony_step = 0x274b1f8
+sony_key = 0x17935f4
+sony_text_part = 0x183bc74
+sony_part_is_text = 0x17aff40
+sony_clear_parts = 0x17aff88
+sony_widget_mode = 0x165d800
+sony_set_widget_mode = 0x1660490
+
+["ILCE-7CM2/2.01".ways]
+movie_rate = [0x25e6834]
+format = [0x266fe18]
+sq_rate = [0x25e6b90, 0x2564334]
+dci_sq_rate = [0x2564488]
+rec_rate = [0x25e69f4, 0x25e295c]
+
+["ILCE-7CM2/2.01".joins]
+sony_back_menu = 0x1c2e7f8
+sony_back_remote1 = 0x1afe45c
+sony_back_remote2 = 0x1afe51c
+sony_text = 0x23dc788
+sony_text_end = 0x23dc7e4
+sony_view = 0x181cf84
+sony_view_go_on = 0x181d010
+sony_live1 = 0x2172160
+sony_live1_go_on = 0x21720e8
+sony_live2 = 0x2177b48
+sony_live2_go_on = 0x2177ad0
+sony_live3 = 0x217e914
+sony_live3_go_on = 0x217e89c
+sony_update_draw = 0x181d090
+sony_update_end = 0x181d138
+sony_belt = 0x23e4314
+sony_belt_end = 0x23e4304
+
+["ILCE-7CM2/2.01".calls]
+call_key = [0x1e79e60]
+call_layer = [0x181dd94, 0x181df80]
+
+["ILCE-7CR/2.01"]
+design = "shutterangle_cr_v1"
+room = [0x161b000, 0x161bc00]
+state = 0x98a1f00
+magic = 0x31474e41
+
+["ILCE-7CR/2.01".numbers]
+NOTIFY = 0x380
+MOVIE_S = 15
+MOVIE_M = 16
+SQ_S = 20
+SQ_M = 21
+MOVIE_FLEXIBLE = 27
+SQ_FLEXIBLE = 28
+DCI_FORMAT = 11
+OWN_FORMAT = 12
+RATE_2400 = 7
+RATE_OWN = 8
+PARTS_IN_X21 = 0
+TWO_KEYS = 1
+F_SPEED = 0x44
+F_LAYER = 0x40
+F_MARK = 0x43
+F_BETWEEN = 0x4d
+F_PARTS = 0x50
+V_MARK = 0x2bb
+V_BETWEEN = 0x2c5
+L_MARK = 0x83
+L_BETWEEN = 0x8d
+U_LAYER = 0x2b8
+U_WIDGET = 0x5a8
+
+["ILCE-7CR/2.01".getters]
+sony_exposure_mode = [0x287a894, 0x7e825f0]
+sony_flexible_shutter = [0x2869448, 0x7e70030]
+sony_variable_shutter = [0x28686b0, 0x7e6f308]
+sony_run_mode = [0x285f404, 0x7e5d428]
+sony_file_format = [0x2866450, 0x7e6cbd8]
+sony_file_format_2 = [0x2866464, 0x7e6cbe0]
+sony_movie_rates = [0x28664a0, 0x7e6cc28]
+sony_sq_rec_rates = [0x2866ab8, 0x7e6d4e0]
+sony_sq_rate = [0x2866bd0, 0x7e6d5f8]
+sony_shutter = [0x2863a70, 0x7e685f0]
+sony_step_size = [0x2869538, 0x7e70120]
+sony_speed_limit = [0x28903d0, 0x7ef3cf8]
+
+["ILCE-7CR/2.01".functions]
+sony_is_sq = 0x2d46e80
+sony_speed_list = 0x2d4c958
+sony_notify = 0x25071b4
+sony_lock = 0x2e07118
+sony_unlock = 0x2e06d24
+sony_control_lock = 0x251df04
+sony_control_unlock = 0x251df14
+sony_msec_now = 0x165e510
+sony_step = 0x274b4f8
+sony_key = 0x17936d4
+sony_text_part = 0x183bd54
+sony_part_is_text = 0x17b0020
+sony_clear_parts = 0x17b0068
+sony_widget_mode = 0x165d8e0
+sony_set_widget_mode = 0x1660570
+
+["ILCE-7CR/2.01".ways]
+movie_rate = [0x25e6abc]
+format = [0x26700a0]
+sq_rate = [0x25e6e18, 0x256458c]
+dci_sq_rate = [0x25646e0]
+rec_rate = [0x25e6c7c, 0x25e2be4]
+
+["ILCE-7CR/2.01".joins]
+sony_back_menu = 0x1c2e8d8
+sony_back_remote1 = 0x1afe53c
+sony_back_remote2 = 0x1afe5fc
+sony_text = 0x23dc94c
+sony_text_end = 0x23dc9a8
+sony_view = 0x181d064
+sony_view_go_on = 0x181d0f0
+sony_live1 = 0x2172240
+sony_live1_go_on = 0x21721c8
+sony_live2 = 0x2177c28
+sony_live2_go_on = 0x2177bb0
+sony_live3 = 0x217e9f4
+sony_live3_go_on = 0x217e97c
+sony_update_draw = 0x181d170
+sony_update_end = 0x181d218
+sony_belt = 0x23e44d8
+sony_belt_end = 0x23e44c8
+
+["ILCE-7CR/2.01".calls]
+call_key = [0x1e79f40]
+call_layer = [0x181de74, 0x181e060]
+
+["ZV-E10M2/1.02"]
+design = "shutterangle_e10_v1"
+room = [0x15cd000, 0x15cdc00]
+state = 0xb7b9f00
+magic = 0x31474e41
+
+["ZV-E10M2/1.02".numbers]
+NOTIFY = 0x37e
+MOVIE_S = 15
+MOVIE_M = 16
+SQ_S = 20
+SQ_M = 21
+MOVIE_FLEXIBLE = 27
+SQ_FLEXIBLE = 28
+DCI_FORMAT = 11
+OWN_FORMAT = 12
+RATE_2400 = 7
+RATE_OWN = 8
+PARTS_IN_X21 = 1
+TWO_KEYS = 1
+F_SPEED = 0x40
+F_LAYER = 0x3c
+F_MARK = 0x3f
+F_BETWEEN = 0x49
+F_PARTS = 0x4c
+V_MARK = 0x2b7
+V_BETWEEN = 0x2c1
+L_MARK = 0x77
+L_BETWEEN = 0x81
+U_LAYER = 0x2b4
+U_WIDGET = 0x5a0
+
+["ZV-E10M2/1.02".getters]
+sony_exposure_mode = [0x26a4c7c, 0x9f95f00]
+sony_flexible_shutter = [0x269639c, 0x9f864f8]
+sony_variable_shutter = [0x2695658, 0x9f85830]
+sony_run_mode = [0x268c6dc, 0x9f73d80]
+sony_file_format = [0x26935b4, 0x9f83270]
+sony_file_format_2 = [0x26935c8, 0x9f83278]
+sony_movie_rates = [0x2693604, 0x9f832c0]
+sony_sq_rec_rates = [0x2693bcc, 0x9f83b38]
+sony_sq_rate = [0x2693ce4, 0x9f83c50]
+sony_shutter = [0x2690d18, 0x9f7ef00]
+sony_step_size = [0x2696464, 0x9f865c0]
+sony_speed_limit = [0x26ba424, 0xa002910]
+
+["ZV-E10M2/1.02".functions]
+sony_is_sq = 0x2adcac4
+sony_speed_list = 0x2ae2498
+sony_notify = 0x2398794
+sony_lock = 0x2b8284c
+sony_unlock = 0x2b82458
+sony_control_lock = 0x23acbb8
+sony_control_unlock = 0x23acbc8
+sony_msec_now = 0x16102f0
+sony_step = 0x24833e0
+sony_key = 0x1751c14
+sony_text_part = 0x17ec0b4
+sony_part_is_text = 0x1793108
+sony_clear_parts = 0x176aec4
+sony_widget_mode = 0x160f7c0
+sony_set_widget_mode = 0x1612150
+
+["ZV-E10M2/1.02".ways]
+movie_rate = [0x2463010]
+format = [0x24e5da4]
+sq_rate = [0x24652a0, 0x23ed994]
+dci_sq_rate = [0x23edae8]
+rec_rate = [0x24651e4, 0x2461f3c]
+
+["ZV-E10M2/1.02".joins]
+sony_back_menu = 0x1b8b5e4
+sony_back_remote1 = 0x1a6f4ac
+sony_back_remote2 = 0x1a6f534
+sony_text = 0x228ee20
+sony_text_end = 0x228eee8
+sony_view = 0x17d0724
+sony_view_go_on = 0x17d077c
+sony_live1 = 0x20510d4
+sony_live1_go_on = 0x205105c
+sony_live2 = 0x20567e4
+sony_live2_go_on = 0x205676c
+sony_live3 = 0x205d298
+sony_live3_go_on = 0x205d220
+sony_update_draw = 0x17d07fc
+sony_update_end = 0x17d08a4
+sony_belt = 0x2295f24
+sony_belt_end = 0x2295f14
+
+["ZV-E10M2/1.02".calls]
+call_key = [0x1d95bb0]
+call_layer = [0x17d14f4, 0x17d16e0]
+
+["ILCE-6700/2.00"]
+design = "shutterangle_a67_v1"
+room = [0x1730000, 0x1730c00]
+state = 0x148e8f00
+magic = 0x31474e41
+
+["ILCE-6700/2.00".numbers]
+A6700 = 1
+NOTIFY = 0x2f0
+MOVIE_S = 15
+MOVIE_M = 16
+SQ_S = 20
+SQ_M = 21
+MOVIE_FLEXIBLE = 27
+SQ_FLEXIBLE = 28
+OWN_FORMAT = 11
+RATE_OWN = 7
+SECOND_WORD = 4
+FORMAT_ROW = 0x18
+KEY_NONE = 0x1c5
+TEXT_ONE_PART = 0x0204e5f0
+TEXT_BELT = 0x0204e5f0
+PARTS_COUNT = 0x2d0
+PARTS_IN_X21 = 0
+TWO_KEYS = 1
+F_SPEED = 0x40
+F_LAYER = 0x3c
+F_MARK = 0x3f
+F_BETWEEN = 0x49
+F_PARTS = 0x4c
+V_MARK = 0x2b7
+V_BETWEEN = 0x2c1
+VIEW_KIND = 0x200
+L_MARK = 0x77
+L_BETWEEN = 0x81
+U_LAYER = 0x2b4
+U_WIDGET = 0x5a0
+
+["ILCE-6700/2.00".getters]
+sony_exposure_mode = [0x2f82748, 0x8d3de48]
+sony_flexible_shutter = [0x2f7748c, 0x8d37a64]
+sony_variable_shutter = [0x2f768fc, 0x8d373e8]
+sony_run_mode = [0x2f6f630, 0x8d2e298]
+sony_file_format = [0x2f74ce0, 0x8d36024]
+sony_file_format_2 = [0x2f74cf4, 0x8d36028]
+sony_movie_rates = [0x2f74d30, 0x8d36050]
+sony_sq_rate = [0x2f752d0, 0x8d36574]
+sony_shutter = [0x2f72ee0, 0x8d345a4]
+sony_step_size = [0x2f77554, 0x8d37adc]
+sony_speed_limit = [0x2f94510, 0x8d986ac]
+
+["ILCE-6700/2.00".functions]
+sony_is_sq = 0x30db170
+sony_speed_list = 0x30dfc74
+sony_notify = 0x2d0d52c
+sony_lock = 0x3137990
+sony_unlock = 0x313759c
+sony_control_lock = 0x2d1b0bc
+sony_control_unlock = 0x2d1b0cc
+sony_msec_now = 0x176b030
+sony_step = 0x2e3742c
+sony_key = 0x1907a28
+sony_part_is_text = 0x1966474
+sony_clear_parts = 0x1957c5c
+sony_widget_mode = 0x176a570
+sony_set_widget_mode = 0x176cef0
+
+["ILCE-6700/2.00".ways]
+movie_rate = [0x2d942a4]
+format = [0x2d93fa8]
+sq_rate = [0x2d960c0, 0x2d1d584]
+
+["ILCE-6700/2.00".joins]
+sony_back_menu = 0x2375f58
+sony_back_remote1 = 0x220d544
+sony_text = 0x2c9b4f8
+sony_text_end = 0x2c9b564
+sony_view = 0x199d320
+sony_view_go_on = 0x199d2c4
+sony_live1 = 0x29de174
+sony_live1_go_on = 0x29de16c
+sony_live2 = 0x29e3138
+sony_live2_go_on = 0x29e3130
+sony_live3 = 0x29e9170
+sony_live3_go_on = 0x29e90f8
+sony_update_draw = 0x199d37c
+sony_update_end = 0x199d3e4
+sony_belt = 0x2ca2090
+sony_belt_end = 0x2ca21b8
+
+["ILCE-6700/2.00".calls]
+call_key = [0x26d2200]
+call_layer = [0x199de7c, 0x199e060]

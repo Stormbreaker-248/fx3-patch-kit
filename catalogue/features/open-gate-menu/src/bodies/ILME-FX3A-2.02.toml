@@ -15,15 +15,13 @@
 model = "ILME-FX3A"
 firmware = "2.02"
 magic = 0x4133474f                      # the block's first word ("OG3A")
-design = { ntsc = "ogmenu_fx3a_v1", pal = "ogmenu_pal_fx3a_v1" }   # the module of each family
+design = { ntsc = "ogmenu_fx3a_v4", pal = "ogmenu_pal_fx3a_v4" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x1592cc0
 system_mode = 0x29301e0
 file_format = 0x8319b68
-vdf_layout = 0x2dd0150
-relayout = 0
 page = 0x438dd98                        # Movie Settings (sub-page 31): title, visibility +0x20, product flags, count +0x44, children +0x50
 page_menu_id = 31
 page_count0 = 36
@@ -34,12 +32,15 @@ off_text = 0x204e6d8
 column = 6                              # inferred: the FX3A's leaves carry the FX3's eight product columns byte for byte; only 6 and 7
                                         # show the cinema line's items (Log Shooting, Cine EI), and 7 is the FX30's
 layout = "fx3"
+way_in = "playback"                     # a size goes in only on the way from Movie into the playback screen (src/menu.c, FROM PLAYBACK); why: at the states below
 
 [appfw.takeover]
 leaf_array = 0x480be08                  # leaf by number (util_instance slot 2): 0x4b8 entries, every number up to 0x4b7 in use
 option_array = 0x4802eb8                # option by number (slot 189): every number up to 0x1045 in use
 leaf = 0x4364940                        # Viewfinder Magnifi. (leaf 792 = the item's number)
-rows = [0x436b500, 0x436b598]           # its rows: options 0x93b, 0x93c
+rows = [0x436b500, 0x436b598, 0x4377660]  # its rows: options 0x93b, 0x93c; and, for a third choice, the row of option 0x95d (moved)
+moved = { table = 0x308af40, leaf = 806, options = [0x95d] }   # Sony's option -> leaf table, and the hidden leaf (806, 7 rows) whose option
+                                        # the item borrows: its own leaf has two rows. The table's entry is pointed at the item's leaf
 group_table = 0x3089c60                 # number -> page (slot 85): Viewfinder Magnifi. on Finder/Monitor (0x33), Movie Settings' children on 0
 group_old = 0x33
 
@@ -62,12 +63,30 @@ rows_off = 0x500
 desc_len = 0xa0
 
 [appfw.rec_frame_rate]
-items = [[0x1de4a8c, 0x1e2fa3c], [0x1de4b6c, 0x1e2f8b4]]
+# Sony's own Rec Frame Rate items, one for each File Format: in Movie the item takes no choice while the one the camera shows is greyed (while recording, ...)
+formats = [5, 6, 7, 8, 9, 10, 11]
+items = [[0x1de4a8c, 0x1e2fa3c], [0x1de4b6c, 0x1e2f8b4], [0x1de4c4c, 0x1e2f6bc], [0x1de4d2c, 0x1e2f4c4],
+         [0x1de4e0c, 0x1e2f33c], [0x1de4eec, 0x1e2f1b4], [0x1de4fcc, 0x1e2eff4]]
 
 [appfw.ntsc_pal]
 place = 0x8209930
 ntsc = [91, 3458, 3458]
 pal = [91, 3459, 3459]
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is): the frame rate, S&Q, Super 35, the camera's mode
+names = 0x4117978
+types = 0x31b8da0
+ranges = 0x31e6308
+records = 0x402ae58
+record_bytes = 88
+kept = 4                                # the person's own choice is this many bytes after the value in use
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+mode = 0x46ea090
+format = 0x46f0798
+rec = 0x46f07e8
+mode_to = 0x6d8                         # the field of a mode step that says which mode it enters
+raw_out = 0x179a7fc                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]
 inst = 0x16ebb8
@@ -94,21 +113,44 @@ screen = "lcd32dsq_fx3_v1"              # the FX3 kit's rear-screen step (S16): 
 
 # The state is the FX3 kit's apply, which covers the FX3A 2.02 (L5 ogsq_fx3_v2, L16 outsz2560_fx3_v1, L19 ogfile2560_hs_s_fx3_v3: the same
 # libraries; this firmware's libsencore.so is the FX3 7.02's byte for byte, and the build checks every site of the steps against this
-# firmware's files). It worked on two FX3s (2026-11-24); it has not run on an FX3A. L5 writes the stored records of both modes (0x8c0: 23.98p /
-# 24p, 0x820: 29.97p / 25p), each in the camera's timing variant (60 Hz, 50 Hz), so each family writes both (mode, mode2). XAVC HS 4K and
-# XAVC S 4K (6, 7) in NTSC; XAVC S 4K only in PAL, as on the other bodies' PAL families.
+# firmware's files). Over USB it recorded on testers' FX3s, and on FX3As (fx3-open-gate-test issue 6: ImweBa, 25p; issue 8: Sanm7r). L5 writes the stored records of both modes (0x8c0: 23.98p /
+# 24p, 0x820: 29.97p / 25p), each in the camera's timing variant (60 Hz, 50 Hz), so each family writes both (mode, mode2).
+#
+# The way in (appfw.way_in) is the FX3's, whose body file says why. Here it is a precaution, as this camera has the FX3's programs: sizzune goes from stills
+# into Movie with ImweBa's own loader (github.com/ImweBa/fx3a-open-gate, issue 5), which writes the same values, and records at 24p and 30p, after a purple live
+# view that a half-press clears (zafrec, below, is for that). That camera restarted when the values were written on stills right after USB, and in some
+# recordings with the kit's steps. Emulated only.
+#
+# v2: the item also waits while Sony greys Rec Frame Rate for XAVC S 4K (its third item, File Format 7; issue 27, found by Maximapple).
+#
+# v4: 4K 3:2 at 29.97p and in XAVC S-I 4K, and the 4.2K row (4224 x 2816, the sensor pixel for pixel: the FX3 kit's corrected state; over USB
+# it recorded on FX3s and on an FX3A, Sanm7r's, that kit's issue 20). `takes` in each state says which formats and rates it is made for. The hidden leaf this item takes over has two rows of its own; the
+# third is option 0x95d, borrowed from another hidden leaf (`moved` below: leaf 806, which stays hidden). Every size also carries the step for the
+# clip's information (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's codec record; after Maximapple's xml3x2 and
+# lynchseattle's xmlmeta and codeclevel). Emulated only. The tables of the states lie in data pages behind the block's own (src/ogmenu.py, Konst).
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32). Made for this body by the rule that Sony's own pairs of
+# records follow, and checked with Sony's two routines from this body's program: emulated only.
 [families.ntsc]
 mode = 0x8c0
 mode2 = 0x820
+order = ["ogfile2560_hs_s_fx3_v3", "ogfilesi2560_fx3_v2", "ogfile4224_fx3_v1", "clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1", "dmm7slot_fx3_v2", "outsz2560_fx3_v1", "outsz4224_fx3_v1", "zafrec_fx3a_v1", "ogsq_fx3_v2", "ogh2816_fx3_v1"]
+hooks = [["clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_fx3_v2", l16 = "outsz2560_fx3_v1", l19 = "ogfile2560_hs_s_fx3_v3", formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (24/30p)", l5 = "ogsq_fx3_v2", l16 = ["outsz2560_fx3_v1", "zafrec_fx3a_v1"], l19 = ["ogfile2560_hs_s_fx3_v3", "ogfilesi2560_fx3_v2", "clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"], "XAVC S-I 4K" = ["24P", "30P"] } },
+  { name = "4.2K 3:2", label = "4.2K 3:2 (24/30p)", l5 = "ogh2816_fx3_v1", l16 = ["dmm7slot_fx3_v2", "outsz4224_fx3_v1", "zafrec_fx3a_v1"], l19 = ["ogfile4224_fx3_v1", "clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"] } },
 ]
 
 [families.pal]
 mode = 0x820
 mode2 = 0x8c0
+order = ["ogfile2560_hs_s_fx3_v3", "ogfilesi2560_fx3_v2", "ogfile4224_fx3_v1", "clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1", "dmm7slot_fx3_v2", "outsz2560_fx3_v1", "outsz4224_fx3_v1", "zafrec_fx3a_v1", "ogsq_fx3_v2", "ogh2816_fx3_v1"]
+hooks = [["clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_fx3_v2", l16 = "outsz2560_fx3_v1", l19 = "ogfile2560_hs_s_fx3_v3", formats = [7] },
+  { name = "4K 3:2", label = "4K 3:2 (25p)", l5 = "ogsq_fx3_v2", l16 = ["outsz2560_fx3_v1", "zafrec_fx3a_v1"], l19 = ["ogfile2560_hs_s_fx3_v3", "ogfilesi2560_fx3_v2", "clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1"], takes = { "XAVC S 4K" = ["25P"], "XAVC S-I 4K" = ["25P"] } },
+  { name = "4.2K 3:2", label = "4.2K 3:2 (25p)", l5 = "ogh2816_fx3_v1", l16 = ["dmm7slot_fx3_v2", "outsz4224_fx3_v1", "zafrec_fx3a_v1"], l19 = ["ogfile4224_fx3_v1", "clipinfo_fx3a_cave_v1", "clipinfo_fx3a_commit_v1"], takes = { "XAVC S 4K" = ["25P"] } },
 ]

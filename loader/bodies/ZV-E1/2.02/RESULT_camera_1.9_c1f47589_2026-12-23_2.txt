@@ -1,0 +1,8 @@
+camera run, 2026-12-23, ZV-E1 2.02, tester (issue 30): the start-up loader 1.9 installed and its start after a battery pull, in the tester's own words in the issue (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/30)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.1, the tester's own build on Windows; NTSC; the same camera's RAM-only try of that day is the file before this one
+NOTE  read by a maintainer, 2026-12-24: written by hand from the tester's comment of 23 December. The installed gate's own report of its start is not in the issue, so its lines are not quoted here
+RAN   install through the app's rule: three of three steps, the files' SHA-256 checked, the load line (/etc/ld.so.preload) written last and read back. Before it the tester took out an earlier /etc/ld.so.preload of another program (it named /etc/atboot/athook.so): the install refuses while such a line is there
+RAN   start after a battery pull with the card for every start in the camera: the loader started by itself and the menus of the card were there
+SEEN  (the tester) Open Gate (ogmenu-zv-v1): 4K 3:2 chosen in a still mode, then Movie: real 3840x2560 clips; chosen while already in Movie: 16:9 until a visit to stills. The De-Squeeze menu (dsqmenu-zv-v1) is in the menu and works. The Log and gamut rows (ppitems-e1-v1) appear in Picture Profile and give a log-like picture, not measured yet
+NOT   Remove, a start with no card (Rule A), a switch-off and switch-on, a PAL start, playing clips in the camera, long clips: the tester names none of them
+RESULT works on the tester's word: the install and one start of the installed loader, on one ZV-E1

@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+#
+# The Noise Reduction menu's places in the ZV-E10 II 1.02 (ZV-E10M2). The menu's own places are the Open Gate menu's
+# (../../../open-gate-menu/src/bodies/ZV-E10M2-1.02.toml). What each key is: ILCE-7M4-6.02.toml.
+# No [roll]: the stabiliser's code of this body is newer, and the change that locks the roll axis has not been agreed for it.
+
+model = "ZV-E10M2"
+firmware = "1.02"
+magic = 0x3245524e                      # "NRE2"
+design = "nrsw_e10_v3"
+
+[switch.temporal]                       # cmp r2, #3 -> movs r2, #1
+at = 0x480ea4
+old = "032a"
+new = "0122"
+
+[switch.luminance]                      # cbz r1 -> movs r1, #1
+at = 0x342e34
+old = "41b1"
+new = "0121"
+
+[switch.color]                          # ldrb r2, [r1, r2] -> movs r2, #0
+at = 0x3431bc
+old = "8a5c"
+new = "0022"
+
+[switch.high_iso]                       # ldrh r1, [r2, r1] -> uxtb r1, r1 (the gain is then 132)
+at = 0x4abc7c
+old = "515a"
+new = "c9b2"
+
+[item]
+data_index = 0x708
+option0 = 5610
+on_text = 0x200a024
+off_text = 0x200a00f
+
+[hook]
+record = 0x4f0a490
+at = 0x20
+old = 0x1b52178
+
+[mode_change]
+sub = 0x268c704
+outer = 0x268c754

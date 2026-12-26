@@ -7,6 +7,7 @@
 import { LifeBuoy, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/navigation";
+import { loaderOffer, useCatalogue } from "@/lib/catalogue";
 import { troubleCases } from "@/lib/troubleshoot";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/store/app";
@@ -15,7 +16,9 @@ import { bodyById } from "@/lib/bodies";
 
 export function Troubleshoot({ className }: { className?: string }) {
   const { bodyId, firmware } = useApp();
-  const cases = troubleCases(bodyById(bodyId), firmware);
+  const cat = useCatalogue();
+  const body = bodyById(bodyId);
+  const cases = troubleCases(body, firmware, loaderOffer(cat, body.model, firmware) !== "none");
   return (
     <section aria-labelledby="troubleshoot" className={cn("rounded-xl border bg-card/50 px-4 py-3", className)}>
       <h2 id="troubleshoot" className="flex items-center gap-2 text-[14.5px] font-semibold tracking-[-0.01em]">

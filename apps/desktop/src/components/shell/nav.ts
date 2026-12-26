@@ -81,7 +81,7 @@ export const NAV_PRIMARY: NavItem[] = [
     icon: LayoutGrid,
     blurb: "Which feature works on which camera",
     readiness: "simulated",
-    state: "Every tab is made from the catalogue this app ships: all 18 bodies, with the firmware facts of 15. The Catalogue and “Where it changes” tabs are the catalogue's own features and run records; the Plans tab is where each body's public kit stands, in the kit's own words (catalogue/plans.toml and each camera.toml).",
+    state: "Every tab is made from the catalogue this app ships: all 18 bodies, with the firmware facts of 16. The Catalogue and “Where it changes” tabs are the catalogue's own features and run records; the Plans tab is where each body's public kit stands, by its own pages and its testers' reports (catalogue/plans.toml and each camera.toml).",
     waitsFor: "the kits' designs moving into the catalogue as features with their run records, which will replace the Plans tab",
   },
 ];
@@ -136,9 +136,9 @@ export const NAV_MORE: { title: string; items: NavItem[] }[] = [
         page: "loader",
         label: "SD loader",
         icon: HardDrive,
-        blurb: "Install, check or remove the start-up loader",
+        blurb: "Install, check or remove the start-up loader; why the camera restarted",
         readiness: "simulated",
-        state: "The loader's tools for maintainers: read status, the probe and reading a try's report back run on the camera for a body whose start-up loader is in the catalogue (a body is there once its build has passed the whole emulation on its own files: the A7 IV, with install; the others with the RAM-only try, which installs nothing, so they have no status to read). Here the RAM-only try, install and remove run on the camera only in developer mode, with a card key typed in, and are not held to the install rule; everyone else uses Set up the loader. In a browser preview every run is acted out.",
+        state: "“Why did the camera restart?” is real: it reads the camera's own log over USB and changes nothing (checked in an emulator on every camera with a loader, not yet run on one). The rest are the loader's tools for maintainers: read status, the probe and reading a try's report back run on the camera for a body whose start-up loader is in the catalogue (a body is there once its build has passed the whole emulation on its own files: the A7 IV, with install; the others with the RAM-only try, which installs nothing, so they have no status to read). Here the RAM-only try, install and remove run on the camera only in developer mode, with a card key typed in, and are not held to the install rule; everyone else uses Set up the loader. In a browser preview every run is acted out.",
         waitsFor: "nothing for the maintainers' route: people set up the loader on its own screen",
       },
       {

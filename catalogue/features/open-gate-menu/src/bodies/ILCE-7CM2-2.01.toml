@@ -9,15 +9,13 @@
 model = "ILCE-7CM2"
 firmware = "2.01"
 magic = 0x3143474f                      # the block's first word ("OGC1")
-design = { ntsc = "ogmenu_c2_v1", pal = "ogmenu_pal_c2_v1" }   # the module of each family
+design = { ntsc = "ogmenu_c2_v5", pal = "ogmenu_pal_c2_v5" }   # the module of each family (v2: the kit's hot-pixel step; v3: playback, below; v4: the settings and steps below; v5: more sizes and rates, below)
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x165e810                       # dlsym, as appFw.so calls it
 system_mode = 0x285f040                 # returns the system mode (2 stills, 3 movie)
 file_format = 0x7e6cbd8                 # the movie File Format variable (6 XAVC HS 4K, 7 XAVC S 4K: the same values as the A7 IV)
-vdf_layout = 0x34c5f18                  # lock, vdf_set_yuv_layout, unlock
-relayout = 0                            # 0: the block does not ask for a fresh layout after a choice in movie mode
 page = 0x5a5f6f8                        # Movie Settings' page record (menu id 35): children at +0x70, visibility at +0x20
 page_menu_id = 35
 page_count0 = 36                        # its child count in the file (46 free child slots follow)
@@ -90,13 +88,34 @@ desc_off = 0x400                        # descriptor and rows in the block's dat
 rows_off = 0x500
 desc_len = 0xc0
 
-[appfw.rec_frame_rate]                  # Sony's own Rec Frame Rate items (two variants): in movie mode the item waits while the listed one is greyed
-items = [[0x1b887d0, 0x1be0b98], [0x1b888b0, 0x1be0a10]]   # [predicate (+0x70), availability (+0xa8)]
+[appfw.rec_frame_rate]
+# Sony's own Rec Frame Rate items, one for each File Format: in Movie the item takes no choice while the one the camera shows is greyed (while recording, ...)
+formats = [5, 6, 7, 8, 9, 10, 11]
+items = [[0x1b887d0, 0x1be0b98], [0x1b888b0, 0x1be0a10], [0x1b88990, 0x1be0818], [0x1b88a70, 0x1be0620],
+         [0x1b88b50, 0x1be0498], [0x1b88c30, 0x1be0310], [0x1b88d10, 0x1be0150]]
 
 [appfw.ntsc_pal]                        # the NTSC/PAL Selector's entry in the exclusion manager's state table (parameter 115)
 place = 0x7e34b98
 ntsc = [115, 4728, 4728]
 pal = [115, 4729, 4729]
+
+[appfw.settings]                        # Sony's settings by name (src/steps.py says what each table is): the frame rate, S&Q, Super 35, the camera's mode
+names = 0x57fd340
+types = 0x41e8aa8
+ranges = 0x421f1f8
+records = 0x571a560
+record_bytes = 48
+kept = 8                                # the person's own choice is this many bytes after the value in use
+
+[appfw.steps]                           # the steps of Sony's the block stands in for (menu.c og_run_*): the function table of each class
+mode = 0x5b38968
+format = 0x5b43970
+rec = 0x5b43a10
+crop = 0x5b3e600                        # Super 35: this body can crop its sensor in the modes the states are made for
+mode_to = 0x724                         # the field of a mode step that says which mode it enters
+rec_new = 0x31cdb10                     # makes a rec step, an object of rec_bytes; rec_made: one place where Sony makes one
+rec_bytes = 0x528
+rec_made = 0x31cdea4
 
 [libobj]
 inst = 0x174f78
@@ -129,24 +148,57 @@ symbol = "_ZN3mpr4EditEPv"              # a function defined in libmpr.so only: 
 dmm = "dmmwb4688_c2_v1"
 screen = "lcdfill_c2_v2"
 
+# v2 adds the kit's dead and hot pixel step to both open-gate states (ddxbase_a7cii_v1 by Maximapple, a7cii-open-gate-test pull request
+# 13: the cave ddxbase_cave_c2_v1, then the commit ddxbase_commit_c2_v1). In that kit it is emulated only: it has not run on an A7C II,
+# over USB or from the menu. `order` keeps the kit's order with the cave before the commit; `hooks` names the pair (ILME-FX30-6.01.toml
+# says what that holds the builder and the emulator to).
+# v3: the item's own clips play in the camera. This body's player opens a decoder made for 4096 x 2160, so both states take the kits'
+# decoder step first (avdec8k: the A7 IV's own 8K decode channel; the same words ran on an FX30, fx30-open-gate-test issue 27, and an FX3).
+# The 5.7K state then takes the FX2's two playback steps (play57, play57end, by yanispap: fx2-open-gate-test pull request 37). None of the
+# three has run on an A7C II. The A7CR kit's step for 3:2 pictures (pbaspect) is left out on purpose: with it a clip started as 7680 x
+# 4320, as the 5.7K clips are here, is refused; the FX30's 4K 3:2 clips play without it.
+#
+# v5: more sizes, rates and formats. `takes` in each state says which formats and rates it is made for. New: 4K 3:2 at 29.97p, the 5K row (4992 x
+# 3328 at 29.97p), 6.9K 1.6x and XAVC S-I 4K. The sensor and encoder rows follow the A7 IV's (29.97p and 5K after Max-Sum's, a7iv-open-gate-test
+# pull request 36), at this body's places. None of these has run on an A7C II. Every size also carries the step for the clip's information
+# (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's codec record; after Maximapple's xml3x2 and lynchseattle's
+# xmlmeta and codeclevel). Emulated only. The tables of the states lie in data pages behind the block's own (src/ogmenu.py, Konst).
+# PAL also has Full HD at 100p in 4:2:2 10-bit, with the sensor's finer read-out: the A7 IV's row (Max-Sum's, a7iv-open-gate-test pull request 37, ran on
+# their A7 IV) at this body's places, with the A7 IV's own timing row (489 x 1472; this body's own of 500 x 1440 would be 0.2 ms too long). Its
+# picture is Sony's own 16:9 (`shape`). It has not run on an A7C II.
+# Every 3:2 size also carries zafrec (level 16, words). The sensor has a second controller, for its focus rows, which writes the same receiver registers
+# as the picture's one, after it, from a table of its own (ZafSgcTable), and that table still held the stock number of lines: from stills into Movie the
+# live view then had a band at the bottom or turned purple, until the next switch. The step gives those records the size's own values.
+# Found by Himpq, on whose A6700 seven such words cured it (a6700-open-gate-test pull request 32). Made for this body by the rule that Sony's own pairs of
+# records follow, and checked with Sony's two routines from this body's program: emulated only.
 [families.ntsc]
 mode = 0x8c0
+mode2 = 0x880
+order = ["ogfile2560_hs_s_c2_v2", "ogfile2560_30p_c2_v1", "ogfilesi2560_c2_v2", "ogfile57r300m1_c2_v4", "ogfilesi57_c2_v1", "ogfile69r300m1_c2_v4", "ogfile4992_30_c2_v1", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1", "play57_c2_v1", "play57end_c2_v1", "outsz2560_c2_v1", "og57cp_c2_v4", "ogan69cp_c2_v2", "og4992cp_c2_v1", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1", "ogsq_c2_v1", "ogsq880n30_c2_v1", "og57n_c2_v1", "ogan7008_c2_v1", "og4992n880ntsc_c2_v1"]
+hooks = [["clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1"], ["ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq_c2_v1", l16 = "outsz2560_c2_v1", l19 = "ogfile2560_hs_s_c2_v2", formats = [6, 7] },
-  { name = "5.7K 3:2", label = "5.7K 3:2", l5 = "og57n_c2_v1", l16 = "og57cp_c2_v3", l19 = "ogfile57r300m1_c2_v4", formats = [6, 7] },
+  { name = "4K 3:2", label = "4K 3:2 (24/30p)", l5 = ["ogsq_c2_v1", "ogsq880n30_c2_v1"], l16 = ["outsz2560_c2_v1", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1"], l19 = ["ogfile2560_hs_s_c2_v2", "ogfile2560_30p_c2_v1", "ogfilesi2560_c2_v2", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"], "XAVC S-I 4K" = ["24P", "30P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (24p)", l5 = "og57n_c2_v1", l16 = ["og57cp_c2_v4", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1"], l19 = ["ogfile57r300m1_c2_v4", "ogfilesi57_c2_v1", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1", "play57_c2_v1", "play57end_c2_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P"], "XAVC S-I 4K" = ["24P"] } },
+  { name = "6.9K 1.6x", label = "6.9K 1.6x (24p)", l5 = "ogan7008_c2_v1", l16 = ["ogan69cp_c2_v2", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1"], l19 = ["ogfile69r300m1_c2_v4", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1"], takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P"] } },
+  { name = "5K 3:2", label = "5K 3:2 (30p)", l5 = "og4992n880ntsc_c2_v1", l16 = ["og4992cp_c2_v1", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1"], l19 = ["ogfile4992_30_c2_v1", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1"], takes = { "XAVC S 4K" = ["30P"] } },
 ]
 
 [families.pal]
 mode = 0x880
+mode2 = 0xae0                          # Full HD at 100p
+order = ["ogfile2560_hs_s_c2_v2", "ogfilesi2560_c2_v1", "ogfile57r300m1_c2_v4", "ogfilesi57_c2_v1", "ogfile69r300m1_c2_v4", "hd100pal422_c2_v1", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1", "play57_c2_v1", "play57end_c2_v1", "outsz2560_c2_v1", "og57cp_c2_v4", "ogan69cp_c2_v2", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1", "ogsq880_c2_v1", "og57n880_c2_v1", "ogan7008_880_c2_v1", "hd100pal_c2_v1"]
+hooks = [["clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1"], ["ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1"]]
 states = [
   { name = "Off" },
-  { name = "4K 3:2", label = "4K 3:2", l5 = "ogsq880_c2_v1", l16 = "outsz2560_c2_v1", l19 = "ogfile2560_hs_s_c2_v2", formats = [7] },
-  { name = "5.7K 3:2", label = "5.7K 3:2", l5 = "og57n880_c2_v1", l16 = "og57cp_c2_v3", l19 = "ogfile57r300m1_c2_v4", formats = [7] },
+  { name = "4K 3:2", label = "4K 3:2 (25p)", l5 = "ogsq880_c2_v1", l16 = ["outsz2560_c2_v1", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1"], l19 = ["ogfile2560_hs_s_c2_v2", "ogfilesi2560_c2_v1", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1"], takes = { "XAVC S 4K" = ["25P"], "XAVC S-I 4K" = ["25P"] } },
+  { name = "5.7K 3:2", label = "5.7K 3:2 (25p)", l5 = "og57n880_c2_v1", l16 = ["og57cp_c2_v4", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1"], l19 = ["ogfile57r300m1_c2_v4", "ogfilesi57_c2_v1", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1", "play57_c2_v1", "play57end_c2_v1"], takes = { "XAVC S 4K" = ["25P"], "XAVC S-I 4K" = ["25P"] } },
+  { name = "6.9K 1.6x", label = "6.9K 1.6x (25p)", l5 = "ogan7008_880_c2_v1", l16 = ["ogan69cp_c2_v2", "ddxbase_cave_c2_v1", "ddxbase_commit_c2_v1", "zafrec_c2_v1"], l19 = ["ogfile69r300m1_c2_v4", "clipinfo_c2_cave_v1", "clipinfo_c2_commit_v1", "avdec8k_c2_v1"], takes = { "XAVC S 4K" = ["25P"] } },
+  { name = "HD 10-bit", label = "HD 10-bit (100p)", shape = "16:9", l5 = "hd100pal_c2_v1", l16 = [], l19 = "hd100pal422_c2_v1", takes = { "XAVC S HD" = ["100P"] } },
 ]
 
-[[free]]                                # a byte the camera sets itself (the scaler unit count): its other value is accepted in these states
+[[leftover]]                            # the scaler unit-count byte earlier 5.7K steps set, which the camera saves (menu.c left_ok): 3 is accepted, the next choice puts 0 back
 area = "coprocessor"
 address = 0x1a533b4
+stock = 0
 value = 3
-states = [0, 1]

@@ -104,6 +104,9 @@ export interface ReportSource {
   /** What the app itself read of the run, in one sentence (a try's verdict). It has its own line of the report: it is the
    * app's word, never the person's, so a problem report can start with an empty box. */
   seen?: string;
+  /** What the camera's own log says of its restarts, in one line, when it was read in this session (lib/keptlog.ts): counts,
+   * task, cause and addresses, never the log. It stands in the text only: the facts block (alreport/2) stays as it is. */
+  restart?: string;
   camera?: ReportCamera;
   /** The option or preset, in words. */
   choice?: string;
@@ -318,6 +321,7 @@ function body(src: ReportSource, log: string[], cutNote: boolean, error: string 
   if (src.loader) lines.push(`Loader: ${src.loader.version} (build ${src.loader.build}), ${src.loader.state === "ram" ? "a RAM-only try" : "installed"}`);
   if (src.choice) lines.push(`Chose: ${src.choice}`);
   if (src.seen) lines.push(`The app read: ${src.seen}`);
+  if (src.restart && src.kind !== "idea") lines.push(src.restart);
   if (src.run) {
     lines.push(`Run: ${src.run.title}, ended "${src.run.outcome}" after ${src.run.done} of ${stepCount(src.run)} steps`);
     if (src.run.steps.length) lines.push("Steps:", ...src.run.steps.map((s, i) => `${i + 1}. ${s}`));
@@ -365,6 +369,9 @@ export function buildReport(src: ReportSource): Report {
   // The app's own reading can quote the camera (a module's refusal): cleaned like the rest, and kept on one line.
   const seen = src.seen ? clean(src.seen, hide) : null;
   if (seen) taken.push(seen.removed);
+  // The same for its line about the camera's own log, which names the camera's task and cause.
+  const restart = src.restart ? clean(src.restart, hide) : null;
+  if (restart) taken.push(restart.removed);
   if (err) taken.push(err.removed);
   const tidy = (v: string) => {
     const c = clean(v, hide);
@@ -384,6 +391,7 @@ export function buildReport(src: ReportSource): Report {
     ...src,
     note: note.text,
     seen: seen ? seen.text.split(/\s+/).filter(Boolean).join(" ") : undefined,
+    restart: restart ? restart.text.split(/\s+/).filter(Boolean).join(" ") : undefined,
     choice: src.choice ? clean(src.choice, hide).text : undefined,
     items,
     probe,

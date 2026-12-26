@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 alexeiu (contributor; see NOTICE)
 //
 // The structure layout follows libusb-win32's lusb0_usb.h as pyusb's libusb0 backend declares it.
 
@@ -405,6 +406,23 @@ impl Transport for Libusb0Transport {
 
     fn product_id(&self) -> u16 {
         self.pid
+    }
+
+    fn clear_halt(&mut self, read: bool) -> Result<(), Error> {
+        let handle = self.live()?;
+        let clear = self
+            .api
+            .clear_halt
+            .ok_or_else(|| Error::Transport("libusb0.dll has no usb_clear_halt".into()))?;
+        let ep = if read { self.ep_in } else { self.ep_out };
+        // SAFETY: the handle is open; `ep` is one of its own endpoint addresses.
+        if unsafe { clear(handle, ep as c_uint) } < 0 {
+            return Err(Error::Transport(format!(
+                "clearing endpoint 0x{ep:02x}: {}",
+                last_error(self.api)
+            )));
+        }
+        Ok(())
     }
 
     /// The mass-storage reset: the class request (fixed bytes), then `usb_clear_halt` on both bulk endpoints. The port

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+// Copyright (C) 2026 Maximapple (contributor; see NOTICE)
 
 // alext selftest: the examples, the builder, packing, signing, the package reader and the checker's refusals, on files
 // made in memory. Run by `npm run check` in apps/desktop. Writes no file.
@@ -523,6 +524,49 @@ export function selftest({ quiet = false } = {}) {
     same(Object.keys(tgt.properties), TARGET_KEYS, "target fields");
     for (const [op, keys] of Object.entries(OP_KEYS)) same(Object.keys(tgt.$defs[`op_${op}`].properties), keys, `${op} fields`);
     assert(man.properties.format.const === FORMAT, "format");
+  });
+
+  test("alloc validation rejects hex zero, non-powers, negative, NaN and overflow; cp load warns W_WAKE", () => {
+    for (const bad of ["0x0", "0x00", 0, -1, 1.5, Number.NaN, "0xffffffffffffffff", "0x1000001"]) {
+      const v = variant((_, ts) => {
+        const t = Object.values(ts)[0];
+        t.allocs = [{ name: "buf", slot: "data", bytes: bad }];
+      });
+      has(checked(v).report, "E_SPACE");
+    }
+    for (const bad of ["0x0", 0, -16, 3, "0x3", 8192, "0x2000", "0x100000000", Number.NaN]) {
+      const v = variant((_, ts) => {
+        const t = Object.values(ts)[0];
+        t.allocs = [{ name: "buf", slot: "data", bytes: 16, align: bad }];
+      });
+      has(checked(v).report, "E_SPACE");
+    }
+    // Valid hex bytes and align parse as numbers and build cleanly without NaN.
+    const okAlloc = checked(
+      variant((_, ts) => {
+        const t = Object.values(ts)[0];
+        t.allocs = [{ name: "buf", slot: "data", bytes: "0x20", align: "0x20" }];
+      }),
+    );
+    clean(okAlloc.report);
+    const cpLoadNoWake = checked(
+      variant((m, ts) => {
+        m.when = ["session"];
+        m.class = "code";
+        const t = Object.values(ts)[0];
+        t.modules[0].ops = [{ op: "load", space: "cp", addr: "0x108000", bytes: "00112233" }];
+      }),
+    );
+    has(cpLoadNoWake.report, "W_WAKE");
+    const cpLoadWake = checked(
+      variant((m, ts) => {
+        m.when = ["session", "wake"];
+        m.class = "code";
+        const t = Object.values(ts)[0];
+        t.modules[0].ops = [{ op: "load", space: "cp", addr: "0x108000", bytes: "00112233" }];
+      }),
+    );
+    assert(!codes(cpLoadWake.report).includes("W_WAKE"), "W_WAKE must not fire when manifest.when includes wake");
   });
 
   test("every answer has a text; pretty JSON parses back", () => {

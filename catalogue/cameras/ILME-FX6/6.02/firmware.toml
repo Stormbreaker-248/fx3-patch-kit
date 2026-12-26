@@ -27,6 +27,11 @@ sha256 = "626431e071302ff7b092273c1f2b30773ec049c0195adafac822dca4c659196a"
 size = 50520424
 update_path = "0700_part_image/dev/nflasha15/lib/appFw.so"
 
+[files."cpapp-b.bin"]
+sha256 = "b432af7212a4f938c690b0e737f4ace7e806d4e543145eb0839f42d478e8def6"
+size = 17952816
+update_path = "0700_part_image/dev/nflasha8/cpapp-b.bin"
+
 [files."im.elf"]
 sha256 = "87d672bd6abbcf695c0a773cb096d72d18429e5107846a2f0d3e8add87e400ec"
 size = 40920

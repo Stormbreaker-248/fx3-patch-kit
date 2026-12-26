@@ -28,7 +28,7 @@ import { cn, sleep } from "@/lib/utils";
 import { useApp } from "@/store/app";
 import { reportFromRun, useReport } from "@/store/report";
 import { type ActiveRun, useRun } from "@/store/run";
-import { HOME_URL } from "@/build";
+import { HOME_URL, REPO_URL } from "@/build";
 import { BODIES, bodyById, menusOf, planOf } from "@/lib/bodies";
 import { firmwareOf, loaderOffer, useCatalogue } from "@/lib/catalogue";
 import { cardFeatureNames, loaderStanding } from "@/lib/setup";
@@ -346,14 +346,12 @@ export function StartPage() {
               {otherFw && known && (
                 <Note tone="warn" title={`The app has the ${body.name} on ${body.firmware.join(" or ")} only`} className="col-span-2">
                   On another version every step is refused and nothing is written, so it is safe, but nothing will apply. If the camera is on an older version, Sony's
-                  updater brings it to {body.firmware.at(-1)}. A newer version isn't supported yet: its kit says when it is.
-                  {body.repo && (
-                    <div className="mt-2">
-                      <Button size="sm" variant="secondary" onClick={() => openExternal(`${HOME_URL}/${body.repo}`)}>
-                        <ExternalLink /> Open its kit
-                      </Button>
-                    </div>
-                  )}
+                  updater brings it to {body.firmware.at(-1)}. A newer version isn't supported yet: the Patch Kit's page says when it is.
+                  <div className="mt-2">
+                    <Button size="sm" variant="secondary" onClick={() => openExternal(REPO_URL)}>
+                      <ExternalLink /> Open the Patch Kit's page
+                    </Button>
+                  </div>
                 </Note>
               )}
             </div>

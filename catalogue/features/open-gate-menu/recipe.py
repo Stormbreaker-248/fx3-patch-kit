@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 
-"""Open Gate menu recipe: an Open Gate item in Movie Settings (Off, 4K 3:2, 5.7K 3:2).
+"""Open Gate menu recipe: an Open Gate item in the camera's own movie menu: Off, or a size that records the whole 3:2 picture of the sensor.
 
 The design's card records, imported from the kit (catalogue/tools/import_design.py), through the shared records recipe
 (catalogue/tools/records.py): every place in appFw.so is checked against the camera's own file, its stock bytes read back from

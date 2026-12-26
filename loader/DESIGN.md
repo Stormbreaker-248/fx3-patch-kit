@@ -57,7 +57,7 @@ program that walks the card's blocks itself, with no mount:
 | | One file | Folder with an index and module files |
 |---|---|---|
 | Reader | One directory lookup, one cluster chain | A sub-directory walk and a chain per file |
-| Update | Whole: the app writes `ALANTERN.NEW`, checks it, renames | Can be left half new, half old |
+| Update | Whole: the app writes `ALANTERN.TMP`, checks it, renames | Can be left half new, half old |
 | User | Copies or deletes one file | Can copy half a folder |
 | Signing | One signed unit | Index and files can disagree |
 | Name | 8.3, so FAT32 needs no long-name reading | Long names |
@@ -2288,7 +2288,7 @@ and recorded with them (FX2 kit, pull request 19): HEVC 4:2:2 10-bit at 25p, 4K 
 |---|---|---|---|
 | FX2 1.01 | hevc25_fx2_v1: the places and guards of the FX2 kit's steps rdD and s25D | 8 | works over the USB kit (yanispap, 2026-11-28) |
 | A7 IV 6.02 | hevc25_v1 | 222 | test |
-| A7C II 2.01 | hevc25_c2_v1 | 365 | test; no card carries it (two av-cam guards) |
+| A7C II 2.01 | hevc25_c2_v1 | 365 | test; no card carries it (two av-cam guards; a card carries its second version: section 46) |
 
 The FX2's two steps guard a whole function each by its SHA-256, with the changed word as stock. The FX2's records keep that
 guard as plain guard records (the function's bytes without the word, in pieces of at most 4096 bytes); before they were written,
@@ -2346,7 +2346,7 @@ What the builder learned on the way:
   line that both levels write as written in both phases (two A7R V cases failed before that: the window's words share 64-byte
   lines with the sensor step's bytes).
 - **PAL formats.** Each PAL family allows XAVC S 4K only, as the A7 IV's does (there only XAVC S 4K has 25p); the other bodies
-  follow it until a tester's camera says otherwise.
+  follow it until a tester's camera says otherwise. (The A6700's and ZV-E10 II's took XAVC HS 4K too, until section 37.)
 
 | Body | Modules | States | Block cases | Sony's menu code, per family | Loader 1.8 emulation (RAM-only) |
 |---|---|---|---|---|---|
@@ -2441,8 +2441,8 @@ file says 6 (with another column the item would only stay hidden). The FX30's ro
 on the stack): leaves of 0xe0 bytes with their functions as pointers (+0x68 predicate, +0x70 getter, +0x78 setter, +0x80 and
 +0x88 value, +0xc8 availability) and their rows behind a pointer (+0x40; the count at +0x3c), rows of 0x88 bytes with one byte per
 product column (seven), each row's value at +0x38. Sony fills the same containers as on the ZV-E10 II (leaf, option, option ->
-leaf, leaf -> group; a menu id is its data index), so the item is a new leaf (0x62f; options 0x164e, 0x164f: free in every table
-Sony's start-up fills), put in with Sony's own inserters. Its page is Rec Format (sub-page 0x55, under Project), whose children are
+leaf, leaf -> group; a menu id is its data index), so the item is a new leaf (0x62f; options 0x164e, 0x164f, since section 38 0x1638 to 0x163a: free in every
+table Sony's start-up fills), put in with Sony's own inserters. Its page is Rec Format (sub-page 0x55, under Project), whose children are
 an array of 24-byte entries {number, leaf, 0} behind a pointer, with the count beside it, full to its last entry: the block copies
 the 12 entries into its data, adds the item last, and through /proc/self/mem writes the pointer first, then the count, each read
 back (a write that does not read back puts the pointer back: state 12). Sony also caches each leaf's flags and value and each
@@ -2456,8 +2456,9 @@ The FX6 has no stills mode and no File Format word, so a state is allowed by six
 (`format_words`, `FMT_WORDS`): Codec XAVC-I or XAVC-L, Video Format 3840x2160P, Frequency 23.98, Imager Scan Mode FF, S&Q Motion
 off, Proxy Rec off (the kit's settings); a word that does not allow it refuses the state with that word's bit. The kit's steps
 (the raw-buffer memory step, the sensor, the encoder, the output size) are written in the kit's order and put back in the reverse
-order (`RANKED`: a family names its `order`); spans of different steps are never merged. The block writes while the picture runs,
-where the USB kit writes with it stopped (one session): that is the FX6 row's own risk, and it stays `test` until an FX6 reports.
+order (`RANKED`: a family names its `order`); spans of different steps are never merged. The first two versions wrote while the picture
+ran, where the USB kit writes with it stopped (one session). Since `ogmenu_fx6_v3` a choice goes in with the picture stopped too (section 37).
+It stays `test` until an FX6 reports.
 
 Sony's menu code of the FX6 runs with the block (its start-up initializer, the model's static initializers that build the model
 lock's maps, the cached view's constructor that fills both caches): Back's child check installs the item, Rec Format lists Sony's
@@ -2709,7 +2710,7 @@ the other bodies, where Rule A is not part of a RAM-only try).
 RULES.md section 5 still says that a body whose installed build needs facts only a camera gives waits for a first report and a
 catalogue update. With 1.9 no body waits; that paragraph is the owner's to change.
 
-ArcaneLantern Boot 1.9 runs installed on the owner's A7 IV since 2026-12-17 (32.3). Its RAM-only try has run on five testers' cameras (32.4); no install has been reported on any other body.
+ArcaneLantern Boot 1.9 runs installed on the owner's A7 IV since 2026-12-17 (32.3). Its RAM-only try has run on testers' cameras since (32.4), and testers' reports of an install are in 32.5 to 32.9.
 
 ### 32.3 On the camera (A7 IV, 2026-12-17): from 1.8 to 1.9 through the app
 
@@ -2771,7 +2772,7 @@ card. On the fifteen other bodies both points stay open until the first install 
 ArcaneLantern Boot 1.9 is installed on the owner's A7 IV with the app's card key, card sequence 5 on the camera. Uninstall it
 before any firmware update, settings reset or service command.
 
-### 32.4 The RAM-only try on testers' cameras (2026-12-18 to 2026-12-22)
+### 32.4 The RAM-only try on testers' cameras (2026-12-18 to 2026-12-26)
 
 The repository went public on 2026-12-18. The first reports of the RAM-only try from cameras other than the owner's came in as
 issues, each made by the app (`alreport/2`) from the camera's own report. Each was read by a maintainer and kept with
@@ -2789,6 +2790,13 @@ A RAM-only try counts for the loader only: no feature's run record comes from th
 | 17 | A7 IV 6.02 (the camera of issue 14 again) | a card of nine modules: the coprocessor writer, 6 jobs (37 reads of lines, 7 lines written); 8 applied, 1 skipped, of 9; stayed up 60 seconds | works |
 | 19 | FX30 6.01 (the camera of issue 10 again, app 0.3.1) | looked, landed; the NTSC module applied, the PAL one skipped; stayed up 60 seconds | works |
 | 20 | FX30 6.01 (a third camera) | looked, landed; the NTSC module applied, the PAL one skipped; stayed up 60 seconds | works |
+| 26 | A7C II 2.01 | Big 6, the De-Squeeze menu and the NTSC Open Gate menu applied, the PAL one skipped; 3 applied, 1 skipped, of 4; stayed up 60 seconds | partly (4K 3:2 recorded, two clips; 5.7K 3:2 did not record in the one try made: 32.7) |
+| 28 | A7C II 2.01 (another tester's) | the NTSC Open Gate menu applied, the PAL one skipped; stayed up 60 seconds | works (4K and 5.7K 3:2 recorded; two faults at a frame rate other than 24p: 32.10) |
+| 18 | FX6 6.02 (it names itself ILME-FX6V) | the card read, INJECT done, the one module left out by its own condition, twice; stayed up 60 seconds | a problem report, about the menu that did not appear (section 35); the loader's steps passed |
+| 30 | ZV-E1 2.02 | the De-Squeeze menu, the Log and gamut rows' two modules and the NTSC Open Gate menu applied, the PAL one skipped; 4 applied, 1 skipped, of 5; stayed up 60 seconds | works |
+| 34 | FX30 6.01 (the tester of issue 9 again) | looked, landed; the Noise Reduction menu (`nrsw_fx30_v1`), the NTSC Open Gate menu (`ogmenu_fx30_v3`) and the battery percentage applied, the PAL menu skipped; 3 applied, 1 skipped, of 4; stayed up 60 seconds | works, "Opengate(with playback)" named: what issue 9 had missed |
+| 36 | A7S III 5.01 | the guards hold; INJECT done; looked, landed; Big 6, the Log and gamut rows' two modules and the Open Gate menu (`ogmenu_s3_v1`) applied, of 4; stayed up 60 seconds | works; what each module does is not said |
+| 37 | A7C II 2.01 (a third tester's) | the guards hold; INJECT done; looked, landed; the NTSC Open Gate menu (`ogmenu_c2_v1`) applied, the PAL one skipped; stayed up 60 seconds | works: 4K 3:2 at 24p, one clip of 11 seconds, 264 of 264 pictures decode; 5.7K and long clips not tried |
 
 - **What this shows.** On the FX3 and the FX30 the starter, the gate, the inject and the interpreter ran on a camera as they ran
   in the emulation, with a card of one menu module; on two more A7 IVs the coprocessor writer ran too, and on one of them the PAL menu module was put in place, which the owner's NTSC camera never takes. All five were on Windows.
@@ -2802,6 +2810,13 @@ A RAM-only try counts for the loader only: no feature's run record comes from th
 - **What the reports showed about the app.** The sentence "applied 9 of 10 module(s) (1 for another state of the camera)" was
   read as a failure by two people; the try's report was read before the gate's 60 seconds were over by one; and macOS could not
   claim the camera's Mass Storage interface at all (its own disk driver holds it). Those are the app's faults, not the loader's.
+- **What issue 37 showed about the card reader.** The tester's first try ended with "no ALANTERN.BIN on any card", and the file was there.
+  The card's top folder still held the records of 2,185 deleted files, and by the tester's reading the file's own record came after them,
+  at 6,580. `core/fatro.c` looks at the first 4,096 records of the top folder (`MAX_ROOT_ENTRIES`), deleted ones counted, and then says
+  that the file is not there. On an exFAT card a file takes three records or more, so some 1,300 deleted ones are enough; only the top folder
+  counts, not the photos in DCIM. Nothing is harmed: the card is taken as one without the file, and formatting it cured it. An installed loader
+  has the same limit. It can only change with a new build of the loader, which should read the folder to its end; until then the app says what
+  to do when a try ends that way (`trial.rs`), the Setup screen asks for a freshly formatted card, and the guide has it among its questions.
 
 ### 32.5 The first install on another body: an FX30 (2026-12-22, a tester's report)
 
@@ -2871,9 +2886,88 @@ block's data page as `menu.c` lays it out, `/proc/uptime`); the maintainers have
   FX30 kit's rule, and what the FX3 and A7S III kits ask for when a dump of the 4K state is taken.
 - **Where the restart stands.** The coprocessor has a forced exception after repeated sensor refresh errors (a string in
   its program says so; Maximapple's reading of the code around it). What raises it on the way from a still mode into Movie
-  cannot be told without a reading from a camera. The item stays Off on an FX3.
+  cannot be told without a reading from a camera. The item stays Off on an FX3. (Up to 0.3.1. Since then the log was read, section 38, and the
+  item goes in another way there, section 44.)
 - **The app.** The Setup screen keeps "worked, marked, report link" in the interface's own storage, so another build of the app
   does not see a try the core has kept (the tester ran the try again for that reason). Noted, not changed here.
+
+### 32.7 An A7C II: the try, and an install said in words (2026-12-22, issue 26)
+
+The first report from an A7C II. Its RAM-only try is kept as `loader/bodies/ILCE-7CM2/2.01/RESULT_camera_1.9_c1f47589_2026-12-22.txt`.
+"Partly" is the tester's word about 5.7K, not about the loader, which had no fault in the try.
+
+- **The install.** The tester then installed 1.9 through the app's rule (three of three steps, every file read back) and recorded
+  two 3840x2560 clips at 23.98p in XAVC HS 4K. The installed gate's own report of its start has not been read: the camera was not
+  connected again, and the tester says its start is inferred (a battery pull had cleared the try before the install, and the clips
+  are 3:2). By 32.4's criterion, an install and a start reported, the A7C II's loader cell is `test` and not yet `works`, and the
+  menu's 4K 3:2 gets no run record from the card. A status read's report settles both; it is asked for on the issue.
+- **5.7K 3:2 from the menu did not record** in the one try made: the record button did not seem to start a recording, and the card
+  held a 5760x3840 HEVC file of 33.6 MB with no pictures in it. Over USB the kit's 5.7K records on an A7C II. Not known: whether
+  the size was chosen on stills, the File Format, the card's speed.
+- **The design on that card** was `ogmenu_c2_v1`. Section 34's second version, with the kit's hot-pixel step, came after it and has
+  not run on a camera.
+
+### 32.8 An A7R V on 25p: clips not on the card after File Format changes (2026-12-22, issue 16)
+
+The tester of issue 16 ran the RAM-only try again with app 0.3.1 (five modules put in place) and used the Open Gate item. By
+their account: recording seemed to work in XAVC HS 4K, XAVC S 4K and XAVC S-I 4K; "occasionally, Open Gate had to be manually
+reactivated"; then the camera kept running with the power switch on OFF, the computer no longer saw it on USB, it showed
+"Access..." and took no keys, and only the battery ended it. On the card afterwards there was one clip: H.264, 3840x2560, 25p,
+4.3 seconds. No dump could be taken. No loader was installed.
+
+- **What it fits (a reading of the design, not shown on a camera).** The A7R V's 25p family takes one File Format, XAVC S 4K
+  (`ILCE-7RM5-4.00.toml`: `formats = [7]`), and the clip that was kept reads as that format. A File Format change makes the camera
+  load its coprocessor tables again, so levels 16 and 5 are stock while level 19, the recording side, still holds the 3:2 size:
+  the half state `menu.c` describes for the power switch. The block puts that right only when the item's getter runs, that is
+  when the item is looked at: with a format the state does not take it goes to Off, which is the "reactivated". A recording
+  started before that has a recording side set for 2560 rows and a sensor giving 16:9.
+- **What is not known.** Whether those recordings are the ones that left no file; what stopped the card writes and the switch-off;
+  whether SteadyShot (Standard was tried) or another module had a part. The tester's next run is the item alone, one format.
+- **The rule, now in the item's words, the guide and the 0.3.1 notes:** set the item to Off before changing File Format or the
+  frame rate; choose the size again after.
+- **What the block should do.** Not leave level 19 in a gate's state across a format change at all. The getter's repair needs
+  someone to open the page. A change at the place Sony's own code takes a new File Format would put the state to Off before the
+  camera loads its tables. **Since section 37 it does this** (0.3.2, emulated). That a File Format change makes the camera load all its
+  coprocessor tables again, as read above, was not borne out by Sony's code since; the frame rate, which the item did not look at, is
+  the better explanation of a recording that does not start.
+
+### 32.9 A ZV-E1 installed, with three features from its card (2026-12-23, issue 30)
+
+The first report from a ZV-E1 that names a result. Kept as `loader/bodies/ZV-E1/2.02/RESULT_camera_1.9_c1f47589_2026-12-23.txt` (the RAM-only
+try, from the app's report) and `..._2026-12-23_2.txt` (the install and the start after it, by hand from the tester's comment).
+
+- **The app could not read this camera's model at first.** The ZV-E1 answers the model query while it is busy by stalling the
+  endpoint, and the app stopped there without clearing the stall. The tester found it, mended it in their own build and sent the change
+  (this repository's pull request 31). The loader and the card's files were ours, unchanged. An A7C II needs the change too: without it all
+  eight of its model queries stopped there, with it all nine got through (issue 37).
+- **A correction (2026-12-26).** The result file of the RAM-only try says that the catalogue's name in the report, `1a792ad593ff9b39`, is none of our
+  commits'. That is wrong: it is the name of 0.3.1's site map (`sites.json`), which is the one a report carries.
+- **Another program's load line was in the way.** The camera had an `/etc/ld.so.preload` naming `/etc/atboot/athook.so`. The install writes
+  nothing while such a file is there, so the tester took it out first. The install then ran: three of three steps, the load line last.
+- **The start.** After a battery pull, with the card for every start in the camera, the loader started by itself and the card's menus were
+  there. The installed gate's own report has not been read. By 32.4's criterion, an install and a start reported, the ZV-E1's loader cell
+  is `works`. The A7C II of 32.7 stays `test`: its tester inferred the start.
+- **The features**, each with a run record from the card: Open Gate (`ogmenu_zv_v1`; real 3840x2560 clips), the De-Squeeze menu
+  (`dsqmenu_zv_v1`), the Log and gamut rows (`ppitems_e1_v1`; a log-like picture, not measured). The Open Gate menu has had a newer version
+  since, which has not run on a camera.
+- **Not tried there:** Remove, a start with no card, a switch-off and switch-on, PAL, playing clips in the camera.
+
+### 32.10 The Open Gate item outside its frame rate, and after the Super 35 button (2026-12-23, issues 28 and 16)
+
+Both are RAM-only tries, so they count for the loader; what they say about the item is kept here.
+
+- **An A7C II (issue 28).** 4K 3:2 (a few recordings) and 5.7K 3:2 recorded. Two faults: going from stills to Movie with 5.7K chosen while the
+  camera was not on XAVC HS 4K at 24p crashed it; and in Movie, changing 24p to 60p and back to 24p left it unable to record.
+- **An A7R V (issue 16).** XAVC S 4K, 25p, SteadyShot off. Twice the camera would not switch off after a recording, and the computer no longer
+  saw it on USB; the second time the Super 35 button had been pressed before the recording. A third run with the button left alone recorded,
+  focused and switched off normally. The tester says this does not settle it.
+- **What fits both (read in the A7 IV's own code, not shown on a camera).** The item looks at the File Format alone. Its sizes are made for one
+  frame rate, 24p on NTSC and 25p on PAL, and the recording side finds no entry of its table at another. Sony's step from stills to Movie
+  (`sequence_mode_transition`) takes any refusal of the recorder as fatal and restarts the camera; the step that takes a new movie format
+  (`sequence_set_movie_format`) logs most refusals and goes on, and the camera then does not record. Pressing Super 35 makes the camera change
+  its sensor mode in the same way, with the recording side still on the 3:2 size.
+- **Since section 37 the item looks at the frame rate, S&Q and Super 35 itself** (0.3.2, emulated). With a card from an older app: set it to Off
+  before changing any of them, as its words say of the File Format.
 
 ## 33. After the first reports: the A7R V's De-Squeeze menu and the A6700's getter (2026-12-21; neither has run on a camera from a card)
 
@@ -2976,3 +3070,1019 @@ went on, as it does without a model. The catalogue's FX6 was made from an update
 - **Not known:** what an FX6 answers to the model query when it is not busy, and whether an FX6 sold as ILME-FX6T behaves as
   the others; the loader's own check on the camera (its build for the body, `/version.txt`) is unchanged and still decides
   there. The FX6 tester is asked to try again.
+
+## 34. The kits' hot-pixel step in the Open Gate menu (started 2026-12-22, the FX30 first; not run on a camera from the menu)
+
+**Why.** Testers of the USB kits apply `ddxbase` with every open gate: without it their footage shows dead and hot pixels all
+over, and one said they would not install the loader until the menu could carry it. The Open Gate menu's states were each
+kit's default apply, which leaves that optional step out.
+
+**What the step is** (Maximapple's design; merged in the FX3, FX30, A7S III, A7 IV and A7C II kits, open pull requests on five
+more). The camera's stored defect-pixel entries for the 4K movie modes are made for the 16:9 rows. With the taller open-gate
+read-out the camera reads them as full-sensor places, so its own pixel correction lands in the wrong rows. The step puts a short
+Thumb-2 routine into a free, all-zero place of the coprocessor's program (the cave) and then points the camera's own code at it
+(the commit: one branch on the FX3, two on the FX30). The routine sends the modes whose rows do not match to Sony's own
+full-sensor defect table and lets every other mode through. Over USB it has run on testers' FX30s (that kit's issues 46 and 49),
+on a ZV-E1 and on a tester's A7S III ("the pixel fix seems to work", 13 December 2026, that kit's issue 31, one body); on the other bodies it is emulated only.
+
+**What a card may do with it.** A card of the loader writes the coprocessor only inside a body's windows, and only the A7 IV has
+any. On every body, though, the Open Gate menu's block writes the coprocessor itself, as its kit's steps do. So the step goes
+into the block's state, not into a module of its own.
+
+**The rule that matters, and how it is held.** A branch into the routine must never be in place while the routine is not whole.
+- The body file names the two kit steps in the state's level 16 after the output size, keeps the kit's order with `order` (the
+  cave before the commit), and names the pair with `hooks = [[cave, commit]]`. The builder refuses an order with the commit
+  first.
+- The block already writes a family with `order` in that order toward a gate and in the reverse toward Off, and puts back what
+  it wrote last first when a write fails (`menu.c` RANKED, made for the FX6). Nothing in `menu.c` changed for this.
+- The block's emulator now looks after every write to the coprocessor, in every run of every case of a family with hooks,
+  whether any byte of the commit is other than stock while a byte of the cave is not in place. New cases fail the commit's and
+  the cave's first and last lines, take the cave out with its write failing, and put the state back after the power switch.
+- A control: the same FX30 state with the commit before the cave (the pair not named, so the builder takes it) is caught at
+  two moments of one apply.
+
+**The FX30 (`ogmenu_fx30_v2`, `ogmenu_pal_fx30_v2`).** The state is the first version's with `ddxbase_fx30_cave_v1` and
+`ddxbase_fx30_commit_v1` from the FX30 kit's own tables.
+
+| Check | Result |
+|---|---|
+| Block cases, per family | 116 pass: the first version's 107 (now written in the kit's order) and 9 new; 4,287 looks at a coprocessor write, no branch without its routine |
+| Sony's own menu code of the FX30 with the block, per family | 107 of 107 |
+| The loader's interpreter on the FX30's card (`loader/tests/test_records.py`) | ALL PASS |
+| The loader's whole emulation with the module on the card | ALL PASS, 120 checks: the NTSC module applied after its WHEN record read the NTSC state, the PAL module skipped; the memory the RAM-only gate and the installed gate left equals the reference byte for byte; the loader's build is the same, its expected list unchanged |
+| Every other body's modules, built again | byte for byte the catalogue's (12 bodies) |
+
+The block is 23,744 bytes (the first version 22,480); its code block stays six pages.
+
+**What is not known.** The kit applies the step over USB with the picture stopped; the block writes while the picture runs. By the
+kit's notes the branches sit in the code that loads a mode's defect table, so a write that lands while a mode change is under
+way is the case to fear; the block takes a choice only in stills or in movie standby, never while recording. That reasoning is read
+from the code, not shown on a camera. The FX30's item is `emulated` again until a tester reports the second version: whether
+the camera stays up, and whether the hot pixels are gone.
+
+**The A7C II (`ogmenu_c2_v2`, `ogmenu_pal_c2_v2`), 2026-12-23.** Both open-gate states (4K 3:2, 5.7K 3:2) take
+`ddxbase_cave_c2_v1` and `ddxbase_commit_c2_v1` from the A7C II kit's own tables (its pull request 13, Maximapple). In that kit
+the step is emulated only: it has not run on an A7C II over USB either, so the first camera to choose a size from the menu
+also tries the step. It goes into the one open-gate state and not into a row of its own: a second row for every size would
+double the menu, and Off is always there.
+
+| Check | Result |
+|---|---|
+| Block cases, per family | 162 pass: the first version's 155 and 7 of the hooks (this body's steps share 64-byte lines, so the order is held by the hooks' cases and not by the sequence of writes); 2,515 looks, no branch without its routine |
+| Sony's own menu code of the A7C II with the block, per family | 133 of 133 |
+| The loader's interpreter on the A7C II's card (Big 6, the De-Squeeze menu, the Log and gamut rows, the menu) | ALL PASS |
+| The loader's whole emulation with the module on the card | ALL PASS, 120 checks: the card held Big 6, the De-Squeeze menu, the Log and gamut rows' two modules, the menu's two and five test modules; nine applied, as the reference says; the memory the gates left equals the reference byte for byte; the loader's build is the same |
+
+The block is 31,872 bytes (the first version 31,040); its code block stays eight pages.
+
+**The other bodies.** The A7 IV's kit has the step as two design files and four ready libraries, with no table the builder
+reads; the maintainers' own table generator refuses it, because it lets a design of that kind touch named data tables only,
+never the coprocessor's program. Bringing it to the A7 IV means either reading the kit's design files in the builder or
+widening that rule, and it replaces a design that works from the card on that body: the owner's to decide. The FX3 and the
+A7S III wait for the restart of 32.6. The bodies whose kits have the step only as an open pull request need that reviewed
+first; the A7CR, FX3A and FX6 have no design.
+
+## 35. The FX6's menu module tested another setting's word (2026-12-23, issue 18; `ogmenu_fx6_v2`, emulated only)
+
+**On the camera.** A tester ran the RAM-only try twice on an FX6V 6.02, at 25p and at 23.98p, each from a cold start, with the app
+built from `master` (33.3's names). Both went the same way: the model query answered busy and the USB descriptor named the body,
+the login, the three stages, the card read, INJECT, and the camera application up for 60 seconds. The one module on the card was
+left out both times: "not for this camera's state: the place holds 0". The tester's word is in the issue. The app's
+report came on 23 December; the tries are kept as `loader/bodies/ILME-FX6/6.02/RESULT_camera_1.9_c1f47589_2026-12-22.txt`, and the FX6's loader cell is `test`.
+
+**The cause.** The body file's `[appfw.ntsc_pal]` named `0x4ddfc50` as "System Frequency's model word: 0 = 50 Hz, 1 = 60 Hz". It is
+the word of another setting with a 50 Hz row and a 60 Hz row, the flicker-reduction frequency. Maximapple identified it on the
+issue; read again here in the 6.02's own `appFw.so`:
+
+| What | Where |
+|---|---|
+| The model's property table | `0x29c7668`, 0x30-byte entries of six functions; the last (+0x28) reads the property's first word, the one the menu shows |
+| Property `0xa09` | its functions read and write `0x4ddfc50` and `0x4ddfc58`; the function that takes its value (`0x1a68cc8`) accepts 0 and 1 and logs `extern_BKID_APP_EXTERN_REDUCE_FLICKER_FREQUENCY` for anything else; its leaf is `0x752`, not on the Rec Format page |
+| Property `0xa0c` | Rec Format's Frequency, leaf `0x761` (eight rows; row 7 is the body file's row template, 23.98): its read function `0x13e14c0` is `adrp x0; ldr w0, [x0, #0xcb8]; ret`, the word `0x4ddfcb8`, which the block's own setting check already read as `frame_rate` |
+| The property's second word, `0x4ddfcc0` | taken by the function that logs `extern_BKID_APP_EXTERN_SYSTEM_FREQUENCY` (`0x1a6b670`); by Maximapple's reading it turns the eight values into property `0x1d1b` |
+| NTSC or PAL | no word of its own was found on this body: Sony's function (`0x1a4f460`) works it out each time from a word with values 1 to 8 (1, 3, 5, 7 one way; 2, 4, 6, 8 the other: its two masks, read here), by Maximapple's reading property `0x1d1b` |
+
+**Why nothing caught it.** The builder checked every place the block uses against the camera's files; the condition's place it
+took from the body file as written. The block's cases and Sony's menu code do not read that place. The loader's emulation puts a
+module's condition bytes at its place itself, so that the module applies (`loader/emu/model.py`): it shows that a condition is
+read as written, never that it is written about the right word. So a wrong word passed every emulation, twice (1.8 and 1.9).
+
+**What 0.3.0 and 0.3.1 do on an FX6.** The module follows the flicker setting: left out while that word is 0. Were it 1, the
+module would go in at any frequency; the block's own setting check (the Frequency word = 7, with five other words) still refuses
+a state at any rate but 23.98p, so no state can be taken at a rate it is not made for. The fault is that the item is not offered.
+
+**The second module.** `place = 0x4ddfcb8`, value 7: the Frequency word at 23.98, the one rate the state takes (the kit's sensor
+step changes the 23.98p mode; its 25p has never run, so there is no second module). The block is byte for byte the first
+module's; the module's first record alone differs, and its name. What follows from it: the item is offered when the camera
+starts with Frequency on 23.98, and at any other frequency the loader reports the module as left out.
+
+**The builder's check** (`ogmenu.py` `when_checked`, for a body whose states take several setting words): the condition's place
+is the setting word the body file names (`frame_rate`); the leaf it names is a child of the item's page; the property table's
+entry for that leaf's property gives a read function of the form above, and that function reads the place; the condition's value
+is the one value every state takes for that word. Five controls, each refused: the first module's place, the flicker setting's
+leaf, the pair's second word, a value the state does not take, the table one entry off.
+
+| Check | Result |
+|---|---|
+| The block's cases (`emu_block.py`) | 70, none failed |
+| Sony's own menu code of the FX6 with the block | 36 of 36 |
+| The loader's interpreter on the FX6's card | ALL PASS |
+| The loader's whole emulation with the module on the card | ALL PASS, 119 checks (the RAM-only try and the installed loader; this body's count, as in its first record) |
+| Every other body's modules | byte for byte as committed |
+
+**Not shown.** Nothing of the FX6's menu has run on a camera: not the block, not this condition. Whether the model's Frequency word
+already holds the menu's value when the gate applies its card at a start is not known from a camera either. If it does not, the
+module is left out and the log shows what the word held, which is how the first module's fault was seen.
+
+## 36. Playback of 5.7K and 3:2 clips from the menu, hot pixels on nine bodies, and the contributed features (2026-12-23 and 24; emulated, and one FX30's try)
+
+**Why.** Choosing 5.7K in the Open Gate menu recorded clips the camera could not play, and owners of an FX2 and a ZV-E10 II reported
+freezes on them, some of which needed the battery out. The FX2 kit then gained two steps by yanispap that let its 5.7K clips play in the
+camera (its pull request 37; one 300-picture 10-bit HEVC clip at 23.98p played to its end on one FX2). This section brings them, the
+kits' steps for 4K 3:2 clips and the hot-pixel step of section 34 into the menu's states. When this was written nothing of it had run on a
+camera from a card. Since then one FX30 has: its Open Gate item with the playback step, the Noise Reduction menu's first version and the
+battery percentage on its own, in one try in RAM on 24 December, and the tester says all three work (issue 34, 32.4). By 32.4's rule that
+is the loader's result and no feature's run record, and all three have had a newer version since (sections 37 to 40).
+
+**Where the playback steps sit.** In the state, not in a feature of their own: Sony's profile check lets a 5.7K clip in only while the
+5.7K recording step is in memory, so a playback feature on its own would do nothing, and with Off or 4K chosen the clip is refused by
+Sony's own check as before. The step goes in after the recording step toward 5.7K and comes out before it toward Off.
+
+| Step | What it changes | Bodies |
+|---|---|---|
+| `play57` | one word of `libmpr.so`: a 5760-wide clip takes the stream type of a 7680-wide one, so the decoder starts for it | FX2, A7 IV, A7C II; since section 38 the FX30, A6700 and ZV-E10 II too |
+| `play57end` | three instructions of av-cam: a picture one display slot late, at a clip labelled 4320 rows high, is shown and not an error | the same |
+| `avdec8k` | four instructions and one table entry of av-cam: the player opens the A7 IV's 8K decode channel in place of one for 4096 x 2160 | A7C II, A7CR, A6700, FX30 |
+| `avdec32` | ten instructions of av-cam, over six or seven pages: that channel takes 2560 rows | ZV-E1, A7S III |
+
+The changed word of `libmpr.so` is on the reading path only: recording with it in place uses none of it.
+
+**The menu's block now writes instructions of the running kernel image (`menu.c`, area `A_CODE`).** Until now it wrote only tables
+there. The method is the FX3 kit's, whose steps ran on an FX3 and an FX2: the page mapped at the kernel's own offset, one aligned 32-bit
+store per instruction, the data cache cleaned, the instruction cache invalidated, the word read back through the kernel's view, and the
+whole rest of the page as guard. A failed write puts the state back as every other area does. It is memory only. The block's emulator has
+the code pages, the order of the cache operations, a lost write at each place, half-written states and one wrong byte as cases. The loader
+is unchanged: its own rule that a card only reads the av-cam image still holds, since these writes are the block's, as the kits' are.
+
+**What was settled in emulation before the build.**
+- *The buffers.* The 5.7K recording state takes the same nine large picture buffers (30,824,400 bytes each; a 5.7K picture needs
+  27,648,000) that the player needs. So 5.7K clips are played with the dial on stills, and the item's text says so. (Not on the ZV-E10 II any more:
+  section 44.)
+- *8-bit 5.7K clips.* A 4:2:0 8-bit 5.7K clip can cost the camera those buffers until the battery is out. No one place refuses it when it
+  is opened, so the item's text warns of it.
+- *The three other steps of the A7CR and A6700 kits* (`pbaspect`, `pbformat`, `pbmpr`) are left out. The aspect routine (84 instructions),
+  the format set-up (254) and the resolution compare (26) are the same, addresses aside, on the FX30 as on the A7C II and A7CR, and the
+  FX30 plays its 3:2 clips with `avdec8k` alone. On the A7 IV, which needs no step at all, the first and the last are the same too and
+  the second differs in nine instructions; on the A6700 one instruction of the last differs.
+
+**The 5.7K state wrote a setting the camera saves.** Found while the FX30's reports were read for its 5.7K state. The kits' 5.7K step, and
+this menu's up to 0.3.1, set the scaler unit-count byte (block + 0x10) of the coprocessor's settings block to 3 for four units. That block is
+saved item 0x30072: the camera core writes it to the camera's storage at a normal switch-off and loads it at each start. So "a battery
+pull undoes it" was not true of that one byte. The rule that reads it (`HsTypeToIndex`) takes the 3 for every mode, and ends in its FATAL
+for one that runs on fewer units: S&Q in HD at 240 fps restarted a tester's FX30 (fx30-open-gate-test issue 31; the cause found by
+jeromykovatana). Shown on that camera on 17 December: its dump had the byte at 3 with every other 5.7K place at stock, days after the
+battery had been out; 0 written over USB and a switch-off by the power switch, and 240 fps worked again. On the owner's A7 IV the byte had read 3 in every dump since the first 5.7K run and was taken for the camera's own;
+it is 0 in all 32 factory profiles. And the block kept it: after a power switch it saw stock tables with a 3, remembered that as the
+camera's value, and put it back at Off.
+
+- *The step now* changes one 16-bit instruction of the rule in place of the byte, so that it answers four units for a movie sequence of
+  size class 2 or 3 (full-frame 4K):
+
+| Body | Instruction | Was | Is |
+|---|---|---|---|
+| A7 IV (`og57cp_v4`, `ogan69cp_v2`) | `0x430d8e` | `cmp r4, #5` | `cmp r0, #1` (r0: a movie or not) |
+| A7C II (`og57cp_c2_v4`) | `0x4c0e0e` | `cmp r4, #3` | `cmp r4, r4` |
+| FX2 (`og57cp_fx2_v4`) | `0x509e44` | `movs r1, #2` | `movs r1, #4` (the ZV-E10 II's form in that kit's pull request 15, by jeromykovatana) |
+
+- *Checked:* each body's own rule run for 2,400 inputs (a movie or not, 15 size classes, 8 rate groups, 5 values of the newer bodies'
+  extra argument, the flag), as in the file, with the byte at 3 and with the instruction. With the byte, 510 inputs of everything but a movie
+  end in the FATAL that did not before. With the instruction none does, and of the rule's answers only the movies' in the two classes change
+  (on the A7 IV ten inputs that are no movie, in the two classes at rate group 5, get an answer where the file's rule ends in the FATAL).
+  The rule is the byte's only reader among the 1,300 to 1,600 places that load the block's address on each body.
+- *What is left behind* is cleared: the body files' `[[leftover]]` names the byte, 3 is accepted where the states' own value 0 stands, and
+  the next choice that is written puts 0 back (with the other bytes, so a failed write puts the 3 back too). Also on the FX30, A6700 and ZV-E10 II,
+  whose kits' 5.7K step sets it.
+- *So it cannot come back:* the block's emulator reads the table of the coprocessor's 16 saved areas from the body's own file and fails a
+  state that writes into one. Of 744 to 1,429 bytes per family none is in one; with the kit's old step in the FX2's state the case fails.
+- *Not settled on a camera:* the coprocessor's instruction cache is not cleared by a write from outside, as with the hot-pixel step, whose
+  changed branches did take effect on cameras. The rule runs once per mode change, so its old copy is gone long before; should it still be
+  there, the 5.7K state would start with two units.
+
+**Issue 27 (found by Maximapple).** The item follows Sony's greyed-out state of Rec Frame Rate, one word per File Format. It read those of
+XAVC HS 8K and XAVC HS 4K and not XAVC S 4K's, so in that format it could be changed during a recording. The body file's list now holds
+all three, on the twelve bodies with Movie Settings. (Section 38 brought XAVC S-I 4K and XAVC S HD: the list now holds every format of the body, and
+the builder checks each.)
+
+**The bodies.** Each second or third version was built from its body file and its kit's own tables, and every other family of the
+catalogue builds again byte for byte.
+
+| Body | Design | New in it | Block cases per family | Sony's menu code per family |
+|---|---|---|---|---|
+| A7 IV | `ogmenu_v8` | playback, hot pixels, issue 27, the 5.7K step above | 276 NTSC, 233 PAL | 128 |
+| FX2 | `ogmenu_fx2_v2`; `ogmenu_fx2_v3` | playback, issue 27, the 5.7K step above; v3: hot pixels (below) | 230; 237 | 133 |
+| A7C II | `ogmenu_c2_v3` | playback (4K and 5.7K), issue 27, the 5.7K step above | 281 | 133 |
+| ZV-E1 | `ogmenu_zv_v2` | playback, hot pixels, issue 27 | 314 | 133 |
+| A7S III | `ogmenu_s3_v2` | playback, hot pixels, issue 27 | 306 (NTSC only) | 128 |
+| FX30 | `ogmenu_fx30_v3` | playback, issue 27, clears the left-over byte | 191 | 107 |
+| A6700 | `ogmenu_a67_v3` | playback, hot pixels, issue 27, clears the left-over byte | 231 | 133 |
+| A7R V | `ogmenu_r5_v2` | hot pixels, issue 27 | 112 | 128 |
+| ZV-E10 II | `ogmenu_e10_v2` | hot pixels, issue 27, clears the left-over byte | 152 | 133 |
+| A7CR | `ogmenu_cr_v2` | playback, issue 27 | 169 | 133 |
+| FX3, FX3A | `ogmenu_fx3_v2`, `ogmenu_fx3a_v2` | issue 27 | 105 | 107 |
+| FX6 | `ogmenu_fx6_v2` (section 35) | nothing | 71 | 36 |
+
+None failed. On every body with the hot-pixel step the emulator looked after each coprocessor write (1,928 to 12,149 looks per family)
+and never found a branch in place without its whole routine. The A7 IV's `ogmenu_v7`, which worked on the camera, stays in the history as
+the way back. The FX3 and FX3A take no playback and no hot-pixel step while the restart of 32.6 is open.
+
+**The FX2's hot-pixel step (`ogmenu_fx2_v3`, 2026-12-24).** The step proposed for the FX2 (fx2-open-gate-test pull request 31, Maximapple) names the
+right places: the call at `0x950b70`, the lookup `0x950df2`, the loader `0x38f618`, the free place `0xcccf40`. Its routine was not taken:
+- its row limit is 2,408 (`0x968`), the stock 16:9 read-out of the 12-megapixel bodies. The FX2's stock 4K window has 3,958 rows (8 + 3,942 + 8, from
+  row 366, in the body's own drive-parameter record), and open gate has 4,688 from row 0, both as on the A7 IV and A7C II. So the routine
+  also takes over normal 16:9 movies. Its own emulator used the ZV-E1's rows, where this does not show;
+- it does not look whether the list that was found is a full-sensor one already, or was made for the height in use.
+
+The routine here is the A7C II's (39 words) with the FX2's calls and two changes: the table pointers are in `r4` on this body, and the lookup key has
+six bytes, of which the A7C II's store writes five. With that store unchanged the sixth byte is what the stack held before, and the
+lookup's answer would depend on it.
+
+| Run in the FX2's own `0x950a3c`, from its entry to its return | Result |
+|---|---|
+| Open gate, 4,688 rows, modes `0x8c0`, `0x880`, `0x28c0`, `0x2880`, whole / left / right part, four flips | every marked pixel, none other |
+| The same without the routine | none of the marked pixels: the fault |
+| Normal movies, 3,958 rows, six modes; a crop movie mode; a still mode | the same calls and the same list as without it |
+| No full-sensor list; pixel correction off; a full-sensor list already; a list made for 4,688 rows | as without it |
+| The pull request's routine in the same cases | 8 of 17 |
+| The A7C II's five-byte store in the same cases | 13 of 17: the key's sixth byte is not 0 |
+
+The modes, the row limits and the second check of the other eight bodies' routines were run the same way: each leaves its own normal rows alone
+in every mode the menu uses. The A6700's and ZV-E10 II's limit (3,348) is below their 3,356 stock rows, so there it is the second check, the
+list's own height, that leaves normal movies alone.
+
+**The contributed features (this repository's pull requests 7 and 8).** HEVC at 25p on eleven more bodies, the card speed-class gate, the
+Focus Magnifier during Bright Monitoring and the third-party battery percentage, all by Maximapple; the A7R V's HEVC by lynchseattle.
+Every contributed file was built again here from its places and came out equal, but for the build id. Then:
+- HEVC at 25p was checked by what it does: the camera's own choice code was run for every format, depth and rate, on every body. One
+  answer changes, XAVC S 4K at 4:2:2 10-bit, from set 2 to set 7.
+- The battery feature's places were each looked at: all are flag reads inside the three functions that prepare the percentage for the
+  screen, none in the caution or charging code.
+- Bright Monitoring on the FX3, FX3A and FX30 was held back: the branch it changed there is on the other key's path. They need no change, and the
+  contributed one had no effect on any body: section 41.
+
+**A fault the whole card showed.** With every feature of a body on one card, the A7S III, FX3 and ZV-E10 II failed the loader's interpreter
+test: the contributed HEVC guards ran 560 to 2,960 bytes past the two functions they protect, over places the card-speed feature
+changes, so whichever came second was refused. On a camera that feature would be refused before it wrote anything, and nothing after it
+on the card would be tried. The guards of those three are now the two whole functions, and `catalogue.py check` compares every write of a body's features with every other feature's guards
+(`shared_bytes`), so such a pair cannot reach a card again.
+
+## 37. The Open Gate item steps aside for settings a size is not made for (2026-12-24, issues 28 and 16; emulated only)
+
+**Why.** 32.10. Every version up to `ogmenu_v8` looked at the File Format alone, and only when a state was chosen. It did not look at the
+frame rate, S&Q or Super 35, nor at anything changed later.
+
+**The cause, run in Sony's own code (A7 IV 6.02).** `libmpr.so` keeps the picture size of each recording format in one table
+(`g_videoParamComb`), with no frame rate in it. av-cam has one encoder setting per codec, frame rate, quality, chroma and bit depth (689 of them),
+each with a picture size, and a stream opens only when one of them matches in everything. A state changes the four 4K rows of the first
+table, which serve every rate, and of the second only the settings of 23.98p and 25p in normal recording. Sony's matching function was asked
+for all 141 XAVC S and XAVC HS recordings in 4K that the second table holds, with the bytes as each state leaves them. With Off 141 open; with any size 29,
+all at 23.98p or 25p and none in S&Q. That gives both faults of issue 28: `sequence_mode_transition` takes a recorder that does not open as
+fatal and restarts the camera, `sequence_set_movie_format` logs it and goes on. For issue 16, the Super 35 button, it is a likely cause and no
+more: there the sensor goes to another mode, which a state does not change, under a recording side set for the 3:2 picture.
+
+**What the item does now.** A state fits when the File Format is one of its own, the rate stored for that format is its own (24p, on PAL 25p),
+the camera is not in S&Q or time-lapse, and it does not crop (Super 35 On; or Auto with the lens or the button asking for it).
+
+| Moment | What the block does |
+|---|---|
+| A size chosen on stills | written at once if it fits; refused if not, and not remembered |
+| A choice made in movie mode | refused if it does not fit; else remembered, and shown, and put in place after movie, or on the next way from stills into it |
+| Stills to movie | before Sony's step: the remembered size if it fits, else Off |
+| Playback to movie, or movie entered again | a whole size that fits stays; anything else goes Off |
+| Switch-on with the dial on movie | Off, on the main processor's side only: the coprocessor has just started, with its own tables |
+| File Format, frame rate, S&Q or the recording parameters changed in movie | before Sony's step: a size that does not fit goes Off |
+| Super 35 pressed in movie | the same. If something changed, Sony's own `sequence_set_movie_rec_param` then opens the recorder anew |
+| Movie to stills | after Sony's step: the remembered size, if it fits and is not in place |
+| The item opened on stills | what is there is put right, so also after the power switch (three tries, then it is left) |
+
+The FX3, FX3A and ZV-E10 II have a table of their own since 26 December: section 44.
+
+- **Nothing is switched on while movie mode runs.** What is in place is what movie was entered with, or it is Off.
+- **Off always ends it:** Off is then what is remembered. So does a battery pull, since the choice is plain memory.
+- **A write that fails** puts back what it wrote, as before. Before one of Sony's steps, which cannot be refused, the block then goes for Off, and if
+  that fails too for Off on the main processor's side, whose tables the recorder reads.
+
+**How it steps in.** Sony's steps are objects, run one after the other on a thread of their own. Each class has a table of functions, and
+the one that runs the step is at +0x20. The module changes that pointer in three classes (`sequence_mode_transition`,
+`sequence_set_movie_format`, `sequence_set_movie_rec_param`), and in `sequence_set_apsc_mode` on the five bodies that can crop these modes, each
+with Sony's own value as its guard. The block's function does its part, calls Sony's with the same object, once, and returns what that
+returned. A lock keeps the menu's thread and the steps' thread apart.
+
+**Where the places come from.** The emulator puts a setting's value where the body file says, so a wrong address there would not show. So
+`src/steps.py` works each one out from the body's own `appFw.so` by Sony's names, and a body file that differs ends the build: a setting's number from
+the table of names, its word from the setting's record, its values from the lists of their names; a step's class from the name of its
+type; the mode the pipeline is really in from the end of the mode step.
+
+**Settled in Sony's code before the build (A7 IV).** The settings hold their new values when a step starts. The power switch is a mode step
+as well, to 0, and to 1 at the next switch-on. A size is not put in place on the way from playback, because the 5.7K state changes
+instructions of the player, which may be running then. (On three bodies it is, since section 44, which says why that is safe there.)
+
+**The FX6 (`ogmenu_fx6_v3`).** It has no stills mode, and its state needs six settings (section 29). A choice is always remembered, and put in place on
+the next way from the thumbnails or from playback back to the picture. The picture is stopped then, as when its USB kit writes; `v1` and `v2` wrote while
+it ran. Formatting a card is a step from movie to movie there: it puts nothing in place.
+
+**The Noise Reduction menu moved (`nrsw_*_v2`).** It stood at the same pointer, the run function of `sequence_mode_transition`, and
+`catalogue.py check` refused the pair on one card. The steps' thread deletes each step through the same table (+0x18), right after it has run, and
+the Noise Reduction menu now stands there: it calls Sony's deleting function, then does what it did before after Sony's run. Its builder
+looks for that thread in the body's file, exactly one place that notes a step, runs it, deletes it and clears the note, and refuses a body
+without it. The thread's own instructions run in the block's cases.
+
+**PAL on the A6700 and ZV-E10 II.** Their PAL states also took XAVC HS 4K, which has no 25p at 50 Hz. Now they take XAVC S 4K only, as on every
+other body.
+
+| Body | Design | Block cases | Sony's menu code | Noise Reduction | Block cases | Sony's menu code |
+|---|---|---|---|---|---|---|
+| A7 IV | `ogmenu_v9` | 515 NTSC, 414 PAL | 128 each | `nrsw_v2` | 5,186 | 229 |
+| A7C II | `ogmenu_c2_v4` | 462 each | 133 each | `nrsw_c2_v2` | 3,280 | 229 |
+| FX2 | `ogmenu_fx2_v4` | 418 each | 133 each | `nrsw_fx2_v2` | 4,362 | 229 |
+| A7CR | `ogmenu_cr_v3` | 293 each | 133 each | `nrsw_cr_v2` | 3,280 | 229 |
+| A7R V | `ogmenu_r5_v3` | 228 each | 128 each | `nrsw_r5_v2` | 3,280 | 229 |
+| ZV-E1 | `ogmenu_zv_v3` | 431 each | 133 each | `nrsw_zv_v2` | 4,337 | 229 |
+| A7S III | `ogmenu_s3_v3` (NTSC only) | 422 | 128 | `nrsw_s3_v2` | 4,362 | 229 |
+| A6700 | `ogmenu_a67_v4` | 352 NTSC, 351 PAL | 133 each | `nrsw_a67_v2` | 3,243 | 199 |
+| ZV-E10 II | `ogmenu_e10_v3` | 263 each | 133 each | `nrsw_e10_v2` | 3,243 | 199 |
+| FX30 | `ogmenu_fx30_v4` | 302 each | 107 each | `nrsw_fx30_v2` | 3,237 | 199 |
+| FX3 | `ogmenu_fx3_v3` | 213 NTSC, 211 PAL | 107 each | `nrsw_fx3_v2` | 4,319 | 199 |
+| FX3A | `ogmenu_fx3a_v3` | 213 NTSC, 211 PAL | 107 each | `nrsw_fx3a_v2` | 4,319 | 199 |
+| FX6 | `ogmenu_fx6_v3` (23.98) | 152 | 36 | `nrsw_fx6_v2` | 1,315 | 72 |
+
+7,848 cases of the Open Gate block and 47,763 of the Noise Reduction block, none failed. The Open Gate cases are each wrong rate, S&Q, each way to be in Super
+35, half states, a failed write at each place, the choice that waits, goes and comes back, both threads at once, and walks of random
+changes compared with a model of the rules. To see that the cases look, the block was broken on purpose: 21 ways on the A7 IV and 14 on the
+FX6, each found by at least one case. "Sony's menu code" is as in section 29; for the Noise Reduction menu it runs with and without the Open Gate item.
+
+**The loader with both new menus on the card (24 December).** Loader 1.9's whole emulation (27.4), the RAM-only try and the installed loader, ran
+on each of the 13 bodies with both menus on the card, beside the body's other features. All 13 end ALL PASS: 120 checks; 119 on the A7S III
+and the FX6, which have one Open Gate module where the others have one for NTSC and one for PAL; 111 in the A7 IV's own run (32.2). In each run
+the modules whose WHEN records fit were applied, the others left out, and the memory the gate left is the interpreter's byte for byte.
+The A7 IV's run failed at first: two of its checks looked for the item under its old name, `ogmenu-v8`. They now take the name from the card's own
+files, and ask the same of it.
+
+**Limits, and what is not known.**
+- No camera has run any of it. The A7C II's two cases are the first to repeat.
+- After 24p, 60p, 24p the A7C II did not record at 24p either. The opening at 60p that failed no longer happens; what it left behind was not
+  traced.
+- Another File Format at the same rate, chosen in movie, may leave the sensor in the mode it runs. If the size went Off there, how the picture
+  looks until movie is entered again is not known.
+- With Super 35 on Auto, an APS-C lens put on in movie mode is seen on the next way into movie.
+- The FX3's restart (32.6) happened at the right rate and is not explained by this.
+- Nor are the ZV-E10 II's. Its state is the USB kit's default one, and over USB that restarted eight of the ten cameras with a clear report, at
+  24p and 25p (zve10ii-open-gate-test issues 2, 3, 4, 7, 9 and 17). The cameras' logs show a deliberate stop in the coprocessor's task
+  `CAM_VD_SEQUENCE` (`0x481c16`), after eleven frames that did not finish; jeromykovatana and donisioloswijk122-oss worked that out in issue 3
+  there, and preston-inter in issue 9, from the program in their own camera. The two that record (issues 6 and 14) crashed after stills and
+  back to movie, which is the item's way in. So the item's words, the guide and the release notes say to leave it Off on this body too. (Section 44: that
+  is no longer its way in there.)
+- The two may be one fault. The FX3's program has the same stop (`0x4092a6`; Maximapple found it, issue 22, and it reads the same in the
+  maintainers' copy). It is what restarted the tester's FX3: they read the
+  log after another such restart, a day later (section 38). The coprocessor keeps that log across a restart. Taking the battery out clears it, and on four other
+  bodies the power switch did too.
+
+## 38. More sizes, rates and formats in the Open Gate item, and what a clip says about itself (2026-12-25; emulated only)
+
+**Why.** The USB kits and their testers had gone past the item: 29.97p on an A7 IV (Max-Sum), an A7S III (mlafx), an FX2 (yanispap) and
+two ZV-E1s (ff-mish, LK-Filmmaker), 4224 x 2816 on the 12-megapixel bodies, 5.7K on the FX30, A6700 and ZV-E10 II, 50p on the FX30 (t2r05) and A6700, HDMI, Full HD and 29.97p on the FX30 (gudelgado1), XAVC S-I 4K, a
+PAL form for the A7S III. The item had one rate a family (24p, on PAL
+25p) in two formats, and its words said so. This section takes all of it in, one row per size.
+
+**What a row offers** stands in the body file, per state: `takes = { "XAVC HS 4K" = ["24P"], "XAVC S 4K" = ["24P", "30P"] }`, in Sony's own names.
+`src/steps.py` finds each format's number and its frame-rate word by those names, the block asks the word of the format in use (section 37), and
+the row's name ends with its rates: `4K 3:2 (24/30p)`. The build ends when a name and the rates differ.
+
+| Camera | NTSC | PAL |
+|---|---|---|
+| A7 IV 6.02, A7C II 2.01, FX2 1.01 | 4K 3:2 (24/30p): 24p: S, HS, S-I; 30p: S, S-I<br>5.7K 3:2 (24p): S, HS, S-I<br>6.9K 1.6x (24p): S, HS<br>5K 3:2 (30p): S | 4K 3:2 (25p): S, S-I<br>5.7K 3:2 (25p): S, S-I<br>6.9K 1.6x (25p): S<br>HD 10-bit (100p): HD |
+| A7R V 4.00 | 4K 3:2 (24/30p): 24p: S, HS, S-I; 30p: S, S-I<br>4K 3:2 (60p): HS | 4K 3:2 (25p): S, S-I<br>4K 3:2 (50p): HS |
+| A7CR 2.01 | 4K 3:2 (24/30p): 24p: S, HS, S-I; 30p: S, S-I | 4K 3:2 (25p): S, S-I |
+| A7S III 5.01 | 4K 3:2 (24/30p): 24p: S, HS; 30p: S<br>4.2K 3:2 (24/30p): 24p: S, HS; 30p: S | 4K 3:2 (25p): S<br>4.2K 3:2 (25p): S |
+| FX3 7.02, FX3A 2.02 | 4K 3:2 (24/30p): 24p: S, HS, S-I; 30p: S, S-I<br>4.2K 3:2 (24/30p): 24p: S, HS; 30p: S | 4K 3:2 (25p): S, S-I<br>4.2K 3:2 (25p): S |
+| ZV-E1 2.02 | as the FX3, and<br>4.2K 3:2 (24/30p) also S-I<br>4K 3:2 300M, 4K 16:9 300M (24/30p): 24p: S, HS; 30p: S | as the FX3, and<br>4.2K 3:2 (25p) also S-I<br>4K 3:2 300M, 4K 16:9 300M (25p): S |
+| FX30 6.01 | 4K 3:2 (24/30p): 24p: S, HS, S-I; 30p: S, S-I<br>5.7K 3:2 (24p): S, HS<br>HD from 6K (60p): HD | 4K 3:2 (25/50p): 25p: S, S-I; 50p: S, HS<br>5.7K 3:2 (25p): S<br>HD from 6K (50p): HD |
+| A6700 2.00 | 4K 3:2 (24/30p): 24p: S, HS, S-I; 30p: S, S-I<br>5.7K 3:2 (24p): S, HS, S-I<br>HD from 6K (60p): HD | 4K 3:2 (25/50p): 25p: S, S-I; 50p: S, HS<br>5.7K 3:2 (25p): S, S-I<br>HD from 6K (50p): HD |
+| ZV-E10 II 1.02 | 4K 3:2 (24p): S, HS<br>5.7K 3:2 (24p): S, HS | 4K 3:2 (25p): S<br>5.7K 3:2 (25p): S |
+| FX6 6.02 | 4K 3:2 (24p), 4K 3:2 Dist.Off (24p) (XAVC-I or XAVC-L) | at 23.98p only |
+
+(S: XAVC S 4K. HS: XAVC HS 4K. S-I: XAVC S-I 4K. HD: XAVC S HD.)
+
+**Where the limits come from.**
+- *What an A7 IV can write.* Max-Sum's runs (a7iv-open-gate-test pull request 36) are smooth up to 567.1 million pixels a second and hold pictures
+  from 573.8 on, whatever the rate and the codec. So 5.7K stays at 24p and 25p (530 and 553; at 29.97p it would be 663), 29.97p gets 4992 x 3328
+  (498), the largest 3:2 size below the limit whose pixels stay square, and a PAL size above 5.7K is left out.
+- *What a sensor can read in a frame*, by each body's own calculator with the steps' tables in place:
+
+| Body | 29.97p uses mode | Sensor frame | Start and read-out | Left |
+|---|---|---|---|---|
+| A7 IV, A7C II, FX2 | `0x880` | 33.367 ms | 33.067 ms | 0.301 ms |
+| A7R V, A7CR | `0x880` | 33.367 ms | 23.000 ms | 10.367 ms |
+| A7S III, FX3, FX3A, ZV-E1 | `0x820` | 16.684 ms | 13.504 ms | 3.180 ms |
+| ZV-E10 II | `0x880` | 33.367 ms | 20.726 ms | 12.641 ms |
+| FX30, A6700 | `0x880`, one period of the sensor | 16.684 ms | 19.578 ms | **-2.895 ms** |
+| FX30, A6700 | `0x880`, two periods (`ogsq880n30`) | 33.367 ms | 19.578 ms | 13.789 ms |
+
+  Sony's own modes leave as little as 0.02 ms, and the A7 IV's row ran for 14 minutes. An FX2 shows what the last column is worth
+  (fx2-open-gate-test pull request 36): on Sony's own row for the mode, 500 1/2 x 2,400, the opened window needs 0.527 ms more than there is, and the
+  camera restarted at REC after eleven unfinished frames; on the row here, 488 12/41 x 2,460, the same FX2 recorded 1,500 pictures in 50 seconds
+  and lost none. The FX30 and A6700 read the full height too slowly for
+  the one period of the sensor that Sony gives a picture there; with two there is time (below). The ZV-E10 II has the time, but its cameras restart with
+  this window at 24p and at 25p (section 37), so it gets no 30p.
+- *59.94p* uses the same sensor mode as 29.97p on the four 12-megapixel bodies, and the encoder has no entry for the taller picture there. The
+  item goes Off for it, as for every rate a size does not have. On the A7R V it is a size of its own (next paragraph).
+
+**29.97p on the FX30 and A6700** (`ogsq880n30`; found by gudelgado1, github.com/gudelgado1/fx30-opengate-4k). The coprocessor's table with a row of 28 bytes for each sensor mode says
+at +8 how many of the sensor's periods one picture takes. Mode `0x880`, 4K at 29.97p, has 1 on these two bodies: 16.684 ms. Its neighbour for four older lenses, `0x890`, has 2 at the same
+rate, by Sony. With 2 in `0x880` the frame is 33.367 ms. The camera's calculator of the stored records is the only code that reads the byte, and no other mode's record changes. So the
+step is that byte and the 19 bytes (A6700: 23) that the calculator then gives the mode's NTSC record. At 25p and 50p the sensor's period is 20 ms, and one is enough. gudelgado1's FX30
+recorded with the same byte in XAVC S 4K and XAVC S-I 4K, no picture lost. No A6700 has run it.
+
+**59.94p and 50p on the A7R V** (lynchseattle, a7rv-open-gate-test pull request 10). The camera's 4K mode for these rates, `0x820`, reads 3840 x 2160 out
+of the sensor two by two (sensor mode `0x45`). `og60_a7r5_v6` sends it to Full HD's read, three by three (`0x47`), opens that to the whole height with the
+sensor's fine window (six register words), and gives it picture records for 3168 x 2112 scaled to 3840 x 2560, the two phase-detect records for
+that read, and the stored record as the camera's own calculator makes it. A frame is 513 1/3 x 2,340 at 59.94p, the time of Full HD's 525 x 2,288 with
+room for the 2,302 rows the records count; at 50p it is 525.55 x 2,740. Run in the camera's own calculator here, with the tables in place, the stored
+record comes out as the step has it, byte for byte at both rates, and no other mode's changes. Start and read-out take 16.414 of 16.684 ms at 59.94p
+(Sony's own row leaves 0.613 ms, this one 0.270) and 16.805 of 20.000 ms at 50p. `ogfile2560_60p_a7r5_v1` is the encoder's 26 rows for the two rates,
+`encmem_a7r5_v1` one word: XAVC HS 4K 4:2:2 10-bit needs 59.0 MB there and gets a block of 50.8, so it takes the one of 100.8, which no other open-gate
+format uses.
+The state is the 24/30p state with these three on top, as in the run on the camera; the hot pixel step in it takes the modes `0x880` and `0x8c0` only.
+The picture records of `0x820` serve two more modes, `0x2c2` and `0x282`: the same two by two read at 23.98p and 29.97p, movie modes both by the
+camera's own mode table. The opened read is Full HD's at 59.94p. All three belong to other formats or rates, for which the item goes Off before Sony
+changes the mode, and the live views for stills are other modes. It is a row of its own, so the 24/30p row writes what it wrote before.
+
+**50p on the FX30 and A6700** (PAL; resaviewsgit's `open_gate_50p_apply` in the A6700 kit, t2r05's port of its encoder rows to the FX30). The 4K 3:2 row takes 25p and 50p, as the states that
+testers ran. The camera's 4K 50p mode is `0x820`. It has the window of 25p, so the exact 3:2 step serves it as it is: 5952 x 3968, start and read-out 19.574 of 20.000 ms (at 59.94p 2.895
+ms would be missing). t2r05 compared the two on an FX30: the same field of view. With four lens types (`0x8017` to `0x8019` and `0x801f`: E 16-70mm F4, E 10-18mm F4, E PZ 16-50mm F3.5-5.6 OSS,
+E 35mm F1.8) the program takes `0x830` instead, with a window of its own: 5612 x 3156. (The A6700 kit's page gives this one as the mode for every lens; it is not.) `ogsq50_a6700_v1` makes it 5612 x 3732:
+16 cells of tables, two picture records and that mode's stored record, whose vertical ratio (137/162) follows the taller window as in the 25p step; `ogsq830_fx30_v1` is the same at the FX30's places.
+No other mode uses any of them. In the camera's own calculator start and read-out take 19.500 of 20.000 ms, against 16.562 for Sony's row. The encoder's 18
+rows for 50p (`ogfile2560_50p_a6700_v1`, 124 places, all in av-cam) are the contributed design's, unchanged, and work with both encoder cores; the FX30's have the same values.
+`encmem` puts the memory blocks of the 4K class in that design's order: XAVC HS 4K 4:2:2 10-bit at 50p needs 59.0 MB of the second block,
+which our 24/25p step leaves at 50.8 and this order makes 100.8. t2r05's FX30, whose step has the kit's order there, restarted in just that format and recorded in 4:2:0, which needs 44.3. What our state leaves out of the contributed one: the rows for slow and quick motion,
+which the camera's memory rule refuses; 8-bit XAVC HS rows and twins of the XAVC S-I ones, which no menu choice we know of reaches; at 24p and 25p a
+level byte of the S-I profiles and a second height word in 17 of XAVC S; and a word for playback. Run on the camera's own av-cam, `libmpr.so` and
+codec program with exactly the item's bytes: of 1,856 requests every 50p one at 3840 x 2560 finds the row it found at 3840 x 2160, and every other
+gets the answer it had before; all 51 changed rows, at 25p too, fit their memory blocks, and three of the 50p ones would not without the new order;
+the encoder's start block and the MP4 headers take 3840 x 2560. The hot pixel step acts in mode `0x830` too: in 24 cases with its window the routine
+finds every marked pixel, where the camera's own code alone misses some in each; in 20 with Sony's own windows it changes nothing.
+
+**The FX30's encoder rows: XAVC HS, XAVC S-I and 8-bit** (gudelgado1, jeromykovatana, idontcare001). The kit's step `ogfile2560_hs_s_fx30_v2` makes 29 rows taller, 12 of them of the 24p
+class. gudelgado1 lists that class's 18 others (fx30-open-gate-test pull request 39). Six of them are HEVC 4:2:0 8-bit; they are in (`ogfile2560_hs8`). The other twelve are slow-motion rows with 120 pictures in. The
+camera's own rule for the encoder's memory refuses those at 3840 x 2560, and the item goes Off in S&Q, so they are not. XAVC S-I 4K (`ogfilesi2560`) has six rows, at 23.98p, 25p and 29.97p, and row 9 of
+`libmpr.so`'s table. Our FX3 step, moved to the FX30 by idontcare001, had stopped the camera: they found that both the level (51) and the number of lines for each of the two
+encoder cores must change with the height (issue 18 there). gudelgado1's values, 1280 lines and level 60, record on their FX30; jeromykovatana's design for it (pull request 37) has the same.
+With `encmem` 4K 3:2 has the memory order that gudelgado1's own state has.
+Run with exactly the item's bytes on the camera's own av-cam, `libmpr.so` and codec program: 29 rows by the 24p and 25p steps, 26 more on NTSC and 30 more on PAL; 1,856
+requests find what they should; every row fits its memory block, and without the new order just the three rows of XAVC HS 4K 4:2:2 at 50p would not; the MP4 headers say 3840 x 2560.
+*XAVC HS 4K at 24p in the 4K 3:2 row:* up to 0.3.1 it was left out, because three testers' cameras restarted on the change from XAVC S 4K in movie (issues 1, 5 and 10
+there), while a fourth recorded (12). gudelgado1's camera, with their own state, changes between the three formats in movie and goes on. What restarts the camera is not shown. The rows and the memory order above are one
+difference between the two states, the focus rows' record below another.
+
+**HDMI at 3:2 on the FX30** (`hdmi32`; gudelgado1, fx30-open-gate-test pull request 38). Six places in the coprocessor's program that give HDMI its picture's window, 58 bytes, here as 17 whole
+words with 5 guards. With HDMI Info. Display Off the picture gets 1620 x 1080 of a Full HD output and 3240 x 2160 of a 4K one, with it On 1216 x 810 and 2428 x 1620, and the frames for
+focus and tracking follow. The words for On replace Sony's own De-Squeeze correction for that case. The rear screen, stills, the menus and playback keep Sony's way.
+
+**Full HD from the whole 6K width, on the FX30 and A6700** (`hd1080pos`; gudelgado1, fx30-open-gate-test pull request 34; the A6700's places by jeromykovatana, a6700-open-gate-test pull request 21).
+Two functions of the coprocessor choose the sensor's mode, one for the live view and one for a recording. For Full HD at 59.94p and 50p they name `0xb20`, which reads 1984 x 1116 by leaving
+out two of three lines and columns. Four instructions name `0x820` in its place, the mode of 4K at these rates, whose 5952 x 3348 the camera scales down to 1920 x 1080. Sony's own window leaves
+0.105 ms of a frame at 59.94p; the tall one would not fit. So it is a row of its own in Sony's 16:9 shape, and it has no other step.
+
+**Full HD at 100p in 10-bit, on PAL** (Max-Sum, a7iv-open-gate-test pull request 37; A7 IV, A7C II, FX2). Not open gate: the picture stays Sony's 16:9. Sony's
+Full HD mode for 100p, `0xae0`, converts in 10 bits and the encoder's row for 100 Mb/s is 4:2:0 8-bit. `hd100pal` gives the mode the column of its 50p
+neighbour `0xb20`, which converts in 12 bits (six cells, each with the value the body's own mode `0xb20` has), the timing row 489 x 1,472 and its stored record as
+the camera's own calculator makes it: 52 of 348 bytes on the A7 IV, 62 of 368 on the other two, and no other mode's record changes. `hd100pal422` is six
+places of one encoder row and its profile, with the values of Sony's own 4:2:2 10-bit Full HD rows. Start and read-out take 9.985 of 10.000 ms. The A7C II
+and FX2 have a 50 Hz row of their own, 500 x 1,440, with which 0.207 ms would be missing, so they get the A7 IV's; their 29.97p already runs on
+a line of 488 12/41. The A7 IV's sites and record come out of the calculator exactly as Max-Sum's design has them. Checked on each body's own av-cam: the search over all its
+689 to 691 encoder rows answers as before, the changed row is found by its own request, it fits its memory blocks, and the encoder's start block takes the
+changed profile. With the Record Setting on 60M another encoder row serves the clip and it stays 4:2:0 8-bit. The MP4's header takes profile, chroma and depth from the
+recording's settings, not from the stream, so it goes on saying High 4:2:0 8-bit; Max-Sum's clips opened right in ffmpeg. No 120p on NTSC: 8.34 ms are too short.
+
+**About 300 Mb/s in 4K on the ZV-E1** (Maximapple, zve1-open-gate-test pull request 38: `hbr_zv_v1`, here byte for byte). 160 places in the encoder settings of 40
+recordings, all at 3840 x 2160 with long groups of pictures at 23.98p, 25p and 29.97p. The 16 that have 97 Mb/s and more in Sony's file get the values of the 4.2K
+step; the 24 smaller ones (33 to 70 Mb/s) get 200 Mb/s. With those values 4.2K recorded on six ZV-E1s, at 25p for four minutes in one take (danyelurdea777:
+6,012 pictures at about 273 Mb/s, none lost) and at 29.97p for a minute at 295 Mb/s (LK-Filmmaker), and on two FX3s, at 25p for 17 seconds at 282 Mb/s (Titu63) and at 29.97p at 300 (SamuelAleks). Two rows use it: 4K 3:2 300M has all of the 4K 3:2 row but the step for XAVC S-I,
+whose settings this does not touch, and 4K 16:9 300M has nothing else. Checked with the camera's own programs, with the step alone and on top of the 3840 x 2560 steps: no byte
+of the table that a request is matched against changes; the encoder's start block takes every one of the 40 at both sizes; each keeps the memory blocks it had.
+Ran over USB on its author's camera in two short clips. Pull requests for six more cameras (A7 IV, A7C II, A7S III, FX3, FX3A, FX30) have ports of it. None has run:
+not taken in.
+
+**XAVC S-I 4K at 4.2K on the ZV-E1** (`ogfilesi4224_zv_v1`; after Jungly78's step, zve1-open-gate-test issue 60). Made by the rule of the 5.7K step that ran on an A7
+IV, not from the patch in that issue. Sony's XAVC S-I profiles all have one relation to their picture: a buffer word of 1.5 times the width and half the height in
+whole rows of 16. The new raster gets the same relation. The bits of a picture are Sony's times 1.43, as the pixels are, in whole blocks of 4 KiB: 14,454,784
+in place of 10,080,256, which is 346.6 Mb/s at 23.98p, 361.4 at 25p and 433.2 at 29.97p; Sony's own XAVC S-I at 59.94p has 604. Forty places: the XAVC S-I row
+of `libmpr.so`'s size table, and in av-cam six encoder rows with their profiles. The three profiles that no menu setting asks for keep Sony's bits. Run in the
+camera's own programs: each of the six is found by its request, on NTSC and PAL, and in 1,738 requests every other one finds what it found; the encoder's memory
+blocks hold it; its start block takes 1,408 rows for each of its two cores and the new number of bits; the MP4 header says 4224 x 2816. That need of memory is worked out with
+the A7 IV's codec program, the ZV-E1 has another. Jungly78 found over USB that one row must stay stock: with their unit row changed the camera restarted at REC. The step leaves it.
+
+**The focus rows' controller gave the receiver the stock number of lines (`zafrec`).** Himpq, a6700-open-gate-test pull request 32. The receiver of the sensor's data has 17
+words for the timing of a picture's lines. The coprocessor writes them from two places: `SplitEEController` for the picture, from the record a sensor step
+changes (+0x274), and after it `ZpdController` for the focus rows, from a table of its own (`ZafSgcTable`; the words are at +0x88 of its records). No open gate had touched
+the second. On the way from stills into movie the receiver was therefore left with Sony's number of lines: on the FX3 2,515 where 3,059 come. Himpq's A6700 then showed a
+pink strip over a black band; the purple pictures with a black bar in fx3-open-gate-test issue 9 and a7siii-open-gate-test issue 3 are the same fault, by the looks of it. Seven
+words cured it on that A6700 (PAL, both sizes).
+- *The rule.* Where the focus rows are read with the picture, Sony's second record holds the first one's 17 words. Where they come in front of the picture, it keeps its own
+  lead, and the total and the last word follow from the picture's rows. All of Sony's own pairs in the modes a size uses obey it, on all 13 bodies.
+- *The steps.* Each second record gets what the rule makes of the size's picture record: 2 to 5 words on the A7 IV, A7C II, FX2, A7R V, A7CR, A6700, FX30 and
+  ZV-E10 II, 9 on the A7S III, FX3, FX3A and FX6, 17 in two records on the ZV-E1. On the A6700, with the kit's usual window, that is exactly Himpq's seven, and one more, in the second record for 50p; with the exact 3:2 window it has now, the
+  four for 24p, 25p and 50p have the FX30's values. Mode `0x830` has four of its own on both. The words that the A7R V's 60p step sets itself are left to it.
+- *Checked* with Sony's own code from each body's program: the routine that picks a record for a drive mode, and the one that writes a record into the receiver.
+  Untouched, both records give the same 17 values in every mode; with the sizes as they were, they differ in every 3:2 row; with `zafrec` they are the same again in all.
+
+**A size goes Off for RAW output.** Sony's modes for RAW output to a recorder (`0x2820`, `0x28c0` and their neighbours) take the same records as the movie modes a size
+changes on the A7S III, FX3, FX3A, FX6 and ZV-E1, and one of them on the A7R V. No size was made for them. Sony's menu code asks two settings for this, RAW Output on
+and a recorder connected that takes it; `src/steps.py` finds both in the function named in the body file and refuses one that asks for anything else. They are now one
+more reason not to fit (section 37). The A7 IV and A7C II have no such output. Not known: whether the camera runs one of the block's steps when a recorder is plugged in
+during movie.
+
+**The FX3's restart: which stop it is.** Stormbreaker-248 read the kept log after one (issue 22, 25 December): `CAM_VD_SEQUENCE`, pc `0x4092a6`, the deliberate stop
+after eleven unfinished frames (section 37), 305 seconds after the coprocessor's start; the camera was at stock again afterwards. The program counts a frame there when the live view's or a picture
+half's first stage is still busy at the check and one of two marks is set. One mark is set with the message "Lost CamCoreL0 out". That this message is not in the log says
+nothing: that log takes none of the messages of its kind (an A7 IV's, read after the same stop, has not even the one every start writes). A receiver that expects 544 lines fewer than come is a good candidate for frames
+that do not finish, and the picture was pink. Not shown. No FX3 has run this version. Section 44 has what the testers' reports say about the way into movie.
+
+**The A6700's exact 3:2 window, and a 5.7K that is no enlargement (`ogsq32`, `og57n32`).** Up to 0.3.1 the item had that kit's default state, whose window is 5952 x
+3876 from sensor row 214. Stored as 3:2, its picture is 2.4% too tall, which no text of ours said. Both sizes now read 5952 x 3968 from row 94, the window of the
+FX30 and the ZV-E10 II (the kit's `open_gate_3x2_test`). Two A6700s recorded with it over USB at 25p: TaoirTTV's 696 pictures in XAVC S 4K, antodellarte's in
+XAVC S-I 4K.
+- *5.7K.* The kit's own state enlarges the first scaler's 4336 x 2438. TaoirTTV's design (contrib/real57-og57n32 in that kit, pull request 8) has it give out
+  5760 x 3840. Its two picture records of 3,000 bytes are the FX30's (`og57n_fx30_v1`, which recorded a clip of 75 minutes), but for three words that hold addresses of
+  the program and differ in the stock files too; its 52 sensor cells are `ogsq32`'s. It is taken byte for byte. On their A6700 it recorded 372 pictures in XAVC
+  S-I 4K at 25p, none lost, and the camera's log showed the second scaler taking all 5760 x 3840. The camera got very hot. Their comparison with the enlarged
+  picture did not show clearly more detail.
+- *Time*, by the camera's own calculator: the taller window leaves 1.277 ms of a frame at 24p (before: 1.723) and 0.426 ms at 25p (0.867). Those are the FX30's
+  numbers. With the four older lenses named above both cameras take another mode at
+  24p, `0x8d0`, which leaves 0.152 ms. Sony's own modes leave as little as 0.02, but no run with one of these lenses is known.
+- *The rest stays.* The raw write buffer's 3,980 rows hold the first stage's 3,976; output size, encoder rows and screen step are the same. The hot pixel steps read
+  the window from the sensor's settings, and their emulation had used this one from the start.
+
+**5.7K on the A6700 without B pictures.** The kit's contributed 5.7K step was the only one left that records XAVC S and XAVC HS with B pictures (three
+pictures to a group), and resaviewsgit writes that these formats may lose pictures at that size. On the A7 IV the same setting repeated 2 of every 12
+pictures, and groups of one cured it. `ogfile57m1_a6700_v1` is that change in the A6700's tables: 70 bytes for the 35 recordings of that size, and the
+instruction of `libmpr.so` that says where an HEVC clip without B pictures starts. In the camera's own programs, run in an emulator, 1,856 requests find the
+recording they found before, all 35 have no B pictures and fit the encoder's memory, and only the picture grouping in the start block differs.
+
+**The A7CR's sensor window.** The A7R V's state has had lynchseattle's `vwin_a7r5_v2` from the item's first version on (a7rv-open-gate-test pull
+request 6; the open gate as that kit first had it read the 16:9 band only). The A7CR's had nothing like it, though it has the same sensor and its
+tables hold the same values at other places. `vwin_a7cr_v1` is made from the A7R V's step by rule: five changed cells and 13 guards, each found in the
+A7CR's own program, the cells with the same values before and after. With it goes the A7CR kit's step with the real rows, `ogh2560_a7cr_v1`, as on the
+A7R V.
+
+**The FX6's error `E95-311`, and its lens correction (`e95quiet`, `nodist`).** With open gate both FX6s that recorded showed `E95-311`, with beeps and a blinking lamp, until
+they were switched off, and went on recording. In the coprocessor's program the routine at `0x454864` sends the camera's self-diagnosis codes. Its table is at `0xe4f274`, and an
+entry of `0x7fffffff` ends it (`0x4548b8`). Entry 1, `0x11395311`, is asked for once after each start, when a picture of the sensor's first stage did not come out in time ("FW: Lost
+CamCoreL0 out", `0x40fd54`; the sensor's link is then started again, "FW: S-Ele Refresh!", `0x40fc48`). It is the event at which the FX3 and the ZV-E10 II stop after eleven times; the
+FX6's program has no such stop. Every body has the routine, but of the 13 only the FX6's table has a code there. zayday2255's step for the kit (fx6-open-gate-test, pull
+request 3), which ran on their FX6, has two words:
+- *The first puts `0x7fffffff` into entry 1.* It is `e95quiet`, in both 3:2 sizes. The notice is gone; the lost picture is not cured. The event stays in the camera's own log.
+  The program asks for the code once after a start, so a notice that was left out is not made up for later, with the item on Off either.
+- *The second sets two bits of a test switch of Sony's,* `0x01626dc3`. One leaves out the two tables of the lens distortion correction (`0x423196`, `0x9d762c`), the other clears its
+  places in the four pictures (`0x43378c`). On that camera two of every four pictures had a black strip at the top. A clip of the other tester's, Mininoob's, has none
+  in all its 472 pictures. The correction keeps its places for four pictures in turn, which would fit; that it makes the strip is not shown. So this is in a second row only.
+- *That byte is saved.* It lies in the first of the coprocessor's 16 areas that the camera writes to its storage at a normal switch-off (item `0x30072`, the block of section 36's 5.7K
+  byte), so with it set the correction stays off after a battery pull. The block's emulator refused the state for it. `nodist` changes the three instructions that ask for the two bits
+  instead, one byte each: `ands` becomes `orrs` twice, `bmi` becomes `b`. Sony's own instructions at the three places were run as they are, with the switch, and with the changed
+  instructions, at the third with all 16 mixtures of missing pictures: the last two do the same. A fourth place that reads the byte asks for another bit.
+- *A camera the kit's `--fix` has run on* keeps the byte. The item takes `0x18` for the camera's own 0 and puts the 0 back with the next size (`[[leftover]]`, as in section 36).
+- *Not known.* The FX6 steps that ran on cameras change tables only; a changed instruction of the coprocessor has run on other bodies, not on an FX6.
+
+**The hot pixel step on the 61-megapixel and the APS-C bodies (`ddxcopy`).** Section 36 brought `ddxbase` to nine bodies and showed that it leaves Sony's own
+modes alone. What it corrects in open gate was not looked at then, but for the FX2. Run in each body's own program and held against Sony's own functions for
+a read-out (unpack, convert to its pixels, cut to its window), it is right on six bodies and wrong on three:
+- *A7R V:* the open-gate modes join 2 x 2 pixels of the sensor, and the list of the whole sensor names the single ones. In one list with 491 pixels in the
+  picture 478 were missed and 322 others corrected.
+- *A6700 and ZV-E10 II:* the picture begins at column 134. The hardware's origin holds a multiple of 4, so every place is 2 columns too far to the
+  right. The FX30 has the same window, and Maximapple's step for it has a second routine for that; the steps contributed for these two bodies had
+  none. (With four older lenses the A6700's 50p window begins at 304 and is right.)
+- *FX30:* right in the modes its kit knew. At 50p with those four lenses it did not know the mode: nearly every correction missed. Three words of Maximapple's routine are changed for it
+  (`src/hotpixel/README.md` has them), as in Maximapple's step for the A6700. 1,012 loads of all else give the same as before, 264 of open gate are right.
+
+`ddxcopy` takes the place of the one call with which Sony's loader has a list copied into the hardware's memory. It first looks whether the list comes
+from `ddxbase` (the list's record then lies at one place on the stack); if not, Sony's copying routine does its work. If so, it writes the entries as
+Sony's functions would have made them for this picture: moved by the 2 columns, and on the A7R V taken to the joined pixel first (column 2 x (X / 4) +
+X mod 2, the row the same way). The A7CR, which had no hot pixel step, now has both; its `ddxbase` is made from the A7R V's source.
+
+| Body | `ddxcopy` | Open gate against Sony's functions | All else as in the untouched program | Failed |
+|---|---|---|---|---|
+| A7R V | 516 bytes | 1,024 | 204 | 0 |
+| A7CR | 496 bytes | 768 | 180 | 0 |
+| A6700 | 372 bytes | 2,048 | 356 | 0 |
+| ZV-E10 II | 372 bytes | 924 (the same rule in Python: this program has an older form of those functions) | 332 | 0 |
+
+With each instruction of both routines left out once, 775 of 831 copies fail these checks; the other 56 do the same work (an early way out, copies of
+a value that is there already). The states with `ddxbase` alone (`ogmenu_r5_v2`, `ogmenu_a67_v3`, `ogmenu_e10_v2`) were on the work branch only: no
+build was made from it, and 0.3.1 has no hot pixel step.
+
+**Whose steps.** The sensor and encoder steps for 29.97p and for 4992 x 3328 are Max-Sum's on the A7 IV and mlafx's on the A7S III; the other bodies'
+follow them at their own places. For the FX2, Maximapple and yanispap had arrived at the same bytes. For the ZV-E1, Maximapple had too, for the encoder; the sensor's timing there gives a picture the same length in other numbers. 4224 x 2816 is the kits' corrected state, on the
+ZV-E1 with the output planes of Maximapple's `dmm7slot_zv_v5`. The A7S III's PAL steps join the cells that ran there with the 50 Hz timing row and
+stored record that ran on a PAL FX3. `og4992cp_v2` stands in for Max-Sum's first step, which sets the byte of section 36 that the camera saves.
+
+**What had to change in the block (`menu.c`, `ogmenu.py`).**
+- *Room.* With every feature on the card, the FX2's and the A7C II's cards had filled the loader's code slot (61,440 bytes). The big tables (the
+  states' bytes, their guards, the item's own records) now lie in data pages behind the block's own, where the loader has room for a megabyte; those
+  two cards now take 40,960 bytes of the code slot. The card writes them before anything of Sony's points at the block. Nothing writes them
+  afterwards, but they are plain memory of the camera's app, so every piece of work on the camera begins with their sum: with one wrong byte the block
+  reads and writes nothing (error 14, and the item is not listed). The model has those pages read-only in every case.
+- *Two sensor modes in one state.* 23.98p and 29.97p run in different modes, each with a stored record. A step may bring the record of any mode the
+  family names (`mode`, `more`).
+- *A byte two steps write.* The 24p and the 29.97p step both turn one pair of picture records to the same values. Within one state a later step may now write
+  what an earlier one wrote (it goes on top of the earlier value, or says the same). Two different values still end the build.
+- *A third row on the FX3, FX3A and FX30.* The hidden leaf the item takes over there has two rows. The third (on the FX30 the fourth too) is an option of another hidden leaf:
+  Sony's read-only table from option to leaf gets the item's number for it, through the same way as the leaf's page, and gets its own back when the
+  item is not listed. Sony's menu code, run with it, does not show that other leaf before or after.
+- *A state with a 16:9 picture* (`shape` in the body file: Full HD at 100p). It has no output size step, so on level 16 it is what Off is, and it asks for
+  neither the rear screen's 3:2 view nor the raw write buffer's words. Coming from a 3:2 size it turns the screen back. A body without such a state gets the
+  same block as before, byte for byte.
+- *A state that changes the encoder's settings alone* (the ZV-E1's 4K 16:9 300M). On levels 5 and 16 it is what Off is. So after the power switch it is still whole,
+  where the others are half gone; with the dial on movie it goes Off like them, because the main processor's side is put back there without looking at the
+  coprocessor. For this row the model learned to see the writes to av-cam.bin's settings too, so *nothing is written* now means that file as well, on every body.
+- *A state that changes the sensor's mode alone* (HD from 6K). On level 19 it is what Off is. After the power switch nothing of it is left, so with settings it is not made for there is nothing
+  to take out, and with the right ones it is put in place again on stills or on the next way into movie. The model's cases for the time after the power switch had taken for granted
+  that a size leaves its half on the main processor's side; such a state has cases of its own now.
+- *The rear screen's guards.* Before each write of the screen's words the block looks at the bytes beside them. On the FX30 one of the HDMI step's words lies in such a window, so the
+  builder cuts the bytes that a size writes out of the windows. Nothing else changes in the camera files of the other twelve bodies. A size that writes a screen word, or guards one, ends the build.
+- *A recording is noticed in every File Format.* Sony has one Rec Frame Rate item per format and greys only the one in use while the camera records. The
+  item read three of them (XAVC HS 8K, XAVC HS 4K, XAVC S 4K; section 36), so with XAVC S-I 4K in a row a recording in that format would have gone unnoticed:
+  a choice made during it would have been noted for the next way into movie instead of refused (nothing is ever switched on in movie). Found in our own
+  check, before any version with it was published. All twelve bodies' lists now hold the six or seven formats the camera has. The builder reads on the camera's file which format each item stands for (it compares the File Format with one number)
+  and which setting's greying it reads, by Sony's name for that setting. It also finds every such item in Sony's menu by itself; a list that lacks one ends the build. The
+  block's cases now run Sony's own two functions of each item, not a stand-in.
+  The Noise Reduction menu (sections 37 and 39) and the De-Squeeze menu (section 42) go by the same list and refuse a choice while the camera records. When it changes, both have
+  to be built again; a test of each says so.
+- *A state is named whole.* On the ZV-E10 II 4K and 5.7K share one sensor step, so one level alone cannot say which of the two is in place. The block now
+  names a state by all its levels first.
+
+**What a clip says about itself (`clipinfo`).** In open gate the camera wrote `3840 x 2160`, `16:9` into Sony's information file and the codec level of a 2160-line picture into the MP4's header.
+jeromykovatana was the first to publish the places (zve1-open-gate-test, pull request 10). lynchseattle (a7rv-open-gate-test, pull request 9) and Maximapple
+(`xml3x2`, nine kits) had each built a repair there, and both ran on cameras. The form
+here is made from both, for the twelve bodies with Movie Settings, and every size carries it:
+
+- *Three calls in `libmpr.so` lead to a short routine first.* One runs once, when a recording's information file is set up: if the clip is 3840 wide
+  and its row in the camera's encoder table has more than 2160 lines, the row's width and lines go in and the aspect ratio out. The other two run
+  where the MP4 writer takes the H.264 and HEVC parameter sets: the level in the header becomes the one in the parameter set.
+- *The size is read from the live table, the level from the stream.* So one pair of steps serves every size and rate, and a clip of Sony's own
+  sizes stays as it was, byte for byte. A fixed level, as in the earlier forms, is right for 3840 x 2560 only: the larger sizes' streams say 6.0 or 6.1.
+- *No aspect ratio.* Sony's reader knows five texts. With `3:2` every question about the clip ends in an error, and the function behind the clip list
+  and Recover Image DB gives no record for it; without the text all is read as with `16:9`. The same on all twelve bodies.
+- *Where the routines lie:* in the zeros between the end of the library's code and the end of its last page (92 bytes on the A7S III, 172 on the
+  ZV-E10 II, 260 and more on the others; 224 are used). The zeros are guards. The A7S III has room for two routines only; its HEVC level comes from
+  three changed words of Sony's own level function, which then has the right answer for 2560 and 2816 lines.
+- *The way in* is one aligned `bl` that becomes another `bl`: a change ARM allows while another core runs the place. The routines use no stack, take no
+  lock and call nothing but Sony's own function at the end. They go in before the calls and come out after them (`hooks`, as in section 36).
+
+*Checked* on each body's own `libmpr.so` in an emulator: the writer of the XML, the MP4 writer with whole files, Sony's level function and Sony's own readers, with
+the pair alone (98,466 checks) and with the bytes of the finished item for all 66 sizes, NTSC and PAL (117,795 checks, 3,851 MP4 files); none failed. Of 600
+routines with one instruction left out or changed 598 were noticed, the other two do the same; so were all 13 calls that were missing or wrong. The source, the finder of the places and the emulator are in `catalogue/features/open-gate-menu/src/clipinfo/`.
+
+**5.7K clips in the camera** play on the FX30, A6700 and ZV-E10 II with the steps of section 36, whose table names them now.
+
+**Checked.** The cases of section 37 for every size, rate, format and state of the new files, from each state to each other, with a failed write at each place, a wrong
+byte in the tables' pages, and the borrowed third row on the FX3, FX3A and FX30; and Sony's own menu code of each body with the item in it.
+
+| Body | Design | Block cases | Sony's menu code |
+|---|---|---|---|
+| A7 IV | `ogmenu_v10` | 712 NTSC, 710 PAL | 128 each |
+| A7C II | `ogmenu_c2_v5` | 734 NTSC, 733 PAL | 133 each |
+| FX2 | `ogmenu_fx2_v5` | 730 NTSC, 727 PAL | 133 each |
+| A7R V | `ogmenu_r5_v4` | 386 NTSC, 385 PAL | 128 each |
+| A7CR | `ogmenu_cr_v4` | 370 NTSC, 365 PAL | 133 each |
+| A7S III | `ogmenu_s3_v4` | 572 NTSC, 567 PAL | 128 each |
+| ZV-E1 | `ogmenu_zv_v4` | 783 NTSC, 775 PAL | 133 each |
+| FX3 | `ogmenu_fx3_v4` | 547 NTSC, 538 PAL | 123 each |
+| FX3A | `ogmenu_fx3a_v4` | 547 NTSC, 538 PAL | 123 each |
+| FX30 | `ogmenu_fx30_v5` | 601 NTSC, 602 PAL | 127 each |
+| A6700 | `ogmenu_a67_v5` | 669 NTSC, 670 PAL | 133 each |
+| ZV-E10 II | `ogmenu_e10_v4` | 686 NTSC, 684 PAL | 133 each |
+| FX6 | `ogmenu_fx6_v4` | 258 (23.98) | 36 |
+
+14,889 cases of the block, none failed.
+
+**Not known.** Nothing of this ran from a card. Full HD at 100p in 10-bit ran over USB on one A7 IV; on an A7C II and an FX2 it has not, and nobody has
+played such a clip in the camera. The ZV-E1's 300 Mb/s in 4K ran over USB for 6 seconds at the most, in one format. 29.97p ran over USB on an A7 IV, an A7S III and an FX2, on the FX2 for 50 seconds, and with gudelgado1's own tool on an FX30, there in XAVC S-I too; on
+an FX3A with ImweBa's loader (sizzune); at 4224 x 2816 on an FX3 (SamuelAleks), an FX3A (Sanm7r) and two ZV-E1s (ff-mish, LK-Filmmaker; zve1-open-gate-test issue 66), and on
+LK-Filmmaker's at 3840 x 2560 in XAVC S-I 4K. The ZV-E1s had Maximapple's steps: in LK-Filmmaker's runs the encoder's bytes, 1,606, are the ones here, and the sensor's timing gives a picture the same
+1,201,200 clocks as 313 x 3,836, not as the 313 x 3,828 of the A7S III and the FX3, which this item has. At that rate no A6700 has run, no FX3 at 3840 x 2560, and not the ZV-E1's row 4K 3:2 300M. XAVC S-I at 4.2K ran over USB on two ZV-E1s, with Jungly78's bytes, not with these; one of the two restarted once in an XAVC HS recording after a change from
+XAVC S-I in movie (i30mb1). `zafrec` ran on one A6700, with the words for the kit's usual window, and on no other body. 59.94p ran on one A7R V, over USB, in one format; 50p there on none. 50p ran over USB on two A6700s, in
+short clips, and on an FX30 for up to 11 minutes 46 seconds (t2r05); in XAVC HS 4K 4:2:2 not at all. Full HD from 6K ran on one FX30 at 59.94p, in two clips of 6 seconds. HDMI at 3:2 ran on two FX30s. XAVC HS 4K at 24p in the
+FX30's 4K 3:2 ran with other settings than the item's: whether the change of format in movie still restarts an FX30 is open. The A6700's exact window ran at 25p only, its full 5.7K read-out in one clip. Its 5.7K without B pictures, the A7CR's sensor window and the hot pixel steps on the four bodies above ran on no camera (a tester
+can see the last one with the lens cap on, at ISO 12800). Whether the A7C II's sensor keeps up with 0.3 ms to spare is not shown there: it is the
+sensor and the row of the A7 IV and the FX2, whose do. The 4.2K, 5K and 6.9K clips do not play in the camera. Heat, long clips and card speed were not
+looked at.
+
+## 39. Roll Lock, in the Noise Reduction menu (2026-12-25; emulated only)
+
+**What it is for.** An anamorphic lens squeezes the picture sideways. When the stabiliser turns the sensor behind such a lens, straight lines come
+out slanted once the picture is stretched again. Maximapple found five instructions of the stabiliser's program that keep the sensor from turning
+and leave its other movements alone, and built them as a step of the USB kits ("4-Axis Anamorphic IBIS Roll Lock"). It ran on one ZV-E1: the camera
+went on as usual, but whether the roll was held could not be told on its screen.
+
+**What the item does (`nrsw_*_v3`).** A sixth item after the five of the noise reduction, `Roll Lock`, On or Off. Off is Sony's own way, and how it
+starts. The five places are one part, all or none; the four parts of the noise reduction never touch it, and it never touches them.
+
+| Order | Sony's instruction | Changed to | What happens |
+|---|---|---|---|
+| 1 | `beq`, after the roll filter's first check | `nop` | the filter always takes Sony's own path for an axis that is held |
+| 2, 3 | `ldrh`, twice | `movs #0` | the function that hands out the filter's first two values gives 0 and 0 |
+| 4, 5 | `ldrsh.w`, in two functions | `mov.w r0, #0` | the two functions that hand out the roll angle give 0 |
+
+- **The stabiliser runs while they are written.** So the order is the kits' both ways, the filter first, and every moment between two writes was looked
+  at. In every mixture of the five a reader gets the filter's value, its last one, or 0. The coprocessor may go on using an old copy of an instruction
+  for a while; that is one of these mixtures too.
+- **The way back.** The filter has worked out a new pair before anyone is handed one, and starts softly, as after Sony's own hold.
+- **A write that fails** puts back the ones before it, the last one first.
+- **What the builder checks:** the code around the five places on each body (the filter's start with its path for a held axis, and the three functions,
+  all but the addresses in them), beside the bytes themselves.
+- **Lost, like the noise reduction,** when the coprocessor starts again: the block writes it after the next mode step. A battery pull ends it.
+
+**Where it is not.** The FX2 and the ZV-E10 II have newer stabiliser code, and the change would need three places there. The FX6 holds the same code as
+the others, but as far as we know its sensor does not move, so an item would only promise something. The FX3, FX3A and FX30 give the item a hidden leaf
+of Sony's (582); on the other bodies it takes the next free number.
+
+**What ran.** The block's cases with the roll lock beside every state of the noise reduction, from every half-written state, and with a write that fails
+at each of the five places; the camera's own roll code out of `cpapp-b.bin` with the five places in all 32 mixtures and after each single write; Sony's
+menu code with the longer page. Not shown: whether the sensor really stops turning, and what it does to photos.
+
+| Body | Design | Block cases |
+|---|---|---|
+| A7 IV | `nrsw_v3` | 10,749 |
+| A7C II | `nrsw_c2_v3` | 6,832 |
+| A7CR | `nrsw_cr_v3` | 6,640 |
+| A7R V | `nrsw_r5_v3` | 6,832 |
+| A7S III | `nrsw_s3_v3` | 8,728 |
+| ZV-E1 | `nrsw_zv_v3` | 8,891 |
+| A6700 | `nrsw_a67_v3` | 6,699 |
+| FX3 | `nrsw_fx3_v3` | 8,871 |
+| FX3A | `nrsw_fx3a_v3` | 8,871 |
+| FX30 | `nrsw_fx30_v3` | 6,783 |
+| FX2, without the item | `nrsw_fx2_v3` | 4,506 |
+| ZV-E10 II, without the item | `nrsw_e10_v3` | 3,389 |
+| FX6, without the item | `nrsw_fx6_v3` | 1,322 |
+
+89,113 cases, none failed.
+
+## 40. The battery percentage on every screen of the FX3, FX3A and FX30 (2026-12-25, issue 29; emulated only)
+
+**Why.** The feature's changed words show the number where Sony's battery display has a place for it. On these three bodies playback, the
+clip index, the menus and other screens have none: 193 screens show the battery as a plain picture. Stormbreaker-248 found that Sony's battery
+display can stand in that picture's place, and ran it on an FX3 over USB. Their code is written over some of Sony's error routines and
+reached by changed branches.
+
+**How it is reached here.** A block of 912 bytes in the code slot, the same on all three bodies; no data slot. A branch cannot lead to it,
+because its address is not known when the card is made. Both ways in are pointers in `appFw.so`'s data (`ptr` records): the entry for a plain
+picture in the table of functions that make a screen's parts, and "bring yourself up to date" in the battery display's own table. They are
+written last, the second one first, so a display made in a picture's place always finds the changed function. A third word shows the
+number on the 11 screens that have it as text.
+
+**What it leaves alone.** A Sony battery, a battery that reports nothing, 0 %, and power over USB: there every display is Sony's. The four
+places that ask whether the owner has confirmed a battery that is not Sony's are found in the camera's file, written down, and refused as a
+target.
+
+**Checked.** Each body's own display code was run, as in the file and with the records applied: 9,192 cases on the 193 screens, 4,320 on the
+battery displays, 2,418 changes of battery, 1,232 on the text screens, 224 on the list of settings and 48 of the caution; none
+failed, and 20 wrong changes were each noticed. The pictures themselves are not drawn, so a small overlap with a neighbour would show on a camera only.
+
+## 41. Bright Monitoring with the Focus Magnifier: the contributed change had no effect (2026-12-25; emulated only)
+
+**The fault.** The change set one of Sony's feature flags (`exclusive_focus_mag_during_bright_monitoring`) from 1 to 0. The part of the program
+that decides which settings exclude each other (`exclusion::exclusion_manager`) reads that flag once, when the camera application starts,
+and works with its own copy. A card comes later than that, and so does a computer.
+
+**The repair (recipe version 3, `brightmag_*_v2`).** One rule in that part's table asks for the magnifier's state and acts on Bright Monitoring.
+For its two values "open, in stills" the table names a block of two actions: On is barred, and the key is locked. The feature changes
+those two entries, which are looked up each time the magnifier opens or closes. On ten bodies the entry becomes empty, because another rule locks
+the key as well. On the A6700 and the ZV-E10 II none does, so there the entry leads to a block of Sony's that only locks the key.
+
+**Checked.** Sony's rule engine was run on each body's own file, with the magnifier opened and closed in stills and in movie, and Bright
+Monitoring on and off, before and after the change. Two things differ on the twelve bodies: Bright Monitoring stays on, and Live View Display's setting stays
+barred, as it is whenever Bright Monitoring is on. The FX3, FX3A and FX30 need no change: their rules never bar it. The FX6's rules have
+no such setting. The numbers of the action kinds are not the same everywhere (0, 5 and 6 on the ZV-E1 and ZV-E10 II; 0, 6 and 7 on the others), so the
+recipe reads them from the engine's own comparison. How the screen looks with both on has not been seen on a camera.
+
+## 42. De-Squeeze Display on the A7S III, A7CR and A6700 (2026-12-25; emulated only)
+
+**Why.** Six bodies had the menu. On the A7S III and the A7CR Sony's own De-Squeeze Display is in the firmware but hidden; the A6700 has none, and a hidden
+Viewfinder Magnifier item stands in, as on the ZV-E10 II. Maximapple had ported the kits' menu to the A7S III and A6700 (branches `feat/dsqmenu-s3` and
+`feat/dsqmenu-a6700`), not run on a camera. Both were read, and what they had found is the same here.
+
+**One source for the three.** `catalogue/features/desqueeze-menu/src/dsq.c`, built by `dsqmenu.py` from a body file each; the menu's common places come
+from the Open Gate menu's body file. Nine rows, Off and eight shapes. The block takes 8 KiB of the code slot and 4 KiB of the data slot.
+
+**What a choice writes.** Two small functions of the coprocessor's program work out the preview: how a picture is fitted into a screen, and its height and
+width as a fraction. A choice changes the constants in them and the table entries for the focus frames. The functions are the same, byte for
+byte, as on the A7C II, where changing them works on a camera. The recording is not touched.
+
+**What it looks at first.** All lines are read and judged before the first write: every place holds the camera's own bytes, the Open Gate item's
+(its rear screen step uses some of the same words) or one of the nine choices, and the rest of the line is as in the file. If anything else is there,
+nothing is written. A write that fails is undone. Off gives the camera's own preview back, or the Open Gate item's while a size is on.
+
+**How it knows that a size is on.** The word with the output size. The first form knew 3840 x 2560 only and took every other size of section 38 for a
+fault or for Sony's own. Now the builder reads the sizes out of the Open Gate item's own camera file; a word that is none of them and not Sony's own stops
+the choice. When the item gets another size, this block has to be built again, and a test says so. A row in Sony's own shape (Full HD from 6K on the A6700)
+leaves that word as Sony has it, so it counts as Off here; the builder checks that it does.
+
+**What the camera could save.** The choice is not a setting. The camera does save the number of the menu item under the cursor, so this item is saved under the
+number of the one above it; My Menu and the custom keys do not offer it. After a switch-on the preview is Sony's own and the item reads Off.
+
+**The A7 IV keeps its first item (`dsqmenu_v5`).** The kit's newer one works for photos too, by changing places that the feature *Rear screen 3:2*
+checks after every switch-on. A choice made in the first seconds would keep that feature, and what comes after it on the card, from coming back.
+
+**Checked.** In a model of each camera made from its own files (`emu_dsq_block.py`): every choice from every state, for photos and movies, without an Open Gate size and with
+each one; every place mixed or strange; an output size nobody knows; a transfer refused, lost or wrong at every step, and the undo. After a choice the
+coprocessor's own two functions are run on the memory the block left, for every screen, and must give the shape that was asked for. Of 15 blocks broken on
+purpose, the cases found every one on each body. Then Sony's own menu code with the item in it, alone and beside the body's other features, and the
+Open Gate item's real block beside this one, from size to size.
+
+| Body | Cases of the block | Checks in Sony's menu code | Checks with the Open Gate item's block | Failed |
+|---|---|---|---|---|
+| A7CR | 4,574 | 433 | 66 | 0 |
+| A7S III | 6,337 | 433 | 194 | 0 |
+| A6700 | 4,751 | 419 | 402 | 0 |
+
+**The six earlier designs at a second look.** Their guards cover a few words that the item itself fills in when the menu is first opened. The loader looks at such a
+module once after a battery change, and after a switch-on not again. Only a try in RAM on top of an installed loader that has applied the same item
+already looks a second time. It then says "a guard does not hold" and writes nothing; what is on stays on, and after ten seconds without the battery the next
+try is as it should be. The three new blocks have no such guard. The six are left as they are: each one's camera reports count for its bytes.
+
+**Not known.** No camera has run it. On the A7S III it is not known whether the rear screen follows for photos.
+
+## 43. The shutter as an angle (2026-12-26; emulated only)
+
+**Why.** The FX2, FX3, FX3A, FX30 and FX6 have a shutter angle in Sony's own menu, the other bodies have speeds only. Maximapple built one for the
+ZV-E1's USB kit (`shutterangle3`, pull request 39), after `shutter_angle_zv_202` in OpenGate Studio by jeromykovatana. It ran on two ZV-E1s. The
+port to the A7S III (pull request 24 there) was emulated only.
+
+**Which cameras.** A7 IV, A7C II, A7CR, A7R V, A7S III, A6700, ZV-E1 and ZV-E10 II.
+
+**How it came here.** The contributed routine was read in full and written out again as source with comments (`src/shutter.S`). Built as contributed it gives
+the same bytes on the ZV-E1 and the A7S III, so every difference is one of ours, and each is marked in the source. Five more cameras have the same code of
+Sony's; its places were found in each program and are checked in the same way.
+
+**The A6700's older program.** It has no XAVC S-I DCI 4K, so no 24.00p and no second S&Q rate, and the rate S&Q clips are recorded at does not matter. The two
+words of a setting lie 4 bytes apart, not 8. Sony's list of speeds is packed into 32-bit words, a phone or computer asks for one speed at one place and not
+at two, no function gives a part of a text, and the touch belt's function keeps no registers. The routine has a form for it. Maximapple's first port to
+this camera did not work on antodellarte's (a6700-open-gate-test, pull request 27): C1 did nothing, because the key was looked at after Sony's code had
+turned it into its function, and the text had a pattern with two parts. Maximapple found the same causes; here the key is taken before that, and the pattern
+has one part. Sony's own list of speeds, run in the A6700's program, is the ZV-E10 II's, entry for entry.
+
+**Where it lies.** The card's records can make a branch only to a place that is known when the card is made, and a place in the loader's code slot is not. So
+the routine goes where the contributed one does, into the relocation table of `appFw.so`, which the program has finished with once it has started. It takes
+2,696 to 2,860 bytes, and nothing of the loader's slots. Eighteen instructions of Sony's become branches to it, nineteen on the A7 IV, A7R V and A7S III,
+fifteen on the A6700, and they are written last. Its 32 bytes of state are in the zero rest of the last page of the program's data.
+
+**What was wrong in the contributed form.** Both forms were run beside Sony's own program:
+
+| What happens | The contributed form | This form |
+|---|---|---|
+| The camera has just started | shows 180°, whatever the shutter is | shows the speed until C1 is pressed |
+| Six quick clicks from 180° at 25p, the camera answers after 150 ms | ends at 1/250 and shows 86.4°, which is 1/100 | ends at 1/100 |
+| 1/500 is set from a phone | goes on showing 180° | shows 1/500 |
+| 60p is chosen in another mode, then back in M | shows 180° at 1/50; 1/125 would be right | shows 1/50 |
+| 180° in S&Q at 100 frames a second | sets 1/500 | sets 1/200 |
+| 180° in a movie at 50p, A7S III, S&Q clips recorded at 23.98p | sets 1/50 | sets 1/100 |
+| Variable Shutter is On | the wheel no longer reaches Sony's fine steps, and an angle is shown | both are Sony's |
+| C1 in playback | taken | Sony's |
+
+The second one comes from how the camera works: Sony's function sends the coprocessor a number of steps, and the new speed comes back a moment later. A
+step that counts from the speed on the screen counts from an old one. This form remembers where its last step leads and counts from there for one second.
+
+**Where the frame rate comes from.** The two S&Q lines come from places that belong to other settings: the contributed form reads the S&Q rate from one that
+has nothing to do with it, and on the A7S III the movie's from the rate S&Q clips are recorded at. Our own first form took them over, and its emulation
+passed: it put the rates where the routine looks for them. A place is a number and does not say what it holds. But Sony's program has tables with the name of
+every setting and of each of its values. So the builder now holds each place, and each number of a value, to its name there (`src/steps.py` of the Open Gate
+item reads them).
+
+**Every way to another rate.** After a new rate the speed has to be picked again, so Sony's functions for a new setting lead to the routine. Our first form
+hooked one for each setting. That was wrong in three ways. On five cameras the one for the movie's frame rate is left over in the program: nothing calls it.
+The S&Q rate has two, one for the menu and one for the S&Q screen, and only the second was hooked. And the rate S&Q clips are recorded at was not followed,
+although it decides whether XAVC S-I DCI 4K uses an S&Q rate of its own. The box would have shown the speed until the next click. The builder now searches the
+program itself: which functions write one of these settings, and which functions above them have the form Sony gives to a change a person makes (a lock, one
+call that does the work, the lock given back). There are four on the A6700, seven on the A7C II, A7CR, ZV-E1 and ZV-E10 II, and eight on the others. It builds
+nothing if one is not hooked, or if one that is hooked cannot be reached, and the setting's entry in Sony's menu table must lead to the one listed first.
+
+Not followed are settings that are recalled or reset, and functions that change a rate along with some other setting. The box then shows the speed until the
+next click.
+
+**Who asks for one speed.** Sony's step function is called at 17 places, 16 on the A6700. The menu, and a phone or computer, want one speed, so their calls
+stay Sony's; the others are the wheel, the dials and the touch belt. The emulation takes the first kind from the same file as the routine and cannot notice a
+wrong one. So the builder finds them itself: the number of steps is what the menu's list gave back, or is worked out from the camera's list of speeds.
+
+**What it never does.** It stores no setting. It asks Sony's own function for steps, as the wheel does. A phone or computer always gets the true speed.
+
+**One thing differs while it is off.** The movie screen's text widget is told to hide whenever Sony's own layer draws the speed. In stock it is left alone
+then, and is empty. The contributed form does the same and nothing of it showed on the ZV-E1.
+
+**Checked.** `src/emu_shutter.py` runs Sony's own functions with the records on them, the untouched program beside it, and a coprocessor that answers late:
+216,717 checks each on the A7C II, A7CR, ZV-E1 and ZV-E10 II, 219,871 each on the A7 IV, A7R V and A7S III, 201,648 on the A6700, none failed. 53 wrong forms
+were all noticed, by the builder or the emulation. Each instruction of the routine was then left out once: 4,472 of 4,941 were noticed. The rest do nothing
+that could show (a frame pointer nobody reads, a second look at the same word); the feature's page has the numbers for each camera.
+
+**Not known.** How long a real camera takes to answer a step: the routine counts on less than a second. How it looks at 59.94p and faster, in S&Q, with the
+camera on its side and with half-stop steps. Whether the camera moves the shutter by itself when 100p or 120p is chosen; the box would then show the speed
+until the next click. On six of the eight cameras no form of it has run, and on the A6700 only the first port that did not work. The Big 6 screen draws its
+shutter field from the numbers and keeps showing the speed.
+
+## 44. Into open gate through playback, on the FX3, FX3A and ZV-E10 II (2026-12-26, issue 22; emulated only)
+
+**Why.** The item put a size in place on stills and let Sony enter movie with it. On a tester's FX3 that restarted the camera every time (32.6). The USB kits' reports, read again by
+the way each camera went into movie:
+
+| Camera | The way | What happened |
+|---|---|---|
+| FX3, SamuelAleks (fx3-open-gate-test issue 15) | cold start, steps on stills, movie | a restart, three of three with 4.2K; once with 4K |
+| the same | movie for a few seconds first, back to stills, steps, movie | four states recorded |
+| FX3, Titu63 (the same issue, and issue 30) | steps on stills, movie; also with a few seconds of movie first | 16:9 with the state gone, or a green picture and a restart |
+| the same | camera in movie, steps, the camera opens playback by itself, half-press | "it worked every time", NTSC and PAL; four clips decoded without an error |
+| FX3, ProjectFaceroll (pull request 3 there) | stills to movie with the state in place | two restarts in four |
+| the same | camera left in movie while the steps went in | a clip of 456 pictures, one attempt |
+| FX3, Stormbreaker-248 (issue 22) | this item, on stills | a restart each time |
+| ZV-E10 II, Liancycling, giovaaaaar (zve10ii-open-gate-test issues 6, 14) | steps in movie, dial left there | they record |
+| the same two | then stills and back to movie | a crash on both |
+| ZV-E10 II, eight others | steps on stills, then movie; two of them in movie as well | a restart |
+| ZV-E10 II, VariadAgency (a6700-open-gate-test issue 13; an own port, its sensor step the same byte for byte) | steps on stills, then movie | it records, in XAVC HS 4K at 24p |
+| FX3A, sizzune (issue 5 of ImweBa/fx3a-open-gate; ImweBa's own loader with the same values) | in place on stills, then movie | a purple live view until a half-press, then it records, 24p and 30p. A restart when it went in on stills before the picture had settled after USB |
+
+The stop is the same on both bodies (`CAM_VD_SEQUENCE`, sections 37 and 38). None of this says why it comes. It says which way in held.
+
+**The rule** (`way_in = "playback"` in the body file; `menu.c` FROM_PLAYBACK). Nothing of a size is ever in place in a still mode, and nothing goes in on the way from stills into movie.
+
+| Moment | What the block does |
+|---|---|
+| A choice, on stills or in movie | refused if it does not fit; else remembered, and shown. Nothing is written |
+| Movie to playback, or to the thumbnails | after Sony's step: the remembered size, if it fits |
+| Playback to movie, the playback entered from movie | before Sony's step: the same once more. Normally nothing is left to write |
+| Playback to movie, the playback entered from stills, or with the camera's sleep in between | Off |
+| Stills to movie | Off |
+| Movie or playback to stills | after Sony's step: Off. The size stays remembered |
+| Movie entered again from movie; a switch-on with the dial on movie; Sony's steps within movie | as in section 37 |
+| The item opened on stills | what is there goes Off |
+
+After stills the item reads Off, which is what would be recorded, until the next way through playback. A state that another tool put in place, with nothing chosen in the item, is not touched.
+The rear screen's words follow a size that goes in or out as they follow a choice on the other bodies, also when every byte of the size was there already.
+
+**Sony's side.** One mode step (`sequence_mode_transition`) serves movie to playback and back on the three bodies, read in each one's `appFw.so`. The block writes after that step has run,
+so the picture of the sensor has stopped, as it has when a USB kit writes.
+
+**The player's instructions.** Section 37 kept a size from going in on the way from playback because the 5.7K state changes three instructions of the player (`play57end`). The FX3's and FX3A's sizes
+change none. On the ZV-E10 II the three are changed one after the other while the playback screen opens, and a clip might be played in between. So the three were run in the
+camera's own program in all eight mixtures of old and new, 1,680 calls: in each the routine reads only its own object, its stack and the clip's height, writes only its count of late pictures, and goes on by
+one of its own two ways. So a mixture can change no more than how many late pictures it lets pass. The builder asks for it: a body with this rule whose
+sizes change the player by a step that its file does not name (`[player]`) ends the build.
+
+**What it costs the ZV-E10 II.** Its 5.7K clips play in the camera only while the size is in place and the dial on stills (section 36). No size is in place on stills now, and with the dial on movie the
+recording side may hold the picture buffers that the player needs. So the words say to play them on a computer. The two playback steps stay in the size: without them such a clip froze a tester's camera.
+
+**SteadyShot.** SonyHax writes that on their FX3 SteadyShot Off ended the same restart (fx3-open-gate-research, commit 22b8c7e). The FX3's program reads that setting mostly in the part for lens
+distortion; that this is what costs the pictures their time is not shown. The FX6's lost pictures (section 38) and the ZV-E10 II that held for 20 seconds with a lens without contacts, and 3 with
+one that has them, would fit. The block does not look at SteadyShot. The words say Off on the FX3 and FX3A.
+
+**Checked.**
+- The other ten bodies' blocks come out byte for byte as before.
+- The block's cases (section 38's table) run on a build of the three bodies with the usual way in, and new ones on the block that goes on the card: every choice with every state in place, on stills and in movie; every
+  step between Sony's modes from every situation; settings that stop fitting on the way; sleep and wake; a failed write at each place of the way in and of the way out; the raw write buffer still in use; both threads at once; walks of random
+  steps against a model of the rule.
+- Wrong forms of the new code: 26, on the FX3's NTSC tables. Each is noticed, and the code as it is passes.
+- Sony's own menu code of the three bodies with the new blocks: 123 checks each on the FX3 and the FX3A for NTSC and for PAL, 133 each on the ZV-E10 II, none failed. The Noise Reduction menu beside them: 229,
+  229 and 199.
+- The whole loader emulation of the three bodies with these cards: 120 checks each, none failed.
+- Two tests of the catalogue hold the way in together: the body file, the page's words and the short text in the app name the same way (`catalogue/tests/test_open_gate_menu.py`).
+
+**Not known.** Whether it ends the FX3's restarts: no camera has run it. Whether the ZV-E10 II gives its raw write buffer back when movie is left for playback; if not, the item stays Off there, and a case has
+that. Whether an FX3A needs this way: the one report of the old one, sizzune's, has a purple picture and no restart on the way itself.
+
+## 45. The level on the histogram screen (2026-12-26; emulated only)
+
+`histogram-level-overlay`, on twelve bodies. By Maximapple, contributed as a commit on the pushed state of this work; the idea is a switch in Erlla's custom firmware for the A7 IV.
+
+**What it changes.** The shooting display is a list of parts, one list for the viewfinder and one for the rear screen, and beside each list lies a table with a byte for every part and every screen of the DISP
+button. The level's row has a 1 for its own screen only. The feature sets the byte for the histogram's screen, once in each table: two bytes of constants in `appFw.so`'s first segment, so a module of class `data`
+may write them. No code of Sony's changes, and nothing is saved.
+
+**What was added to the contribution.** It found the rows by their bytes and their neighbours' bytes. Many rows look alike, so the recipe now proves them (`views`): the names of the parts stand in the file in the
+order of the rows; exactly one pointer of the file leads to where the table must then begin; the table holds nothing but 0 and 1 up to the next address a pointer names; and the histogram's row is on the fourth
+screen alone. All 24 rows that Maximapple gave hold.
+
+**Checked.** `src/emu_level.py` runs Sony's own functions that read the two tables, from each body's file, with the stock bytes and with the change, on every way through them: 2,568 cases, none failed. The level is
+shown where stock shows it or the histogram, nowhere else, and all 278 to 585 parts of each list are as before. 48 wrong forms on three bodies are each noticed.
+
+**Left out.** The FX3, FX3A and FX30 name the same parts, but no pointer in their program leads to a table of that shape, so this change has nothing to act on there. The FX6 does not name these parts.
+
+**Not known.** Whether the level follows the camera on that screen. On the A7 IV four things together decide whether a part shows: this table, one by exposure mode, one by the part's own state, and one for photo or
+movie; the other three do not ask for the DISP screen. Where the level gets its angle from, and whether that runs while its own screen is not chosen, was not found. In Erlla's firmware it stands beside the
+histogram in a picture; nobody wrote whether it moves. The texts ask testers for exactly that.
+
+## 46. HEVC at 25p on the A7C II's card (2026-12-26; emulated only)
+
+`hevc25_c2_v1` had two guards in the av-cam image, from the kit's table, and this body's loader touches no memory of the coprocessor (28.1). So the A7C II was the one camera whose HEVC stood in the catalogue
+while no card could carry it. `hevc25_c2_v2` is the same 363 records in `appFw.so` without those two guards. The two compared an entry of the encoder's list of picture sizes (3840 x 2160) and one of its row of
+stream numbers with the stock ones; the change does not touch either, no other body's file but the A7 IV's has such guards, and the loader checks the firmware before it applies anything.
+
+**Checked.** The code that turns the menu's choice into a parameter set was run from this body's file, at both places, for every file format, colour depth and frame rate: 675 cases, the same answers as the FX2's,
+where HEVC was recorded, with and without the change. The one answer that changes is XAVC S 4K at 4:2:2 10-bit, from set 2 to set 7. The whole loader emulation ran again with this feature on the A7C II's card.

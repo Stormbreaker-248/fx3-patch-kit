@@ -1,0 +1,11 @@
+{
+ "$comment": "The one library behind \"Why did the camera restart?\". Change version or build_id by hand, then run build.py --pin: size and sha256 are written by it.",
+ "format": "alkeptlog-pin/1",
+ "version": "1.0",
+ "build_id": "46e3c0959caecddf73b9d0a6586f35e9",
+ "file": {
+  "name": "libJit_alkeptlog.so",
+  "size": 7424,
+  "sha256": "08eb906cc0c7e04ba7ac649d11b39a75d55d78221f36c72db33a0a71781b2f63"
+ }
+}

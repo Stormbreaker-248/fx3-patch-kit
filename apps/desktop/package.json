@@ -1,7 +1,7 @@
 {
   "name": "arcane-lantern-patch-kit-desktop",
   "private": true,
-  "version": "0.3.1-10",
+  "version": "0.3.2-1",
   "description": "Arcane Lantern Patch Kit: desktop app (Windows, macOS, Linux)",
   "author": "Arcane Lantern (https://github.com/ArcaneLantern)",
   "license": "GPL-3.0-only",
@@ -9,7 +9,8 @@
   "type": "module",
   "scripts": {
     "catalogue": "python ../../catalogue/tools/catalogue.py sites --out src/generated/sites.json && python ../../catalogue/tools/catalogue.py slots --out src/generated/slots.json && python ../../catalogue/tools/catalogue.py compile --out src/generated/catalogue.json && python ../../catalogue/tools/catalogue.py bodies --out src/generated/bodies.json && python ../../catalogue/tools/catalogue.py card-vectors --out src/generated/card_vectors.json",
-    "loader": "python -B ../../loader/build_all.py --out src-tauri/loader",
+    "loader": "python -B ../../loader/build_all.py --out src-tauri/loader && npm run camera",
+    "camera": "python -B camera/build.py --out src-tauri/camera --expect",
     "predev": "npm run catalogue",
     "dev": "vite",
     "prebuild": "npm run catalogue",

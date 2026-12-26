@@ -1,0 +1,3 @@
+# the app's read-only camera library, made by camera/build.py (npm run camera; npm run loader runs it too); only its README is kept
+src-tauri/camera/*
+!src-tauri/camera/README.md
