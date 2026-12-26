@@ -25,6 +25,12 @@
 #define FX3_MAGIC 0x3358474fu
 #define FX3_FILE_FORMAT 0x8319b68ull
 #define FX3_NTSC_PAL 0x8209930ull
+/* version 3 (2026-12-26): Sony's mode words and the steps' run pointers, from open-gate-menu/src/steps.py on the FX3 7.02's appFw.so */
+#define FX3_MODE_ASKED 0x8226d90ull
+#define FX3_MODE_IN 0x8226da4ull
+#define FX3_RUN_MODE 0x46ea0b0ull
+#define FX3_RUN_FORMAT 0x46f07b8ull
+#define FX3_RUN_REC 0x46f0808ull
 
 static i64 out_fd = -1;
 static u64 out_total;
@@ -261,10 +267,20 @@ static void show_block(u64 at)
     put("; system mode "); putn((dbg >> 30) + 1); put(" (2 stills, 3 movie)\n");
     put("  wake "); putx(d[0x3f0 / 4]); put(" (count << 8 | last: 1 state again, 2 Off, 3 guard, 4 write failed, 5 words not put), busy "); putn(d[0x3f4 / 4]);
     put(", wake tries "); putn(d[0x3f8 / 4]); put(", dmmput "); putx(d[0x3fc / 4]); put(" (count << 8 | last answer)\n");
+    put("  0.3.2: came "); putn(d[0x3e8 / 4]); put(", seen "); putx(d[0x3ec / 4]); put("; last asked by "); putn((d[0x3f0 / 4] >> 4) & 0xf);
+    put(" (1 enter, 2 format, 3 rec, 4 crop, 5 leave, 6 get), its first error "); putn(d[0x3f0 / 4] & 0xf); put(", changes "); putn(d[0x3f0 / 4] >> 8); put("\n");
     put("  data page words 0..31:");
     for (int i = 0; i < 32; i++) { if (!(i & 7)) put("\n   "); put(" "); putx(d[i]); }
     put("\n");
     if (h[0] == FX3_MAGIC && base == appfw_base() && base) {
+        if (readable(base + FX3_MODE_ASKED, 4) && readable(base + FX3_MODE_IN, 4)) {
+            put("  FX3: mode asked for "); putn(*(const volatile u32 *)(base + FX3_MODE_ASKED)); put(", mode in "); putn(*(const volatile u32 *)(base + FX3_MODE_IN));
+            put(" (0 init, 1 boot, 2 stills, 3 movie, 4 play still, 5 play movie, 6 thumbnail)\n");
+        }
+        static const u64 runs[] = { FX3_RUN_MODE, FX3_RUN_FORMAT, FX3_RUN_REC };
+        put("  FX3: run pointers mode/format/rec, from the block's start:");
+        for (int i = 0; i < 3; i++) { put(" "); if (readable(base + runs[i], 8)) putx(*(const volatile u64 *)(base + runs[i]) - at); else put("unreadable"); }
+        put(" (0.3.2: 0x10f8 0x12d4 0x1344)\n");
         if (readable(base + FX3_FILE_FORMAT, 4)) { put("  FX3: File Format variable now "); putn(*(const volatile u32 *)(base + FX3_FILE_FORMAT)); put(" (6 XAVC HS 4K, 7 XAVC S 4K)\n"); }
         if (readable(base + FX3_NTSC_PAL, 16)) {
             const volatile u32 *q = (const volatile u32 *)(base + FX3_NTSC_PAL);
@@ -298,7 +314,7 @@ static void run(void)
     out_fd = sys_open(RESULT, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (out_fd < 0) return;
     put("readcheck 1 level 1\neuid "); putn(sc(NR_geteuid, 0, 0, 0, 0, 0, 0)); put("\n");
-    put("fx3diag 2 (local, reads only): the loader, the card's modules and the Open Gate menu block\n");
+    put("fx3diag 3 (local, reads only): the loader, the card's modules and the Open Gate menu block\n");
     put("pid "); putn(sc(NR_getpid, 0, 0, 0, 0, 0, 0)); put(", parent "); putn(sc(NR_getppid, 0, 0, 0, 0, 0, 0)); put(", name ");
     { i64 fd = sys_open("/proc/self/comm", O_RDONLY, 0), n = fd >= 0 ? sys_read(fd, t, sizeof t - 1) : -1; if (fd >= 0) sys_close(fd); if (n > 0) puttext((const u8 *)t, (u64)n); else put("?\n"); }
     show_file("/version.txt", 256);

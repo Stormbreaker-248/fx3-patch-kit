@@ -51,6 +51,8 @@ MAPS = [
     (APPFW, APPFW + 0x1000, "r-xp", 0, "/usr/lib/appFw.so"),
     (APPFW + 0x8209000, APPFW + 0x820A000, "rw-p", 0x81F9000, "/usr/lib/appFw.so"),
     (APPFW + 0x8319000, APPFW + 0x831A000, "rw-p", 0x8309000, "/usr/lib/appFw.so"),
+    (APPFW + 0x8226000, APPFW + 0x8227000, "rw-p", 0x8216000, "/usr/lib/appFw.so"),
+    (APPFW + 0x46EA000, APPFW + 0x46F1000, "r--p", 0x46DA000, "/usr/lib/appFw.so"),
     (DEVMEM, DEVMEM + 0x10000, "rw-s", 0x10000000, "/dev/mem"),
     (DATA, DATA + 0x100000, "rw-p", 0, ""),
     (CODE, CODE + 0x10000, "r-xp", 0, ""),
@@ -102,6 +104,10 @@ def main():
     uc.mem_write(APPFW + 0x8209930, struct.pack("<IIII", 91, 0, 3459, 0))               # PAL
     uc.mem_write(APPFW + 0x8319B68, struct.pack("<I", 7))                               # XAVC S 4K
     page = DATA + 0x3000
+    uc.mem_write(APPFW + 0x8226D90, struct.pack("<I", 6)); uc.mem_write(APPFW + 0x8226DA4, struct.pack("<I", 5))
+    for a, o in ((0x46EA0B0, 0x10F8), (0x46F07B8, 0x12D4), (0x46F0808, 0x1344)):
+        uc.mem_write(APPFW + a, struct.pack("<Q", CODE + 0x2000 + o))
+    uc.mem_write(DATA + 0x3000 + 0x3E8, struct.pack("<II", 1, 0x55))
     hdr = struct.pack("<IIQQ6I6I", 0x3358474F, 1, APPFW, page, 0xA8, 0x70, 0x78, 0x80, 0x88, 0x20, 0, 0, 0, 0, 0, 0)
     uc.mem_write(CODE + 0x2000, hdr)
     uc.mem_write(CODE + 0x20000 + 0x40, struct.pack("<IIQQ", 0x3358474F, 1, APPFW + 0x123, page))   # decoy: base not a page
@@ -225,6 +231,9 @@ def main():
         "the data page fields in their places": "vis calls 120, inst 1, tid 0x1234, getter error 7" in text,
         "no write but the result": calls.count("write") >= 1,
         "the newest log first, its tail kept": text.find("--- /log/err/crash1.txt") < text.find("--- /log/old.txt") and "LAST CRASH LINE" in text,
+        "came, seen and who asked": "came 1, seen 0x55; last asked by 0 (" in text and "first error 2, changes 2" in text,
+        "the mode words": "mode asked for 6, mode in 5 (" in text,
+        "the run pointers": "start: 0x10f8 0x12d4 0x1344 (" in text,
         "uptime read": "95.20" in text,
     }
     for k, v in checks.items():

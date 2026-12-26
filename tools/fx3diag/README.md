@@ -25,6 +25,10 @@ Since version 2 (between 2 and 3): `/proc/uptime` (a time smaller than at the ru
 the boot mode, and Sony's own logs under `/log` (every entry by `newfstatat` first; only regular files are opened, never a FIFO or a
 device; the six newest are shown by their tails). On an FX3 7.02 `/log` held only the binary `AccessLog.dat` / `.bak`.
 
+Since version 3 (26 December 2026), for the Open Gate menu of 0.3.2: the block's words `came`, `seen` and who asked last, Sony's mode asked for
+and mode in, and where the three steps' run pointers lead. `came` and the three levels are how the wrong `mode_to` was found. The run pointers
+it prints for comparison are those of `ogmenu_pal_fx3_v4`; `ogmenu_pal_fx3_v4b` has 0x10f8 0x12d8 0x1348. It ran on an FX3 7.02 the same day.
+
 ## Build and test (offline)
 
 ```powershell
