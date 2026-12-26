@@ -14,7 +14,7 @@ set of changes on it. It holds their 0.3.2 as of commit 8dd09be (26 December 202
 | **Third-party battery warning on the FX3** | stays, on purpose | can be skipped | see the next two rows |
 | **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Not run again with 0.3.2-1 yet |
 | **Battery percentage from the card on the FX3** | `third-party-battery-pct`: percentage on every screen, the warning stays | `third-party-battery` instead: percentage beside Sony's icon, warning skipped | Computer and emulator only as a card feature. OEM Style and Custom Style are not card features yet |
-| **Open Gate menu on the FX3** | `ogmenu_fx3_v4` | `ogmenu_fx3_v4b`, one place corrected | Emulator only; no camera has run the correction yet |
+| **Open Gate menu on the FX3** | `ogmenu_fx3_v4` | `ogmenu_fx3_v4b`, one place corrected | Recorded one 3840 x 2560 clip on one FX3 (PAL, 25p, a try in RAM). 4224 x 2816 and NTSC: emulator only |
 | **`tools/fx3diag/`** | not there | a read-only diagnosis library for testers | Ran on an FX3 |
 | **`tools/uxcpics/`** | not there | lists the pictures in a camera's own `image_*.uxc` files | Runs on the computer, reads only |
 | **Set up the loader** screen | | names the steps on the camera for the install, and asks for the card's folder every time | Used on an FX3 |
@@ -39,11 +39,12 @@ built: [apps/desktop/src-tauri/ram/README.md](apps/desktop/src-tauri/ram/README.
 
 ## Open Gate on the FX3
 
-Not ready for everyday use. Earlier versions of the menu restarted an FX3 when it went into movie. Arcane Lantern's 0.3.2 brings a new way
+Still a test. Earlier versions of the menu restarted an FX3 when it went into movie. Arcane Lantern's 0.3.2 brings a new way
 in: choose the size in movie, press playback, then half-press the shutter, with SteadyShot Off. On an FX3 the picture stayed 16:9, because
 the menu looked for the camera's mode in the wrong place (0x6d8 of an object, where Sony has it at 0xf6d8) and so never switched. This
-version corrects that. Whether Open Gate then works is not known yet: leave the item at Off unless you are testing, and do not play 3:2
-clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
+version corrects that. On 26 December 2026 one FX3 recorded its first 3:2 clip this way: 3840 x 2560, XAVC S 4K 25p, 18 seconds, every
+frame decodes, no restart. That is one clip from a try in RAM; longer clips, the larger size, NTSC and the installed loader have not been
+tried with it. Do not play 3:2 clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
 
 ## Using it
 

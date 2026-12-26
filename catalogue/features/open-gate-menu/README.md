@@ -3,7 +3,8 @@
 Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-only, see [LICENSE](../../../LICENSE) and [NOTICE](../../../NOTICE).
 
 > **Local change in the FX3 Patch Kit (2026-12-26):** the ILME-FX3's modules are `ogmenu_fx3_v4b` and `ogmenu_pal_fx3_v4b`. They read the mode a
-> step enters at 0xf6d8 of its object (`mode_to`; Arcane Lantern's v4 has 0x6d8), and `steps.py` checks the whole place. Emulated only.
+> step enters at 0xf6d8 of its object (`mode_to`; Arcane Lantern's v4 has 0x6d8), and `steps.py` checks the whole place. The PAL one recorded a
+> 3840 x 2560 clip at 25p on one FX3 on 2026-12-26 (a try in RAM); the rest is emulated only.
 
 An Open Gate item in the camera's own movie menu: choose Off, or a size that records the whole 3:2 picture of the sensor, on the camera itself.
 
