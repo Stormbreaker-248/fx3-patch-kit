@@ -39,6 +39,10 @@ On the RAM patches screen, for the ILME-FX3 on 7.02: two patches, each with chec
 
 Put back of both ran on that FX3 the same day: every place was written and read back as the firmware's own. In movie Sony's own display for a third-party battery is an empty frame without a number. Changing from one patch straight to the other has passed the emulator only. How they are made: [ram/README.md](../apps/desktop/src-tauri/ram/README.md).
 
+## The Open Gate menu's way in on the FX3 (local change)
+
+On 26 December 2026 an FX3 on 7.02 (PAL, XAVC S 4K 25p, SteadyShot Off) ran Arcane Lantern's `ogmenu_pal_fx3_v4` in a try in RAM. The size was taken, the camera went from movie into playback and back, and the picture stayed 16:9, with no restart. A read of the menu's own memory showed the choice still waiting and nothing changed: the item looked for the step's mode at 0x6d8 of its object, and Sony keeps it at 0xf6d8. `ogmenu_fx3_v4b` and `ogmenu_pal_fx3_v4b` have the right place. They passed the block's emulation (547 and 538 cases); no camera has run them. The other bodies' places have the same short form and were not looked at.
+
 ## Why did the camera restart?
 
 On the full app's SD loader screen, “Why did the camera restart?” reads the log that the camera's image processor keeps over a restart, and says in plain words whether the camera restarted by itself, and why. It is real, for the 16 bodies with a start-up loader: one read-only library goes to the camera in the same kind of session as the loader's jobs. It has passed an emulator with each body's own code. No camera has run it from the app; the USB kits' read of the same log has run on ten of the sixteen.

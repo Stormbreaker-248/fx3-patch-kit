@@ -62,6 +62,7 @@ SYSVAR, FAKEFN, MAPVA, LIBOBJ, LMBASE, ANON, AVVA = 0x60000000, 0x61000000, 0x62
 LIBMK, LCACHE = 0x66000000, 0x69000000   # the text maker's library when it is not the resource manager's (the FX6's liblibra.so); Sony's leaf cache
 STACK = 0x70000000
 STEPOBJ = 0x6A000000                     # the object of a step of Sony's
+STEPOBJ_BYTES = 0x11000                   # local change (FX3 Patch Kit): a mode step is over 0x10000 bytes long, and its mode stands near the end
 STEP_RET = {"mode": 0x5E57E90000000001, "format": 0x5E57E90000000002, "rec": 0x5E57E90000000003, "crop": 0x5E57E90000000004}    # what the stand-ins return
 RESERVE = 0x90123000                     # where the block's address reservation for the instruction pages lands (no multiple of 2 MB)
 CTR_VIPT = 0x84448004                    # CTR_EL0 of a Cortex-A core: L1Ip (bits 15:14) 2 = VIPT, 64-byte lines
@@ -380,7 +381,7 @@ class Emu:
         if X.fmtw:                                   # Sony's leaf cache behind its GOT entry
             mu.mem_write(c["leaf_got"], struct.pack("<Q", LCACHE))
             mu.mem_map(LCACHE, (0x18 * c["leaves"] + 0xFFF) & ~0xFFF)
-        mu.mem_map(STEPOBJ, 0x1000)
+        mu.mem_map(STEPOBJ, STEPOBJ_BYTES)
         mu.mem_map(SYSVAR, 0x1000)
         mu.mem_write(SYSVAR, struct.pack("<I", sysmode))
         for x in (FAKEFN, MAPVA, STOP):
@@ -513,7 +514,7 @@ class Emu:
     def step(self, kind, to=None):
         """Sony runs one of the steps the block stands in for: the block's function is called with the step's object, and it must call
         Sony's own run function with that object, once, and give back what that returned."""
-        self.mu.mem_write(STEPOBJ, b"\xA5" * 0x1000)
+        self.mu.mem_write(STEPOBJ, b"\xA5" * STEPOBJ_BYTES)
         if to is not None:
             self.mu.mem_write(STEPOBJ + self.X.sony.mode_to, struct.pack("<I", to))
         n = len(self.calls)

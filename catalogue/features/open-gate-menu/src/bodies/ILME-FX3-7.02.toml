@@ -15,7 +15,7 @@
 model = "ILME-FX3"
 firmware = "7.02"
 magic = 0x3358474f                      # the block's first word ("OGX3")
-design = { ntsc = "ogmenu_fx3_v4", pal = "ogmenu_pal_fx3_v4" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below
+design = { ntsc = "ogmenu_fx3_v4b", pal = "ogmenu_pal_fx3_v4b" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below
 
 [appfw]
 data_delta = 0x10000
@@ -84,7 +84,9 @@ kept = 4                                # the person's own choice is this many b
 mode = 0x46ea090
 format = 0x46f0798
 rec = 0x46f07e8
-mode_to = 0x6d8                         # the field of a mode step that says which mode it enters
+mode_to = 0xf6d8                        # the field of a mode step that says which mode it enters. Local change (FX3 Patch Kit, 2026-12-26, v4b): it was
+                                        # 0x6d8, without the 0xf000 Sony's code adds to the object first (run 0x2d2ea28, its maker 0x2c2455c). With that
+                                        # the item never saw the way into playback: read on an FX3, the choice stayed waiting and the picture 16:9
 raw_out = 0x179a7fc                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]

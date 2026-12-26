@@ -207,6 +207,27 @@ class Steps:
         return self.place(self.number(name)) - self.s["kept"]
 
     # ---- the steps
+    def object_registers(self, fn, pc):
+        """Local addition (FX3 Patch Kit, 2026-12-26). The registers a call keeps (x19 to x28) that point into the object `fn` was given in x0,
+        when it comes to `pc`: {register: how far past the object's start}. Read straight down, the last instruction that sets one counts."""
+        at = {0: 0}
+        for a in range(fn, pc, 4):
+            w = self.u32(a)
+            rd, rn, got = w & 31, w >> 5 & 31, None
+            if w >> 26 == 0x25 or w & 0xFFFFFC1F == 0xD63F0000:                  # bl, blr: x0 to x18 are the callee's
+                at = {r: v for r, v in at.items() if r >= 19}
+                continue
+            if w & 0xFFE0FFE0 == 0xAA0003E0:                                     # mov xd, xm
+                got = at.get(w >> 16 & 31)
+            elif w & 0xFF800000 == 0x91000000:                                   # add xd, xn, #imm{, lsl #12}
+                got = at[rn] + ((w >> 10 & 0xFFF) << (12 if w & 0x400000 else 0)) if rn in at else None
+            elif w & 0x9F000000 != 0x90000000 and w & 0xBFC00000 != 0xB9400000:  # else only adrp and ldr set a register here
+                continue
+            at.pop(rd, None)
+            if got is not None:
+                at[rd] = got
+        return {r: v for r, v in at.items() if 19 <= r <= 28}
+
     def _steps(self):
         self.run, self.slot = {}, {}
         for k, cls in CLASSES.items():
@@ -225,7 +246,9 @@ class Steps:
             to = self.call(pc) if self.u32(pc) >> 26 == 0x25 else None
             if to and self.gives(to) == self.mode_in:
                 w = [self.u32(pc + 4 * j) for j in range(1, 23)]
-                field = [(x >> 10 & 0xFFF) * 4 for x in w if x & 0xFFC00000 == 0xB9400000]
+                # local change (FX3 Patch Kit, 2026-12-26): the field counted from the object's start, with what the load's register is past it
+                at = self.object_registers(self.run["mode"], pc)
+                field = [at[x >> 5 & 31] + (x >> 10 & 0xFFF) * 4 for x in w if x & 0xFFC00000 == 0xB9400000 and x >> 5 & 31 in at]
                 hits += self.mode_to in field and any(x & 0xFFE00000 == 0x52800000 and x >> 5 & 0xFFFF == n for x in w)
         need(hits == 1, "the mode step's end does not store the field %#x as setting %#x (%d places)" % (self.mode_to, n, hits))
         if self.words:

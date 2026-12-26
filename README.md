@@ -22,6 +22,9 @@ A test build for the Sony FX3 (ILME-FX3, firmware 7.02). Changed here, against t
   - Put back of both ran on that FX3 the same day. In movie Sony then shows an empty battery frame without a number for a third-party
     battery: that is the firmware's own display.
 - **`tools/uxcpics/`**: lists and shows the pictures in a camera's own `image_*.uxc` files, and how the battery display uses them. Reads only.
+- **Open Gate menu on the FX3 (`ogmenu_fx3_v4b`)**: the item reads the mode a step enters at the right place (0xf6d8 of the step's object; it
+  was 0x6d8, without the 0xf000 Sony's code adds first). With the wrong place a chosen size waited for ever and the picture stayed 16:9,
+  read on an FX3 on 2026-12-26. The builder now checks the whole place, not only its last part. Emulated only; not run on a camera yet.
 - **Set up the loader screen**: the steps on the camera for the install; the card's folder is asked for every time.
 - The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.2-1 (Arcane Lantern's 0.3.2 before its release, as of their commit 8dd09be of 2026-12-26, with our first set of changes). Its catalogue is built locally
   and not signed with Arcane Lantern's release key.

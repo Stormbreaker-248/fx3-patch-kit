@@ -2,6 +2,9 @@
 
 Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-only, see [LICENSE](../../../LICENSE) and [NOTICE](../../../NOTICE).
 
+> **Local change in the FX3 Patch Kit (2026-12-26):** the ILME-FX3's modules are `ogmenu_fx3_v4b` and `ogmenu_pal_fx3_v4b`. They read the mode a
+> step enters at 0xf6d8 of its object (`mode_to`; Arcane Lantern's v4 has 0x6d8), and `steps.py` checks the whole place. Emulated only.
+
 An Open Gate item in the camera's own movie menu: choose Off, or a size that records the whole 3:2 picture of the sensor, on the camera itself.
 
 **How to use it:** Open Gate is in Movie Settings (FX6: Project › Rec Format, started at 23.98p). First set XAVC S 4K at a rate in the size's name (24p: or XAVC HS 4K; 50p, 60p: XAVC HS 4K; HD: XAVC S HD, 10-bit: 100M), Super 35 off, no S&Q. Choose the size in stills mode, then switch to movie. FX6: XAVC-I or L; the thumbnails and back. FX3, FX3A, ZV-E10 II: choose it in movie, open playback, go back; again after each start or stills. Untried: if yours restarts, leave it Off. In the camera play only 4K, 5.7K clips with that size chosen (FX3, FX3A, FX6: none; ZV-E10 II: 4K); 5.7K: 10-bit, dial on stills. No Recover Image DB with clips above 4K. SteadyShot: FX3, FX3A, 50p, 60p Off; FX30, A7S III Off or Standard.
