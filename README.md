@@ -4,37 +4,59 @@
 It is not made, approved or supported by Arcane Lantern.** It stays GPL-3.0-only with the additional terms in [NOTICE](NOTICE); every
 file keeps its copyright header. The original project: https://github.com/ArcaneLantern/arcane-lantern-patch-kit
 
-A test build for the Sony FX3 (ILME-FX3, firmware 7.02). Changed here, against the original:
+**Version 0.3.2-1**, a test build for the Sony FX3 (ILME-FX3) on firmware 7.02. The number reads: Arcane Lantern's version 0.3.2, our first
+set of changes on it. It holds their 0.3.2 as of commit 8dd09be (26 December 2026), before its release, and everything our 0.3.1-10 had.
 
-- **`tools/fx3diag/`**: a read-only diagnosis library for testers. Run once on a camera (Mass Storage), it reports whether the start-up
-  loader is still on flash and its counters (its self-removal rules), the loader's last report, and the Open Gate menu block's state in
-  the camera application (why a choice was refused, the levels, File Format, NTSC/PAL). Tested offline in an emulator and run on an FX3.
-- **Third-party battery percentage** (`catalogue/features/third-party-battery/`): the design `battpct_fx3_v1` by Maximapple
-  (fx3-open-gate-test pull request #34) as a card feature, with his consent. **Untested as a card feature**; the same patch sent over USB has run on an FX3 (below).
-- **RAM patches screen**: two battery warning patches for the FX3 on 7.02, sent straight over USB with no card and no loader (check, apply,
-  put back; `apps/desktop/src-tauri/src/ram.rs` and `ram/`). Both skip the third-party battery warning and show the percentage in stills,
-  movie, playback and menus; pick one by its look. Put back removes either completely, and a cold boot does too.
-  - **Battery Warning Patch - OEM Style**: Sony's own icon with the number beside it (`battpct_fx3_v1` by Maximapple with the FX3 kit's
-    own libraries, our `battpct_gallery_fx3_v1` for playback and menus, and our `battpct_beside_fx3_v1`, which shows Sony's smaller icon
-    in movie, playback and menus). Run on an FX3 on 2026-12-23, put back as well.
-  - **Battery Warning Patch - Custom Style**: the same with a smaller number inside the battery everywhere, while charging too (our
-    `battpct_inside_fx3_v3` on top). Run on an FX3 on 2026-12-23 in stills, movie and playback.
-  - Put back of both ran on that FX3 the same day. In movie Sony then shows an empty battery frame without a number for a third-party
-    battery: that is the firmware's own display.
-- **`tools/uxcpics/`**: lists and shows the pictures in a camera's own `image_*.uxc` files, and how the battery display uses them. Reads only.
-- **Open Gate menu on the FX3 (`ogmenu_fx3_v4b`)**: the item reads the mode a step enters at the right place (0xf6d8 of the step's object; it
-  was 0x6d8, without the 0xf000 Sony's code adds first). With the wrong place a chosen size waited for ever and the picture stayed 16:9,
-  read on an FX3 on 2026-12-26. The builder now checks the whole place, not only its last part. Emulated only; not run on a camera yet.
-- **Set up the loader screen**: the steps on the camera for the install; the card's folder is asked for every time.
-- The app is named **FX3 Patch Kit Test** (NOTICE term 4), version 0.3.2-1 (Arcane Lantern's 0.3.2 before its release, as of their commit 8dd09be of 2026-12-26, with our first set of changes). Its catalogue is built locally
-  and not signed with Arcane Lantern's release key.
+## What is different from Arcane Lantern's version
+
+| | Arcane Lantern 0.3.2 | This version | Where it stands |
+|---|---|---|---|
+| **Third-party battery warning on the FX3** | stays, on purpose | can be skipped | see the next two rows |
+| **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Not run again with 0.3.2-1 yet |
+| **Battery percentage from the card on the FX3** | `third-party-battery-pct`: percentage on every screen, the warning stays | `third-party-battery` instead: percentage beside Sony's icon, warning skipped | Computer and emulator only as a card feature. OEM Style and Custom Style are not card features yet |
+| **Open Gate menu on the FX3** | `ogmenu_fx3_v4` | `ogmenu_fx3_v4b`, one place corrected | Emulator only; no camera has run the correction yet |
+| **`tools/fx3diag/`** | not there | a read-only diagnosis library for testers | Ran on an FX3 |
+| **`tools/uxcpics/`** | not there | lists the pictures in a camera's own `image_*.uxc` files | Runs on the computer, reads only |
+| **Set up the loader** screen | | names the steps on the camera for the install, and asks for the card's folder every time | Used on an FX3 |
+| **Name, reports, catalogue** | signed releases with installers | named *FX3 Patch Kit Test*, reports go to this repository, the catalogue is built locally and not signed with their key | |
+
+Everything else is theirs, unchanged, for the other cameras too. **Left out here:** only their `third-party-battery-pct`, and only on the
+FX3. It writes the same places in the camera as our battery feature, so one catalogue cannot hold both. The FX30, the FX3A and the other
+bodies keep it. If you want Sony's warning to stay on an FX3, use Arcane Lantern's version.
+
+## The battery patches
+
+The two patches go straight over USB, with no card and no loader. Open *RAM patches*, choose one by its look, and use *Check only*, *Apply to
+camera* or *Put back*. Every place is checked before it is written. *Put back* removes either one completely, and so does a cold boot
+(the battery out for 10 seconds; the power switch alone is only sleep).
+
+- **Battery Warning Patch - OEM Style**: Sony's own icon with the number beside it.
+- **Battery Warning Patch - Custom Style**: a smaller number inside the battery, while charging too.
+
+After *Put back*, movie shows an empty battery frame for a third-party battery: that is Sony's own display. The first design,
+`battpct_fx3_v1`, is by Maximapple (fx3-open-gate-test pull request #34) and is used with their consent; the others are ours. How they are
+built: [apps/desktop/src-tauri/ram/README.md](apps/desktop/src-tauri/ram/README.md).
+
+## Open Gate on the FX3
+
+Not ready for everyday use. Earlier versions of the menu restarted an FX3 when it went into movie. Arcane Lantern's 0.3.2 brings a new way
+in: choose the size in movie, press playback, then half-press the shutter, with SteadyShot Off. On an FX3 the picture stayed 16:9, because
+the menu looked for the camera's mode in the wrong place (0x6d8 of an object, where Sony has it at 0xf6d8) and so never switched. This
+version corrects that. Whether Open Gate then works is not known yet: leave the item at Off unless you are testing, and do not play 3:2
+clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
+
+## Using it
+
+There are no installers here; build it from source as described under [Build and run](#build-and-run). It is made and tested on Windows with
+one FX3. Everything in it is a test: read what a step says before you confirm it.
 
 **Reports of this build** go to this repository's issues, not to Arcane Lantern's: the app's report button opens them here. A
 RAM-only try's report sent to the original project earlier still counts for the install.
 
 ---
 
-The original project's description follows.
+The original project's description follows. Where it calls all RAM patches over USB a preview, the two battery patches above are the exception,
+and its download links lead to Arcane Lantern's own releases.
 
 # Arcane Lantern Patch Kit
 
