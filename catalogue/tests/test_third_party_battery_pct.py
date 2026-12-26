@@ -115,10 +115,12 @@ class TestEveryScreen(unittest.TestCase):
             doc = catalib.load_json(path) if path.is_file() else None
             if doc and doc["inputs"].get("variant") == self.B.VARIANT:
                 self.files["%s/%s" % (doc["model"], doc["firmware"])] = doc
-        self.inputs = copy.deepcopy(self.files["ILME-FX3/7.02"]["inputs"])
+        self.inputs = copy.deepcopy(self.files["ILME-FX3A/2.02"]["inputs"])
 
     def test_the_bodies(self):
-        self.assertEqual(sorted(self.files), ["ILME-FX3/7.02", "ILME-FX30/6.01", "ILME-FX3A/2.02"])
+        # local change (FX3 Patch Kit): not on the FX3, whose own third-party-battery writes the same places
+        self.assertEqual(sorted(self.files), ["ILME-FX30/6.01", "ILME-FX3A/2.02"])
+        self.assertTrue((CATALOGUE / "cameras" / "ILME-FX3" / "7.02" / "third-party-battery.json").is_file())
         self.assertEqual(len({doc["inputs"]["block"]["code"] for doc in self.files.values()}), 1)          # one source, one block
 
     def test_what_is_written_and_in_which_order(self):
