@@ -26,7 +26,7 @@ import styles  # noqa: E402
 from ogmenu import Refused, need  # noqa: E402
 
 BODY = OG / "bodies" / "ILME-FX3-7.02.toml"
-DESIGN, MAGIC = "tweaks_fx3_v1", 0x33585754             # "TWX3"
+DESIGN, MAGIC = "tweaks_fx3_v2", 0x33585754             # "TWX3"
 LABELS = ("Tweaks", "Sensor", "Battery Management", "Third Battery Patch", "OEM Style", "CUSTOM Style")
 CHOICES = ("off", "oem", "custom")
 START = "custom"                                       # what the card's records put in place
@@ -35,7 +35,8 @@ GROUP, GROUP_ID, GROUP_TITLE = 0x3D27F88, 4, 0x2006447  # the hidden group of th
 ENTRIES = (208, 209)                                   # its two leaves, never shown on this body: Sensor, Battery Management
 LEAF, OPTION0 = 482, 2030                              # a hidden leaf with three rows, for the switch
 HOOK, HOOK_OLD = 0x43B1AC0, 0x1E34B14                  # sub-page 139, in the group after Movie Settings' and before ours
-PAGE_ARRAY, PAGE_TPL, PAGE_BYTES = 0x480E3C8, 0x43A3C50, 0x530   # sub-page by number; sub-page 601: one child, both modes
+PAGE_ARRAY, PAGE_TPL, PAGE_BYTES = 0x480E3C8, 0x43BE420, 0x530   # sub-page by number; sub-page 1158: one child, both modes, Sony's plain list
+SCREEN_LIST, SCREEN_NONE = 0x276, 0x407
 DESC_AT, ROWS_AT, PAGES_AT = 0xC0, 0x180, 0x380
 
 
@@ -94,6 +95,10 @@ def pool(body, files):
         need(PAGE_ARRAY + 8 * no not in rel, "sub-page %d exists" % no)
         need(files.u32(tk["group_table"] + 4 * no) == GROUP_ID, "leaf %d is not of the hidden group" % no)
     need(files.u32(PAGE_TPL + a["page_count_off"]) == 1, "the template page has not one child")
+    # Sony's own function for the page's visibility is its only pointer. v1 copied one that chooses its screen by a function (+0x28): that address of
+    # the file led nowhere on the camera, and opening the page restarted it (27 December 2026).
+    need([k for k in range(0, 0x50, 8) if PAGE_TPL + k in rel] == [0x20], "the template page has other functions than its visibility")
+    need(struct.unpack("<II", files.at(PAGE_TPL + 0x0C, 8)) == (SCREEN_LIST, SCREEN_NONE), "the template page does not open on Sony's plain list")
     head = bytearray(files.at(PAGE_TPL, 0x50))
     for at, n in ((0, 8), (0x20, 8), (0x30, 8)):        # texts and functions: the block's own; +0x30 goes with the page's own setting
         head[at:at + n] = bytes(n)
@@ -101,6 +106,8 @@ def pool(body, files):
     for c in range(9):
         head[0x39 + c] = c == a["column"]
     struct.pack_into("<I", head, a["page_count_off"], 0)
+    for name, b in (("page", head), ("item", desc), ("rows", rows)):      # an address of the file never goes to the camera as it is
+        need(not any(0x10000 <= v < 0x8400000 for v in struct.unpack("<%dQ" % (len(b) // 8), bytes(b[:len(b) // 8 * 8]))), "the %s holds an address of the file" % name)
     so = files.data["libObj.so"]
     words = lambda b: "{ " + ", ".join("0x%xu" % w for w in struct.unpack("<%dI" % (len(b) // 4), b)) + " }"
     _rooms, sites = battery(files.app)

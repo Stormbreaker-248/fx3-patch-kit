@@ -4,7 +4,7 @@
 It is not made, approved or supported by Arcane Lantern.** It stays GPL-3.0-only with the additional terms in [NOTICE](NOTICE); every
 file keeps its copyright header. The original project: https://github.com/ArcaneLantern/arcane-lantern-patch-kit
 
-**Version 0.3.2-7**, a test build for the Sony FX3 (ILME-FX3) on firmware 7.02. The number reads: Arcane Lantern's version 0.3.2, our seventh
+**Version 0.3.2-8**, a test build for the Sony FX3 (ILME-FX3) on firmware 7.02. The number reads: Arcane Lantern's version 0.3.2, our eighth
 set of changes on it. It holds their 0.3.2 as of commit 709800d (27 December 2026), before its release, and everything our 0.3.2-6 had, with the
 battery display now chosen on the camera.
 
@@ -14,7 +14,7 @@ battery display now chosen on the camera.
 |---|---|---|---|
 | **Third-party battery warning on the FX3** | stays, on purpose | can be skipped | see the next two rows |
 | **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Custom Style could make menu texts small; corrected here, not run on a camera since |
-| **Tweaks page in the FX3's menu** | `third-party-battery-pct`: percentage on every screen, the warning stays; Open Gate in Movie Settings | `tweaks-menu`: a page in the Shooting tab. *Sensor* holds the Open Gate item; *Battery Management* has *Third Battery Patch* with Off, OEM Style and CUSTOM Style | **Emulated only, not run on a camera yet.** CUSTOM Style without the menu (`third-party-battery`, 0.3.2-6) ran on an FX3 from a card at every start |
+| **Tweaks page in the FX3's menu** | `third-party-battery-pct`: percentage on every screen, the warning stays; Open Gate in Movie Settings | `tweaks-menu`: a page in the Shooting tab. *Sensor* holds the Open Gate item; *Battery Management* has *Third Battery Patch* with Off, OEM Style and CUSTOM Style | **Being tested.** The page showed on an FX3 with 0.3.2-7, but opening *Sensor* restarted the camera; corrected in 0.3.2-8, emulated only. CUSTOM Style without the menu (`third-party-battery`, 0.3.2-6) ran on an FX3 from a card at every start |
 | **Open Gate menu on the FX3** | after a choice in movie: playback button, then half-press | the camera goes out of movie and back by itself, through Sony's own option NEUTRAL (`ogmenu_fx3_v8n`, `ogmenu_pal_fx3_v8n`). The way over playback still works | **Works on an FX3** (PAL, 25p), in RAM and from a card at every start, run with v6n; v8n changes the hint, answers the menu faster and adds a log, emulated only ([below](#open-gate-on-the-fx3)) |
 | **`tools/fx3diag/`** | not there | a read-only diagnosis library for testers | Ran on an FX3 |
 | **`tools/uxcpics/`** | not there | lists the pictures in a camera's own `image_*.uxc` files | Runs on the computer, reads only |

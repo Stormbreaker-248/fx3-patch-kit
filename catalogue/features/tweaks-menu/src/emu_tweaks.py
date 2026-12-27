@@ -233,6 +233,50 @@ def put_records(c, feature, pick, code, data):
             c.mu.mem_write(where, new)
 
 
+CACHED = 0x43171D0                                      # the functions of the class made from it, which keeps what is visible
+
+
+def every_function(W, case):
+    """Every function of Sony's menu table, and of the caching class made from it, with the number of each of our pages and items: none may fail
+    where it works with Sony's own. The first version's pages did (the screen's number, +0xf8), and the camera restarted when Sensor was opened."""
+    def sweep(c, numbers, table):
+        bad = {n: set() for n in numbers}
+        c.mu.mem_write(HEAP, struct.pack("<Q", BASE + table))
+        for o in range(0, 0x918, 8):
+            f = c.r64(BASE + table + o)
+            if not BASE < f < BASE + 0x2F80000:
+                continue
+            for n in numbers:
+                c.mu.mem_write(OUT + 0x20000, bytes(0x100))
+                try:
+                    c.run(f, HEAP, n, OUT + 0x20000, 40)
+                except Exception:                                                # a stop of the emulated camera, whatever its kind
+                    bad[n].add(o)
+        return bad
+    PAGES, ITEMS = (139, 250, 1158, 204, 116, 124), (140, 251, 205, 33, 36)
+    for table, name in ((UTIL, "the menu"), (CACHED, "the caching menu")):
+        c = Cam(W, 1)
+        c.menu()
+        ours = sweep(c, (208, 209, 482, 2030, 2031, 2032), table)
+        sonys = sweep(Cam(W, 1, og=False, module=False), (*PAGES, *ITEMS), table)
+        # a function that stops with one of Sony's own here takes another kind of number, or a part of the camera this emulator has not
+        pages, items = (set().union(*(sonys[n] for n in k)) for k in (PAGES, ITEMS))
+        for n in (208, 209):
+            case("%s: every function takes our page %d as it takes Sony's pages" % (name, n), ours[n] <= pages, sorted(map(hex, ours[n] - pages)))
+        case("%s: every function takes our switch as it takes Sony's items" % name, ours[482] <= items, sorted(map(hex, ours[482] - items)))
+        stock = sweep(Cam(W, 1, og=False, module=False), (2030, 2031, 2032), table)
+        case("%s: and its three choices as before" % name, all(ours[n] <= stock[n] for n in stock), {n: sorted(map(hex, ours[n] - stock[n])) for n in stock})
+    c = Cam(W, 1)
+    c.menu()
+    def screen(n):
+        try:
+            return c.slot(0xF8, n)
+        except AssertionError:
+            return None
+    case("our pages open on Sony's plain list", [screen(n) for n in (208, 209, 1158)] == [0x276] * 3)
+    case("the switch opens on the same screen as the Open Gate item", screen(482) == screen(792) != None)          # noqa: E711
+
+
 def both(W, case):
     """The Open Gate menu's own module and this one, from the catalogue's files, in the order of the card: Sony's builder runs both hooks."""
     code, data = 0x7700000000, 0x7700100000
@@ -268,10 +312,10 @@ def main():
     W = World(a.firmware)
     out = []
 
-    def case(name, ok):
+    def case(name, ok, why=""):
         out.append({"case": name, "ok": bool(ok)})
         if not ok:
-            print("FAILED", name, file=sys.stderr)
+            print("FAILED", name, why, file=sys.stderr)
     app = W.body["appfw"]
     movie = BASE + app["page"]
     for mode, mname in ((0, "stills"), (1, "movie")):
@@ -360,6 +404,7 @@ def main():
     c.w64(BASE + T.PAGE_ARRAY + 8 * 209, 1)
     c.call("tw_hook")
     case("a number is taken: nothing done", c.data()["label"] == 8)
+    every_function(W, case)
     both(W, case)
     bad = [x["case"] for x in out if not x["ok"]]
     if a.json:

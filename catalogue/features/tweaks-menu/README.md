@@ -19,7 +19,8 @@ A page of its own in the camera's Shooting tab:
 
 It takes the place of [third-party-battery](../third-party-battery/README.md) on the FX3: both write the same places, so a card holds one of them.
 
-**State: emulated only. This page has not run on a camera yet.** The two looks and the Open Gate item have, each in its earlier form.
+**State: being tested.** `tweaks_fx3_v1` ran on an FX3 in a try in RAM (27 December 2026): the page was listed, and opening *Sensor* restarted the camera.
+`tweaks_fx3_v2` corrects that and is emulated only. The two looks and the Open Gate item have, each in its earlier form.
 
 ## How it works
 
@@ -32,9 +33,10 @@ and read back after; if one write fails, all are put back. One call stays with O
 
 ## Checks
 
-`src/emu_tweaks.py` runs the block and Sony's own menu code from the camera's `appFw.so`: 107 cases, 0 failed. Sony's code lists the page and its
+`src/emu_tweaks.py` runs the block and Sony's own menu code from the camera's `appFw.so`: 117 cases, 0 failed. Sony's code lists the page and its
 sub-pages, everything else in the menu stays as it was, with the Open Gate module and without, in stills and movie; every way between the three choices;
-Off gives Sony's instructions back; every write that can fail.
+Off gives Sony's instructions back; every write that can fail; every function of Sony's menu table with the new
+entries' numbers, which finds the fault of v1.
 
     python catalogue/features/tweaks-menu/src/tweaksmenu.py build --firmware DIR --out inputs.json
     python catalogue/features/tweaks-menu/recipe.py build ILME-FX3/7.02 --firmware DIR --inputs inputs.json
