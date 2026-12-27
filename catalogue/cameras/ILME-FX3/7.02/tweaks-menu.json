@@ -1,0 +1,1211 @@
+{
+ "$comment": "Made by features/tweaks-menu/recipe.py from `inputs` and the camera's own appFw.so. Change only `inputs`, then run the recipe; catalogue.py check refuses any other hand edit.",
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "tweaks-menu",
+ "model": "ILME-FX3",
+ "firmware": "7.02",
+ "recipe": {
+  "file": "features/tweaks-menu/recipe.py",
+  "version": 1,
+  "build": "02ad26c5fe1f45ef800df9b09750127c"
+ },
+ "inputs": {
+  "design": "tweaks_fx3_v1",
+  "design_build": null,
+  "from": "catalogue/features/tweaks-menu/src/tweaksmenu.py",
+  "core_api_min": 3,
+  "allocs": [
+   {
+    "name": "code",
+    "slot": "code",
+    "bytes": 8192,
+    "align": 4096
+   },
+   {
+    "name": "data",
+    "slot": "data",
+    "bytes": 4096,
+    "align": 4096
+   }
+  ],
+  "modules": [
+   {
+    "name": "tweaks_fx3_v1",
+    "kind": "app-code",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1726668",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1727200",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734604",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734648",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17346e4",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734720",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734804",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734a74",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734ae0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1778454",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d29640",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d296b4",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x210d8d4",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2128cb0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x21295d4",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2129eec",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2324f04",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325360",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c2f0c",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c2fc8",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c2ff8",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3018",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c335c",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c33b0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c344c",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3500",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3614",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc8f68",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc8f80",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc9090",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc90a8",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc90c0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc90d8",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x319afa0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734668",
+      "len": 4
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734690",
+      "len": 4
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17347f8",
+      "len": 4
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734920",
+      "len": 4
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17349d4",
+      "len": 4
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734acc",
+      "len": 4
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734b48",
+      "len": 4
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x43b1ac0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x43b1ad0",
+      "len": 16
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3d27f88",
+      "len": 16
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x210d928",
+      "new": "ebffff17653640b9860380520640a072bf00066b41010054652240b9bf380971e1000054e5478052a5bb00b925088052a5c300b9610e8052c0035fd6010880b9c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2128d04",
+      "new": "ebffff17a2e206d1420040f9a43401b0844c40f9844000915f0004eb81020054a23e40b95f040031e103811a621240b95f040071e2179f1aa18a0629bf3200b944008052bf920729602240b9a48208293f000071e4079f1a1f00007180c09f1a0000220a8040002aa04e00b9f35341a9c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2129f34",
+      "new": "eeffff1700ac42f9610000344100003721008052c0035fd6a2008052fbffff1741fc1b29640000344400003724008052c0035fd661f281b9600000344000003720008052c0035fd661ee81b9fbffff176300020b62fe41b982000034620000376318001100240051c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c33c0",
+      "new": "5000001461fe81b94100003541008052c0035fd681fe81b9fcffff1764fe81b94400003544008052c0035fd660fe81b94000003540008052c0035fd664ee81b965fe41b9c500003765f241b985000034450080529f00056b84b0851ac0035fd6e0179f1a614640b94100003720008052c0035fd6217864b862fe41b94200003721040051c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c346c",
+      "new": "d1ffff17866a61b865fe41b9a5000037c604005165f241b945000034c6140051c0035fd6a06b40f961ea41b922319c528240a0723f00026b0102005461fe41b942039452e240a0723f00026b61010054610642b9c2048c52c240a0723f00026bc10000540100407921041f320100007961a2815201040079c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2129628",
+      "new": "ebffff17a2e206d1420040f9a4340190844c40f9844000915f0004ebc1000054a24a40b95f0000716d000054a2324139a23a0139f55b42a9c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3010",
+      "new": "3e97e997"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1726664",
+      "new": "b29c2794"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734664",
+      "new": "583b3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17347f4",
+      "new": "f83a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x173491c",
+      "new": "aa3a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734948",
+      "new": "ca3a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17349d0",
+      "new": "833a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734a24",
+      "new": "843a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734aa8",
+      "new": "513a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734ad4",
+      "new": "4a3a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1778468",
+      "new": "0a2c3d94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d29664",
+      "new": "20008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d296d8",
+      "new": "20008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2324f24",
+      "new": "36008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325380",
+      "new": "3a008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3014",
+      "new": "8699e997"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c338c",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c33a4",
+      "new": "1f000094"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3628",
+      "new": "01008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x0",
+      "new": "5457583301000000"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x18",
+      "new": "20008052c0035fd6e0031f2ac0035fd6fe4fbfa928ffff58130d40b9080000941f0c00716806005109309f1a7f0200712001881afe4fc1a8c0035fd6e9031faae80080520a570010cb5600102ded7cd30efdff58ec031faa6d696db8ce696db8ed031f2a4f796cb8ff010e6bef179f1aef21cc1a8c0500919f0d00f1ed010d2a21ffff548d01003429050091a801080a4a4100913f6500f1a1fdff5408010037280108371f011e72480080520015881ac0035fd680008052c0035fd6e0031f2ac0035fd620008052c0035fd61f0800718800005428f9ff5809040011090d00b9c0035fd6fe4fbfa993f8ff5800b81f511f0800717f0e00b9681240b908050011681200b968000054090000940200001420008052601600b9681640b91f010071e0179f1afe4fc1a8c0035fd6ff0303d1fe3b00f9fa6708a9f85f09a9f6570aa9f44f0ba9b6f5ff58f503002abcffff971f100071610000547400805249000014600c8092615a00100807805242008052e3031faa010000d4540080522008f8b7a87e7ed3f54c0010f30300aaf7031faaf9330091fa0315aa18110091a8f2ff58490340b90a6969b84b6b78b82a7b37b85f010b6b60010054ca1a40b90101098b4203188be00313aa83008052940080524a050011ca1a00b9ba01009440010035f70600915a430091ff6600f181fdff54f4031f2a28008052a8000036f4031f2a1a000014e8031f2aa8ff0737f7f67ed3f8031f2af9330091c9eeff58a87a77b8296968b82a6b77b83f010a6b0001005409eeff582203178be00313aa830080522101088b9f0100941800182af71200d1ff1200b121feff549800003428008052b4008052c81e00b9e00313aa28078052e1031faae2031faae3031faa010000d4e003142af44f4ba9f6574aa9fe3b40f9f85f49a9fa6748a9ff030391c0035fd6c8eaff5808c543b91f050071e0179f1ac0035fd6fe4fbfa913eaff58680640b908050011680600b97f0e00b9680240b9a800003528018052680200b90f000094600200b9680240b91f05007101010054680a40b988000034680a40b91f09007161000054ec000094600a00b920008052fe4fc1a8c0035fd6ff4303d1fe6709a9f85f0aa9f6570ba9f44f0ca934e6ff5815f18f52e8e5ff10557aa072170540f9190540f9130540f9886a75b81f110071a1040054a802148bea888c52090540b90a40a0723f010a6be1030054080940b91f09007181030054a802148b091140b93f41037101030054080d40f929e3ff580a399b524a86a07229010a8b1f0109eb21020054a802148b091140f9c90100b5082940b91f45037161010054a802148b0bc48852091940f94ae1ff58cb86a0724a010b8b3f010aeb61000054081d40f9280100b4c9008052f44f4ca9e003092af6574ba9f85f4aa9fe6749a9ff430391c0035fd6e0031f2a400100948014003508dfff58167794521661a072086976b81f890071c113005463010094e903002a1f040071a1fdff54e9031faa2a03069178020e91e80313aa73c22291eb0203918c4300108d6969b82e1100913f7102f16d6929b8e9030eaa63ffff54eb031faa290306916c4700108d696bb86e1100917f1107f12d692bb8eb030eaa63ffff544bdbff58cce1ff10e9031faa4de2ff106bed4fb9ebc200b98bdaff586bed4fb9ebce00b96bdaff10ea7e00f9aadaff10eb8a00f9ea8e00f90adaff10ec9200f98c018052ed9600f9eaa600f9490100b4cdd8ff582e03098bad010c8bade14fb9cd8501b92dd8ff58ad010c8bade14fb9cd8d01b92d03098b296102918c1100913f2107f1abdd00f9aafd00f901feff54c9d6ff58ea031faa0b58001029e54fb95f3d01f1680000546c696ab802000014ec031f2a4d1100915fb114f10c6b2ab8ea030daae3feff544aeaff10098103b902d5ff10098503b9e3020391e00313aa0ad101f928d4ff5801e94fb953010094e8031faa8902158bea430091eb4301912c6968f84c6928f86c6928f8082100911f0101f161ffff5488d2ff5889008052600c8092e137001042008052e3031faa08e14fb9ffe302a9ff4f04a9288108aae80b00f908078052010000d44006f8b7f30300aa4804805220008052e8270129c6000094c0010035c8cfff58e2330091e00313aa830080520101168bad000094e00000358102158be2430091e00313aa03088052a7000094200400348102158be2430191e00313aa03088052a100009488cdff58f403002ae2230091e00313aa830080520101168b9a0000941400142a40008052a90000948802002a8800003448ccff5829008052091d00b989018052e00313aa28078052e1031faae2031faae3031faa010000d454ffff170901805252ffff176901805250ffff1729008052f4ffff17ffc301d1fe1300f9fa6703a9f85f04a9f65705a9f44f06a928c9ff1016c9ff5809d99a52180540f9a8c8ff580990a0720a288952096969f828c8ff58ca86a07208010a8b3f0108eb61000054530080525d00001417bd9b521787a072d502178bf30315aa6a4e5fb848b500511f210031620000547300805253000014f9031faaa80640f91f0109ebc000005439070091b54200915f0119eb41ffff54490000143f930071e3080054a80240b91f610c7181080054600c8092212a00100807805242008052e3031faa010000d4c008f8b75a05005188008052ff7f01a9e86b052908638052e2a3009108eb01f9081a80528300805209ef01f9f40300aa281500b909129552c8c1ff580961a0720101098b3f0000941f00007129008052e8179f1a5f03196b09c703b9890200546002003538070091f90315aa280f41f8e2030091e00314aae10315aa03028052e80300f9a80e40f9e80700f92d0000941f000071e8179f1a1f031aeb8200005418070091f50319aa20feff34a8030034e2b30091e00314aae10313aa8300805220000094d3008052e0020035e82f40b9c902178be2430091e00314aa030280522111088b170000941f00007173169f1a0d00001493008052e003132af44f46a9f65745a9fe1340f9f85f44a9fa6743a9ffc30191c0035fd6b3008052f7ffff17d3008052e00314aa28078052e1031faae2031faae3031faa010000d4efffff17ea03032ae90302aae30301aae2030a2a88088052e10309aa010000d41f402aebe0079f1a0a01003468144038420400f12a1540384801084a081d00120000082a41ffff54c0035fd6e9031faae8031f2a0a3100108b0180528c3000102d0940d21f080071af01899a4db6ff581f040071ee7d0b9b8e696eb8c1000054ef03292aff057ff201010054ef031faa0f000014f0057f921f1200f1e1000054ef031faa09000014afb4ff58500140b9ef01108b06000014ef310b9bd0b3ff58ef0540b90f020f8b40000034af692ef8ad696ef8290500914a310091bf010febed079f1a3f2100f108010d2aa1fbff54e003082ac0035fd6fe5fbda9f65701a9f44f02a988b1ff1009988552012e0010150540f908b1ff58292ba072e0031faa0801098b00013fd6800000b4082011111f2d40f2c000005440008052f44f42a9f65741a9fe5fc3a8c0035fd6e8031faa892d00100a6868b82b6968b85f010b6bc1feff54081100911f7100f141ffff54093c41d1e8031faa36113fd109320010ca6a68b82b6968b85f010b6b61fdff54081100911f8100f141ffff5408a98052c802a072086868f8e80200b4131140f9b30200b4f7031faa342b0010a812178be00313aae10314aa02810091c0023fd6087c18531f0500716101005408abff580809178b00e10fb988164038e8ffff35f706009120008052ff1a00f101feff54cfffff1760008052cdffff17e8031faae92a00101f3d01f1680000542a6968b802000014ea031f2a0b1100911fb114f10a6828b8e8030baae3feff54010000b9010400b9021000f9c30000b428008052493c8052084400b9092800f9032c00f9c0035fd664667201010880b9b29c2794b29c27946446730161fe81b961fe81b9583b3e946846730100ac42f934d6279400ac42f9904673016300020b3dd627946300020bf447730181fe81b981fe81b9f83a3e94f8477301a2008052d5d52794a20080521c49730161fe81b961fe81b9aa3a3e9420497301a20080528bd52794a200805248497301866a61b8866a61b8ca3a3e94d049730164fe81b964fe81b9833a3e94d449730141fc1b2960d5279441fc1b29244a7301217864b8217864b8843a3e94a84a730160fe81b960fe81b9513a3e94cc4a730161f281b927d5279461f281b9d44a730164ee81b964ee81b94a3a3e94484b730161ee81b90dd5279461ee81b968847701a06b40f9a06b40f90a2c3d946496d201000040392000805220008052d896d201000040392000805220008052244f3202160040393600805236008052805332021a0040393a0080523a00805214306c02f55b42a9f55b42a98699e9978c336c02809240390000805200008052a4336c02e0179f1ae0179f1a1f00009428366c028192403901008052010080522f70726f632f73656c662f6d656d0000ffffffffffffffffffffffffffffffffffffffffd10000008c001c008d001c0089020000b1000000010100000000000000010000030000000000000000000000ffffffff20150000711e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000ba040000ee070000d8e60402ffffffffd8e60402ffffffff070400000101000000000000000100006e2600026f260002ffffffffffffffff0000000000000000000000000000000020150000711e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000000000000000000000000000ef070000ffffffffffffffffffffffffffffffff070400000101000000000000000100006c2600026d260002ffffffffffffffff0000000000000000000000000100000020150000711e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000000000000000000000000000f0070000ffffffffffffffffffffffffffffffff070400000101000000000000000100006c2600026d260002ffffffffffffffff0000000000000000000000000200000020150000711e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000000000000000000000000000286e8004d8a0330480010000306e800470a1330418020000386e800408a23304b002000018cd800488dd3204c000000048ea8004000000008003000050ea800400000000b008000088c48004c8d932040000000090c4800420463604000000005f5a4e327578367265736d677231355265736f757263654d616e6167657231357379735f676574496e7374616e63654576000000000b00b0008040f91f0000f1000b00b00020049100109f9ac0035fd6547765616b730053656e736f720042617474657279204d616e6167656d656e740054686972642042"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x1018",
+      "new": "617474657279205061746368004f454d205374796c6500435553544f4d205374796c6500000000000000000000000000ffffffff07040000070400000101000020150000000000000000000000000000bc5be501000000000000000000000000000000000000000100000000000000000500000005000000fd7bbba9fd030091f35301a9f40300aae00301aaf55b02a9f50301aaf60302aa"
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x8",
+      "old": {
+       "off": "0x0"
+      },
+      "new": {
+       "file": "appFw.so",
+       "off": "0x0"
+      }
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x10",
+      "old": {
+       "off": "0x0"
+      },
+      "new": {
+       "alloc": "data",
+       "off": "0x0"
+      }
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x43b1ae0",
+      "old": {
+       "file": "appFw.so",
+       "off": "0x1e34b14"
+      },
+      "new": {
+       "alloc": "code",
+       "off": "0x2cc"
+      }
+     }
+    ]
+   }
+  ],
+  "note": "Local addition: emulated only. The battery's two looks ran on an FX3 (see third-party-battery)."
+ },
+ "files": {
+  "appFw.so": "545c5053a74e04ffbf2bbaaf80f558092dd545ed2298b2395ca547dbba58290f"
+ },
+ "target": {
+  "model": "ILME-FX3",
+  "firmware": "7.02",
+  "version_txt": "39180_21.2025122503",
+  "core_api_min": 3,
+  "allocs": [
+   {
+    "name": "code",
+    "slot": "code",
+    "bytes": 8192,
+    "align": 4096
+   },
+   {
+    "name": "data",
+    "slot": "data",
+    "bytes": 4096,
+    "align": 4096
+   }
+  ],
+  "modules": [
+   {
+    "name": "tweaks_fx3_v1",
+    "kind": "app-code",
+    "ops": [
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x0",
+      "bytes": "7f454c46020101030000000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1726668",
+      "bytes": "c02f01d000e02491057861f88003048b"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1727200",
+      "bytes": "fd7bbaa9fd030091f76303a9f80300aa"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734604",
+      "bytes": "00e00691c0035fd601d041b9020080d2"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734648",
+      "bytes": "fd7bbba9fd030091f35301a9f30300aa"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17346e4",
+      "bytes": "fd7bbca9fd030091f35301a9f30300aa"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734720",
+      "bytes": "77420891004c40f97f1a083900400091"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734804",
+      "bytes": "a18301d0a84300b9bf7f06a9214041f9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734a74",
+      "bytes": "fd7bbda9fd030091f35301a9f30300aa"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734ae0",
+      "bytes": "0108019b028101d02100048b420041f9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1778454",
+      "bytes": "5f70f897e103182ae00317aa6c69f897"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d29640",
+      "bytes": "f35301a9b3830091f40300aae00313aa"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d296b4",
+      "bytes": "f35301a9b3830091f40300aae00313aa"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x210d8d4",
+      "bytes": "e00313aada051094600640f9c20280d2"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2128cb0",
+      "bytes": "e00313aa94a40f94600640f9620580d2"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x21295d4",
+      "bytes": "e00313aa9aac0f94600640f9620780d2"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2129eec",
+      "bytes": "e00313aac42f0b94600640f9620a80d2"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2324f04",
+      "bytes": "e00315aae8f31d945b5b189416004039"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325360",
+      "bytes": "fccfff35d1f21d94445a18941a004039"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c2f0c",
+      "bytes": "fd7bb6a9020c80d2fd030091f55b02a9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c2fc8",
+      "bytes": "1450029bd406148be07a74b8a03e00b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c2ff8",
+      "bytes": "604640b91f0400712408417a60000054"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3018",
+      "bytes": "f71b40f9fd7bcaa8c0035fd6622240b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c335c",
+      "bytes": "8c01005400008052811240b9603a0139"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c33b0",
+      "bytes": "803e40b9400a00341f040071400b0054"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c344c",
+      "bytes": "2d00001420008052603200b9d6ffff17"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3500",
+      "bytes": "02b6c097400100341f04007120040054"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3614",
+      "bytes": "3f00007180f240396036013900008052"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc8f68",
+      "bytes": "25600602256006022760060227600602"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc8f80",
+      "bytes": "13a0070218a007021aa007021aa00702"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc9090",
+      "bytes": "ffffffff193b00021a3b00021b3b0002"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc90a8",
+      "bytes": "ffffffffda370002d6370002d7370002"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc90c0",
+      "bytes": "ffffffff5e4300024b4300024b430002"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2fc90d8",
+      "bytes": "ffffffff42430002504300024f430002"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x319afa0",
+      "bytes": "ffffffffffffffffda370002162b0002"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734668",
+      "bytes": "00ac42f9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734690",
+      "bytes": "6300020b"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17347f8",
+      "bytes": "a2008052"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734920",
+      "bytes": "a2008052"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17349d4",
+      "bytes": "41fc1b29"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734acc",
+      "bytes": "61f281b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734b48",
+      "bytes": "61ee81b9"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x43b1ac0",
+      "bytes": "4d731c0221611c021c0e000286020000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x43b1ad0",
+      "bytes": "86020000010100000004000000000000"
+     },
+     {
+      "op": "guard",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x3d27f88",
+      "bytes": "04000000476400020200000000000000"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x210d928",
+      "old": "75790090d87300f0b58a0e9118b33b91e10315aae00318aa020a8052f47e00b077b400b0944224913b893994f7861891e10314aae00317aa37893994e10315aae00318aa",
+      "new": "ebffff17653640b9860380520640a072bf00066b41010054652240b9bf380971e1000054e5478052a5bb00b925088052a5c300b9610e8052c0035fd6010880b9c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2128d04",
+      "old": "957800b018730090b58a0e9118b33b91e10315aae00318aa020a8052147e00d097b300d094822a91441c3994f7861891e10314aae00317aa401c3994e10315aae00318aa020a80523f0c3994e10314aae00317aa3c0c399400730090e10315aa00f03b91020a805295a6d19700730090e10314aa",
+      "new": "ebffff17a2e206d1420040f9a43401b0844c40f9844000915f0004eb81020054a23e40b95f040031e103811a621240b95f040071e2179f1aa18a0629bf3200b944008052bf920729602240b9a48208293f000071e4079f1a1f00007180c09f1a0000220a8040002aa04e00b9f35341a9c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2129f34",
+      "old": "95780090f87200f0b58a0e9118b33b91e10315aae00318aa020a8052f47d009097b300b094020091b8173994f7861891e10314aae00317aab4173994e10315aae00318aa020a8052b3073994e10314aae00317aab0073994e07200f0e10315aa00f03b91020a805209a2d197",
+      "new": "eeffff1700ac42f9610000344100003721008052c0035fd6a2008052fbffff1741fc1b29640000344400003724008052c0035fd661f281b9600000344000003720008052c0035fd661ee81b9fbffff176300020b62fe41b982000034620000376318001100240051c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c33c0",
+      "old": "d65600b0384600b0d6063f9118b33b91e10316aae00318aa02508052d55600b0b78600f0b5020d9195b22294f7861891e10315aae00317aa91b22294e10316aae00318aa0250805290a22294e10315aae00317aa8da22294204600b0e10316aa00f03b9102508052e63cbb97204600b0e10315aa00343c91e23cbb9700d490522000a0729f3ebb97",
+      "new": "5000001461fe81b94100003541008052c0035fd681fe81b9fcffff1764fe81b94400003544008052c0035fd660fe81b94000003540008052c0035fd664ee81b965fe41b9c500003765f241b985000034450080529f00056b84b0851ac0035fd6e0179f1a614640b94100003720008052c0035fd6217864b862fe41b94200003721040051c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c346c",
+      "old": "d65600b0384600b0d6063f9118b33b91e10316aae00318aa224f8052d55600b0b78600f0b5020d916ab22294f7861891e10315aae00317aa66b22294e10316aae00318aa224f805265a22294e10315aae00317aa62a22294204600b0e10316aa00f03b91224f8052bb3cbb97204600b0e10315aa00343c91b73cbb97",
+      "new": "d1ffff17866a61b865fe41b9a5000037c604005165f241b945000034c6140051c0035fd6a06b40f961ea41b922319c528240a0723f00026b0102005461fe41b942039452e240a0723f00026b61010054610642b9c2048c52c240a0723f00026bc10000540100407921041f320100007961a2815201040079c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2129628",
+      "old": "95780090f87200f0b58a0e9118b33b91e10315aae00318aa020a8052147e00b097b300b094a22d91fb193994f7861891e10314aae00317aaf7193994",
+      "new": "ebffff17a2e206d1420040f9a4340190844c40f9844000915f0004ebc1000054a24a40b95f0000716d000054a2324139a23a0139f55b42a9c0035fd6"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3010",
+      "old": "f35341a9",
+      "new": "3e97e997"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1726664",
+      "old": "010880b9",
+      "new": "b29c2794"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734664",
+      "old": "61fe81b9",
+      "new": "583b3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17347f4",
+      "old": "81fe81b9",
+      "new": "f83a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x173491c",
+      "old": "61fe81b9",
+      "new": "aa3a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734948",
+      "old": "866a61b8",
+      "new": "ca3a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x17349d0",
+      "old": "64fe81b9",
+      "new": "833a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734a24",
+      "old": "217864b8",
+      "new": "843a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734aa8",
+      "old": "60fe81b9",
+      "new": "513a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1734ad4",
+      "old": "64ee81b9",
+      "new": "4a3a3e94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1778468",
+      "old": "a06b40f9",
+      "new": "0a2c3d94"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d29664",
+      "old": "00004039",
+      "new": "20008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x1d296d8",
+      "old": "00004039",
+      "new": "20008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2324f24",
+      "old": "16004039",
+      "new": "36008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x2325380",
+      "old": "1a004039",
+      "new": "3a008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3014",
+      "old": "f55b42a9",
+      "new": "8699e997"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c338c",
+      "old": "80924039",
+      "new": "00008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c33a4",
+      "old": "e0179f1a",
+      "new": "1f000094"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x26c3628",
+      "old": "81924039",
+      "new": "01008052"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x0",
+      "old": "0000000000000000",
+      "new": "5457583301000000"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x18",
+      "old": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "20008052c0035fd6e0031f2ac0035fd6fe4fbfa928ffff58130d40b9080000941f0c00716806005109309f1a7f0200712001881afe4fc1a8c0035fd6e9031faae80080520a570010cb5600102ded7cd30efdff58ec031faa6d696db8ce696db8ed031f2a4f796cb8ff010e6bef179f1aef21cc1a8c0500919f0d00f1ed010d2a21ffff548d01003429050091a801080a4a4100913f6500f1a1fdff5408010037280108371f011e72480080520015881ac0035fd680008052c0035fd6e0031f2ac0035fd620008052c0035fd61f0800718800005428f9ff5809040011090d00b9c0035fd6fe4fbfa993f8ff5800b81f511f0800717f0e00b9681240b908050011681200b968000054090000940200001420008052601600b9681640b91f010071e0179f1afe4fc1a8c0035fd6ff0303d1fe3b00f9fa6708a9f85f09a9f6570aa9f44f0ba9b6f5ff58f503002abcffff971f100071610000547400805249000014600c8092615a00100807805242008052e3031faa010000d4540080522008f8b7a87e7ed3f54c0010f30300aaf7031faaf9330091fa0315aa18110091a8f2ff58490340b90a6969b84b6b78b82a7b37b85f010b6b60010054ca1a40b90101098b4203188be00313aa83008052940080524a050011ca1a00b9ba01009440010035f70600915a430091ff6600f181fdff54f4031f2a28008052a8000036f4031f2a1a000014e8031f2aa8ff0737f7f67ed3f8031f2af9330091c9eeff58a87a77b8296968b82a6b77b83f010a6b0001005409eeff582203178be00313aa830080522101088b9f0100941800182af71200d1ff1200b121feff549800003428008052b4008052c81e00b9e00313aa28078052e1031faae2031faae3031faa010000d4e003142af44f4ba9f6574aa9fe3b40f9f85f49a9fa6748a9ff030391c0035fd6c8eaff5808c543b91f050071e0179f1ac0035fd6fe4fbfa913eaff58680640b908050011680600b97f0e00b9680240b9a800003528018052680200b90f000094600200b9680240b91f05007101010054680a40b988000034680a40b91f09007161000054ec000094600a00b920008052fe4fc1a8c0035fd6ff4303d1fe6709a9f85f0aa9f6570ba9f44f0ca934e6ff5815f18f52e8e5ff10557aa072170540f9190540f9130540f9886a75b81f110071a1040054a802148bea888c52090540b90a40a0723f010a6be1030054080940b91f09007181030054a802148b091140b93f41037101030054080d40f929e3ff580a399b524a86a07229010a8b1f0109eb21020054a802148b091140f9c90100b5082940b91f45037161010054a802148b0bc48852091940f94ae1ff58cb86a0724a010b8b3f010aeb61000054081d40f9280100b4c9008052f44f4ca9e003092af6574ba9f85f4aa9fe6749a9ff430391c0035fd6e0031f2a400100948014003508dfff58167794521661a072086976b81f890071c113005463010094e903002a1f040071a1fdff54e9031faa2a03069178020e91e80313aa73c22291eb0203918c4300108d6969b82e1100913f7102f16d6929b8e9030eaa63ffff54eb031faa290306916c4700108d696bb86e1100917f1107f12d692bb8eb030eaa63ffff544bdbff58cce1ff10e9031faa4de2ff106bed4fb9ebc200b98bdaff586bed4fb9ebce00b96bdaff10ea7e00f9aadaff10eb8a00f9ea8e00f90adaff10ec9200f98c018052ed9600f9eaa600f9490100b4cdd8ff582e03098bad010c8bade14fb9cd8501b92dd8ff58ad010c8bade14fb9cd8d01b92d03098b296102918c1100913f2107f1abdd00f9aafd00f901feff54c9d6ff58ea031faa0b58001029e54fb95f3d01f1680000546c696ab802000014ec031f2a4d1100915fb114f10c6b2ab8ea030daae3feff544aeaff10098103b902d5ff10098503b9e3020391e00313aa0ad101f928d4ff5801e94fb953010094e8031faa8902158bea430091eb4301912c6968f84c6928f86c6928f8082100911f0101f161ffff5488d2ff5889008052600c8092e137001042008052e3031faa08e14fb9ffe302a9ff4f04a9288108aae80b00f908078052010000d44006f8b7f30300aa4804805220008052e8270129c6000094c0010035c8cfff58e2330091e00313aa830080520101168bad000094e00000358102158be2430091e00313aa03088052a7000094200400348102158be2430191e00313aa03088052a100009488cdff58f403002ae2230091e00313aa830080520101168b9a0000941400142a40008052a90000948802002a8800003448ccff5829008052091d00b989018052e00313aa28078052e1031faae2031faae3031faa010000d454ffff170901805252ffff176901805250ffff1729008052f4ffff17ffc301d1fe1300f9fa6703a9f85f04a9f65705a9f44f06a928c9ff1016c9ff5809d99a52180540f9a8c8ff580990a0720a288952096969f828c8ff58ca86a07208010a8b3f0108eb61000054530080525d00001417bd9b521787a072d502178bf30315aa6a4e5fb848b500511f210031620000547300805253000014f9031faaa80640f91f0109ebc000005439070091b54200915f0119eb41ffff54490000143f930071e3080054a80240b91f610c7181080054600c8092212a00100807805242008052e3031faa010000d4c008f8b75a05005188008052ff7f01a9e86b052908638052e2a3009108eb01f9081a80528300805209ef01f9f40300aa281500b909129552c8c1ff580961a0720101098b3f0000941f00007129008052e8179f1a5f03196b09c703b9890200546002003538070091f90315aa280f41f8e2030091e00314aae10315aa03028052e80300f9a80e40f9e80700f92d0000941f000071e8179f1a1f031aeb8200005418070091f50319aa20feff34a8030034e2b30091e00314aae10313aa8300805220000094d3008052e0020035e82f40b9c902178be2430091e00314aa030280522111088b170000941f00007173169f1a0d00001493008052e003132af44f46a9f65745a9fe1340f9f85f44a9fa6743a9ffc30191c0035fd6b3008052f7ffff17d3008052e00314aa28078052e1031faae2031faae3031faa010000d4efffff17ea03032ae90302aae30301aae2030a2a88088052e10309aa010000d41f402aebe0079f1a0a01003468144038420400f12a1540384801084a081d00120000082a41ffff54c0035fd6e9031faae8031f2a0a3100108b0180528c3000102d0940d21f080071af01899a4db6ff581f040071ee7d0b9b8e696eb8c1000054ef03292aff057ff201010054ef031faa0f000014f0057f921f1200f1e1000054ef031faa09000014afb4ff58500140b9ef01108b06000014ef310b9bd0b3ff58ef0540b90f020f8b40000034af692ef8ad696ef8290500914a310091bf010febed079f1a3f2100f108010d2aa1fbff54e003082ac0035fd6fe5fbda9f65701a9f44f02a988b1ff1009988552012e0010150540f908b1ff58292ba072e0031faa0801098b00013fd6800000b4082011111f2d40f2c000005440008052f44f42a9f65741a9fe5fc3a8c0035fd6e8031faa892d00100a6868b82b6968b85f010b6bc1feff54081100911f7100f141ffff54093c41d1e8031faa36113fd109320010ca6a68b82b6968b85f010b6b61fdff54081100911f8100f141ffff5408a98052c802a072086868f8e80200b4131140f9b30200b4f7031faa342b0010a812178be00313aae10314aa02810091c0023fd6087c18531f0500716101005408abff580809178b00e10fb988164038e8ffff35f706009120008052ff1a00f101feff54cfffff1760008052cdffff17e8031faae92a00101f3d01f1680000542a6968b802000014ea031f2a0b1100911fb114f10a6828b8e8030baae3feff54010000b9010400b9021000f9c30000b428008052493c8052084400b9092800f9032c00f9c0035fd664667201010880b9b29c2794b29c27946446730161fe81b961fe81b9583b3e946846730100ac42f934d6279400ac42f9904673016300020b3dd627946300020bf447730181fe81b981fe81b9f83a3e94f8477301a2008052d5d52794a20080521c49730161fe81b961fe81b9aa3a3e9420497301a20080528bd52794a200805248497301866a61b8866a61b8ca3a3e94d049730164fe81b964fe81b9833a3e94d449730141fc1b2960d5279441fc1b29244a7301217864b8217864b8843a3e94a84a730160fe81b960fe81b9513a3e94cc4a730161f281b927d5279461f281b9d44a730164ee81b964ee81b94a3a3e94484b730161ee81b90dd5279461ee81b968847701a06b40f9a06b40f90a2c3d946496d201000040392000805220008052d896d201000040392000805220008052244f3202160040393600805236008052805332021a0040393a0080523a00805214306c02f55b42a9f55b42a98699e9978c336c02809240390000805200008052a4336c02e0179f1ae0179f1a1f00009428366c028192403901008052010080522f70726f632f73656c662f6d656d0000ffffffffffffffffffffffffffffffffffffffffd10000008c001c008d001c0089020000b1000000010100000000000000010000030000000000000000000000ffffffff20150000711e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000ba040000ee070000d8e60402ffffffffd8e60402ffffffff070400000101000000000000000100006e2600026f260002ffffffffffffffff0000000000000000000000000000000020150000711e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000000000000000000000000000ef070000ffffffffffffffffffffffffffffffff070400000101000000000000000100006c2600026d260002ffffffffffffffff0000000000000000000000000100000020150000711e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000000000000000000000000000f0070000ffffffffffffffffffffffffffffffff070400000101000000000000000100006c2600026d260002ffffffffffffffff0000000000000000000000000200000020150000711e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711e0000000000000000000000000000286e8004d8a0330480010000306e800470a1330418020000386e800408a23304b002000018cd800488dd3204c000000048ea8004000000008003000050ea800400000000b008000088c48004c8d932040000000090c4800420463604000000005f5a4e327578367265736d677231355265736f757263654d616e6167657231357379735f676574496e7374616e63654576000000000b00b0008040f91f0000f1000b00b00020049100109f9ac0035fd6547765616b730053656e736f720042617474657279204d616e6167656d656e740054686972642042"
+     },
+     {
+      "op": "write",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x1018",
+      "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "617474657279205061746368004f454d205374796c6500435553544f4d205374796c6500000000000000000000000000ffffffff07040000070400000101000020150000000000000000000000000000bc5be501000000000000000000000000000000000000000100000000000000000500000005000000fd7bbba9fd030091f35301a9f40300aae00301aaf55b02a9f50301aaf60302aa"
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x8",
+      "old": {
+       "off": "0x0"
+      },
+      "new": {
+       "file": "appFw.so",
+       "off": "0x0"
+      }
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "alloc": "code",
+      "addr": "0x10",
+      "old": {
+       "off": "0x0"
+      },
+      "new": {
+       "alloc": "data",
+       "off": "0x0"
+      }
+     },
+     {
+      "op": "ptr",
+      "space": "app",
+      "file": "appFw.so",
+      "addr": "0x43b1ae0",
+      "old": {
+       "file": "appFw.so",
+       "off": "0x1e34b14"
+      },
+      "new": {
+       "alloc": "code",
+       "off": "0x2cc"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

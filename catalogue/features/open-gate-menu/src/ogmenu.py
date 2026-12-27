@@ -850,7 +850,7 @@ def labels(appfw, rows, title="Open Gate"):
     """The block's labels in the order of its tables: the item's title, the text of each row but Off's (Sony's own), and the title while a choice
     waits (menu.c title()): it names the way that puts the choice in place."""
     way = "playback" if "way_in" in appfw else "stills" if "system_mode" in appfw else "thumbnails"
-    return [title, *rows, "%s: go to %s" % (title, way)]
+    return [appfw["item"].get("title", title), *rows, "%s: go to %s" % (title, way)]   # item.title: local addition (FX3 Patch Kit, v8n)
 
 
 def pool(body, F, files, tables, title="Open Gate"):

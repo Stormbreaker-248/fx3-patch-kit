@@ -15,10 +15,11 @@
 model = "ILME-FX3"
 firmware = "7.02"
 magic = 0x3358474f                      # the block's first word ("OGX3")
-design = { ntsc = "ogmenu_fx3_v7n", pal = "ogmenu_pal_fx3_v7n" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place
+design = { ntsc = "ogmenu_fx3_v8n", pal = "ogmenu_pal_fx3_v8n" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place
 
 [appfw]
 data_delta = 0x10000
+get_cache_ms = 30000                    # local addition (v8n): the getter's short memory, as on the FX30 and A6700 (menu.c GET_CACHE_MS)
 dlsym = 0x1592cc0
 system_mode = 0x293019c
 file_format = 0x8319b68
@@ -49,6 +50,7 @@ target_old = 0x1c9df8c
 target_new = 0x1c9e0a8
 
 [appfw.item]
+title = "Open Gate Settings"            # local addition (v8n): the item's name; while a choice waits it is "Open Gate: go to playback" as before
 data_index = 792
 menu_id = 792
 option0 = 2363

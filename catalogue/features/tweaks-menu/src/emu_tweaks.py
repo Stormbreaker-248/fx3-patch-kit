@@ -209,6 +209,49 @@ class Cam:
         return [i for p in range(0, len(now), 0x1000) if now[p:p + 0x1000] != self.start[p:p + 0x1000] for i in range(p, p + 0x1000) if now[i] != self.start[i]]
 
 
+def put_records(c, feature, pick, code, data):
+    """The records of a feature's file in the catalogue, as the loader would put them: every guard and every old byte must hold."""
+    cell = json.loads((T.REPO / "catalogue/cameras/ILME-FX3/7.02" / (feature + ".json")).read_text(encoding="utf-8"))
+    m = next(x for x in cell["target"]["modules"] if pick in x["name"])
+    slot = {"code": code, "data": data}
+    at = lambda o: slot[o["alloc"]] if "alloc" in o else BASE if o.get("file") else 0
+    for o in m["ops"]:
+        if o["op"] == "when":
+            continue
+        where, old = at(o) + int(o["addr"], 16), o.get("old", o.get("bytes"))
+        ptr = lambda v: struct.pack("<Q", at(v) + int(v["off"], 16))
+        old, new = (ptr(old), ptr(o["new"])) if o["op"] == "ptr" else (bytes.fromhex(old), bytes.fromhex(o.get("new", "")))
+        assert o["op"] in ("ptr", "write", "guard") and bytes(c.mu.mem_read(where, len(old))) == old, "%s: a record does not hold at %s" % (m["name"], o["addr"])
+        if new:
+            c.mu.mem_write(where, new)
+
+
+def both(W, case):
+    """The Open Gate menu's own module and this one, from the catalogue's files, in the order of the card: Sony's builder runs both hooks."""
+    code, data = 0x7700000000, 0x7700100000
+    for pick in ("_pal_", "ogmenu_fx3"):
+        for first in (True, False):
+            c = Cam(W, og=False, module=False)
+            plain = c.menu()
+            c.mu.mem_map(code, 0x10000, U.UC_PROT_ALL)
+            c.mu.mem_map(data, 0x10000, U.UC_PROT_ALL)
+            c.mu.mem_write(BLOCK, bytes(0x4000))
+            for f in ((0, 1) if first else (1, 0)):
+                put_records(c, *(("open-gate-menu", pick, code, data) if f == 0 else ("tweaks-menu", "tweaks", BLOCK, DATA)))
+            m = c.menu()
+            d, og = c.data(), c.r32(data + 16)
+            name = "both modules (%s, %s first): " % (pick.strip("_"), "Open Gate" if first else "Tweaks")
+            sp, mv = c.r64(BASE + T.PAGE_ARRAY + 8 * 208), BASE + W.body["appfw"]["page"]
+            leaf = c.r64(sp + 0x58)
+            case(name + "both installed", d["label"] == 1 and d["moved"] == 1 and og & 0xFF == 1)
+            case(name + "Tweaks lists Sensor and Battery Management, the rest as before", [g[2] for g in m[2] if g[1] == 4] == [[208, 209]] and
+                 {t: [g for g in v if (t, g[1]) != (2, 4)] for t, v in m.items()} == plain)
+            case(name + "Sensor holds the item under its new name", c.r32(sp + 0x44) == 1 and data <= leaf < data + 0x10000 and
+                 c.texts.get(c.r32(leaf)) == "Open Gate Settings" and c.r32(leaf + 0x14) == 208 and c.slot(0x1A0, 792) & 0xFF == 1)
+            case(name + "Movie Settings as Sony made it", bytes(c.mu.mem_read(mv + 0x28, 0x508)) == W.stock[mv - BASE + 0x28:mv - BASE + 0x530])
+            case(name + "a second time the same", c.menu() == m)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--firmware", required=True)
@@ -306,6 +349,7 @@ def main():
     c.w64(BASE + T.PAGE_ARRAY + 8 * 209, 1)
     c.call("tw_hook")
     case("a number is taken: nothing done", c.data()["label"] == 8)
+    both(W, case)
     bad = [x["case"] for x in out if not x["ok"]]
     if a.json:
         print(json.dumps(out, indent=1))

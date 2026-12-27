@@ -1,0 +1,20 @@
+# Local addition (FX3 Patch Kit, 2026-12-27), not in Arcane Lantern's catalogue. Based on Arcane Lantern's work.
+id = "tweaks-menu"
+name = "Tweaks page with battery switch"
+version = "1.0.0"
+category = "menu"
+summary = "A page of its own in the Shooting tab: the Open Gate item under Sensor, and under Battery Management a switch for a third-party battery's display: Off, OEM Style or CUSTOM Style."
+use = "MENU, Shooting tab, Tweaks. Battery Management › Third Battery Patch: Off is the camera as Sony made it, with its warning; OEM Style shows the percentage beside a small battery, CUSTOM Style inside it. It starts with CUSTOM Style after each battery change. Sensor holds the Open Gate item when that is on the card too."
+class = "code"
+when = ["session"]
+routes = ["card", "ram"]
+
+[format]
+name = "alcat/1"
+build = "376f944dc9aa76e2fe57eb9ad677fbb3"
+
+[credit]
+by = "Arcane Lantern"
+url = "https://github.com/ArcaneLantern"
+licence = "GPL-3.0-only"
+terms = "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
