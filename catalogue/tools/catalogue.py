@@ -722,6 +722,10 @@ def cmd_extensions(a):
     out = Path(a.out)
     proven = proven_features(rows, feature_routes(C.features()))
     for name in C.features():
+        # local change (FX3 Patch Kit): a feature no body has at present (third-party-battery, whose place on the FX3 tweaks-menu took) is no extension
+        if not any(name in docs for _model, _firmware, docs, _runs in rows):
+            print("%s: on no camera, not exported" % name)
+            continue
         f = C.load_toml(C.ROOT / "features" / name / "feature.toml")
         ext = out / ("%s.%s" % (a.id_prefix, name))
         if ext.exists():
