@@ -150,7 +150,7 @@ const CHECK_CUSTOM: Lib = Lib {
     level: 36,
     design: CUSTOM,
     file: "libJit_fx3_i36.so",
-    sha256: "3c3bf2a0e1704e2005787b2c9577309a2c95de1db5428433420c7869fd4bba56",
+    sha256: "d4b418c4423d27ba34468ae4f026744cdafaee2efcb3f0eb567e20ed5dd46740",
     bytes: include_bytes!("../ram/ILME-FX3/7.02/libJit_fx3_i36.so"),
 };
 const APPLY_CUSTOM: Lib = Lib {
@@ -158,7 +158,7 @@ const APPLY_CUSTOM: Lib = Lib {
     level: 37,
     design: CUSTOM,
     file: "libJit_fx3_i37.so",
-    sha256: "91778e3b8b0d565ce8fed75b33010965724456d6e27b3ee2db7231ca8b5365f0",
+    sha256: "67d24d034e484a12b1dbfecb944272fa7f220846992f579c36014a976e69463f",
     bytes: include_bytes!("../ram/ILME-FX3/7.02/libJit_fx3_i37.so"),
 };
 const PUT_BACK_CUSTOM: Lib = Lib {
@@ -166,7 +166,7 @@ const PUT_BACK_CUSTOM: Lib = Lib {
     level: 38,
     design: CUSTOM,
     file: "libJit_fx3_i38.so",
-    sha256: "b95dfffee5212fbafe8d521dd5b9f831b71fb1082575a7785f479807c8c9316a",
+    sha256: "357d4191923ae88f9c2c69141d3cfc2b439655e2299507a81a2d47e7653fb24c",
     bytes: include_bytes!("../ram/ILME-FX3/7.02/libJit_fx3_i38.so"),
 };
 const ALL: [&Lib; 12] = [
