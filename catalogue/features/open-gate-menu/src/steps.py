@@ -25,7 +25,7 @@ mode step's object that holds the mode it enters, counted from the object's star
 is over 0x10000 bytes long and Sony's code adds 0xf000 to its address before it reads the field: an instruction's own number is only a part of
 the place. Until 27 December 2026 the body files had that part alone, and the item noticed no change of mode on any camera. So the field is now
 followed through the registers from both ends (_steps); with crop also rec_new, rec_bytes and rec_made: the function that makes the rec step, the
-object's size, and one place where Sony makes one. raw_out, on a body that can send RAW to a recorder: a place where Sony asks whether it does;
+object's size, and one place where Sony makes one. ask_neutral, ask_none, option_to (local addition, FX3 Patch Kit): see _detour. raw_out, on a body that can send RAW to a recorder: a place where Sony asks whether it does;
 on the FX6's branch that is in the format step's code, on copies its object holds, and raw_copied is the place where the object gets them.
 """
 
@@ -92,6 +92,7 @@ class Steps:
         self.crop = "crop" in self.t
         self._names()
         self._steps()
+        self._detour()
         self._raw()
         for w in self.words or ():
             need(self.word(w["setting"]) == w["at"], "format_words: %s is not the word of %s" % (w["name"], w["setting"]))
@@ -332,6 +333,40 @@ class Steps:
              "steps.rec_made: Sony does not make a step of %#x bytes there" % size)       # mov x0, #size; operator new; ...; bl rec_new
         self.rec_new, self.rec_end = new, self.rv[self.t["rec"] + END]
 
+    # ---- the detour through Sony's option NEUTRAL
+    def _detour(self):
+        """Local addition (FX3 Patch Kit, 2026-12-26). steps.ask_neutral, ask_none, option_to (menu.c, THE DETOUR): each of the two functions must hand
+        the mode that is asked for and the option of that name to one and the same function, and the mode step's end must store the field
+        option_to as the option the camera is in, as it does with mode_to."""
+        keys = [k for k in ("ask_neutral", "ask_none", "option_to") if k in self.t]
+        self.detour = bool(keys)
+        if not keys:
+            return
+        need(len(keys) == 3 and not self.words, "steps.ask_neutral, ask_none and option_to belong together")
+        name = "system_mode_option"
+        n = self.number(name) + 1
+        self.opt_asked, self.opt_in, self.opt_to = self.word(name), self.place(n), self.t["option_to"]
+        self.neutral, self.none = self.value(name, "_NEUTRAL"), self.value(name, "_NONE")
+        need(self.none == 0, "the option NONE is not 0")
+        to = set()
+        for key, option in (("ask_neutral", self.neutral), ("ask_none", self.none)):
+            hit = [pc for pc in range(self.t[key], self.t[key] + 0x40, 4)
+                   if self.u32(pc) >> 26 == 0x25 and self.gives(self.call(pc)) == self.word("system_mode")
+                   and self.u32(pc + 4) == 0xB9400000                                     # ldr w0, [x0]: the mode asked for
+                   and self.u32(pc + 8) == 0x52800001 | option << 5                       # mov w1, #option
+                   and self.u32(pc + 12) >> 26 == 0x25]
+            need(len(hit) == 1, "steps.%s does not ask for the option %d in the same mode" % (key, option))
+            to.add(self.call(hit[0] + 12))
+        need(len(to) == 1, "steps.ask_neutral and ask_none ask two functions")
+        hits = 0
+        for pc in range(self.run["mode"], self.run["mode"] + 0x3000, 4):
+            if self.u32(pc) >> 26 == 0x25 and self.gives(self.call(pc)) == self.opt_in:
+                w = [self.u32(pc + 4 * j) for j in range(1, 23)]
+                at = self.object_registers(self.run["mode"], pc)
+                field = [at[x >> 5 & 31] + (x >> 10 & 0xFFF) * 4 for x in w if x & 0xFFC00000 == 0xB9400000 and x >> 5 & 31 in at]
+                hits += self.opt_to in field and any(x & 0xFFE00000 == 0x52800000 and x >> 5 & 0xFFFF == n for x in w)
+        need(hits == 1, "the mode step's end does not store the field %#x as setting %#x (%d places)" % (self.opt_to, n, hits))
+
     # ---- RAW output
     def _raw(self):
         """Whether the camera sends RAW to a recorder (over HDMI, the FX6 over SDI). Sony's own question is: RAW Output is On (0) and a RAW
@@ -450,6 +485,10 @@ class Steps:
     def defines(self, family, takes):
         out = ["/* Sony's settings and steps (steps.py: each place worked out from the camera's own file by Sony's own names) */",
                "#define MODE_IN 0x%xUL" % self.mode_in, "#define MODE_TO 0x%xU" % self.mode_to]
+        if self.detour:
+            out += ["#define DETOUR 1                      /* the item takes the camera out of Movie and back by itself (menu.c, THE DETOUR) */",
+                    "#define OPT_ASKED 0x%xUL" % self.opt_asked, "#define OPT_IN 0x%xUL" % self.opt_in, "#define OPT_TO 0x%xU" % self.opt_to,
+                    "#define OPT_NEUTRAL %du" % self.neutral, "#define ASK_NEUTRAL 0x%xUL" % self.t["ask_neutral"], "#define ASK_NONE 0x%xUL" % self.t["ask_none"]]
         out += ["#define RUN_%s 0x%xUL" % (k.upper(), v) for k, v in self.run.items()]
         out += ["#define HAVE_CROP %d" % self.crop]
         if self.crop:

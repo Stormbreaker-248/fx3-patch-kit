@@ -15,7 +15,7 @@
 model = "ILME-FX3"
 firmware = "7.02"
 magic = 0x3358474f                      # the block's first word ("OGX3")
-design = { ntsc = "ogmenu_fx3_v5", pal = "ogmenu_pal_fx3_v5" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place
+design = { ntsc = "ogmenu_fx3_v6n", pal = "ogmenu_pal_fx3_v6n" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place
 
 [appfw]
 data_delta = 0x10000
@@ -86,6 +86,12 @@ format = 0x46f0798
 rec = 0x46f07e8
 mode_to = 0xf6d8                        # the field of a mode step that says which mode it enters, counted from the object's start (steps.py)
 mode_new = 0x2c24518                    # makes a mode step: steps.py holds mode_to to it, and the emulator runs it
+# Local addition (FX3 Patch Kit, 2026-12-26, v6n; emulated only, not run on a camera): the item takes the camera out of Movie and back by itself, with
+# Sony's own option NEUTRAL (menu.c, THE DETOUR). Two of Sony's functions that keep the mode asked for and ask for an option, and the field of a mode
+# step that holds the option it enters. That the requests work from the menu's thread and from the steps' was read by Maximapple too (issue 22)
+ask_neutral = 0x27befa0                 # Sony's screens reach it through 0x27befdc
+ask_none = 0x28241c0                    # through 0x2824200
+option_to = 0xf6e0
 raw_out = 0x179a7fc                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]

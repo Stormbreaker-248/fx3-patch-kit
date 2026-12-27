@@ -79,6 +79,7 @@ E_OK, E_MODE, E_ALIAS, E_FORMAT, E_DMM, E_UNKNOWN, E_GUARD, E_SETUP, E_RECORD, E
 KONST = DATA + 0x1000                    # the block's tables: the data slot's pages behind the item's own
 NONE, MIXED, PEND = 0xFF, 0xFE, 0x100
 BY_ENTER, BY_FORMAT, BY_REC, BY_CROP, BY_LEAVE, BY_GET = range(1, 7)
+STAGE = DATA + 0x3E4                    # local addition (FX3 Patch Kit): menu.c THE DETOUR: 0 none, 1 OUT_ASKED, 2 BACK_ASKED, 3 ONCE_MORE
 CAME, WAKE, BUSY, TRIES = DATA + 0x3E8, DATA + 0x3F0, DATA + 0x3F4, DATA + 0x3F8
 PATIENCE = 400
 STILLS, MOVIE, PLAY = 2, 3, 5            # (PLAY: the playback of clips; 4 is that of stills, 6 on some bodies the thumbnails)
@@ -102,6 +103,8 @@ class Body:
         if usual:
             O.need(b["appfw"].pop("way_in") == "playback", "this body has the usual way in already")
             b.pop("player", None)
+            for k in ("ask_neutral", "ask_none", "option_to"):       # local addition: the detour is for the way in from playback
+                b["appfw"]["steps"].pop(k, None)
         self.from_playback = "way_in" in b["appfw"]
         self.files = O.Files(b, firmware)
         self.tables = O.Tables(table_dirs)
@@ -420,6 +423,9 @@ class Emu:
         self.sony = dict({c + s: 0 for c in X.rfr_n for s in ("_COND", "_AVAIL")}, **{"A_COND": 1 if shared else 0, "B_COND": 1}, **{})
         self.sony.update(sony if isinstance(sony, dict) else {})
         step_fns = [*X.sony.run.values(), *([X.sony.rec_new, X.sony.rec_end] if X.crop else [])]
+        self.queue, self.on_ask = [], None                       # local addition: Sony's mode steps that wait to run, (mode, option)
+        if X.sony.detour:
+            step_fns += [X.sony.opt_asked, X.sony.opt_in, X.sony.t["ask_neutral"], X.sony.t["ask_none"]]
         named = [a["dlsym"], X.sony.mode_in, *step_fns, *X.set_at.values()] + [a[k] for k in ("system_mode",) if k in a] + [w["at"] for w in X.fmtw or ()]
         pages = {x & ~0xFFF for x in named} | {x & ~0xFFF for x in X.rfr.values()}
         if X.fmtw:
@@ -430,6 +436,7 @@ class Emu:
             mu.mem_write(p, X.page(p))
         self.set(**dict(self.settings, **settings))
         mu.mem_write(X.sony.mode_in, struct.pack("<I", self.mode_in))
+        self.option(0, 0)
         if X.fmtw:                                   # Sony's leaf cache behind its GOT entry
             mu.mem_write(c["leaf_got"], struct.pack("<Q", LCACHE))
             mu.mem_map(LCACHE, (0x18 * c["leaves"] + 0xFFF) & ~0xFFF)
@@ -499,6 +506,9 @@ class Emu:
         for x, ks in by_fn.items():                  # one function, one answer: a case may not give two names of one function two values
             assert len({self.sony[k] for k in ks}) == 1, "one function of Sony's (%#x) given two answers: %s" % (x, ks)
             mu.hook_add(U.UC_HOOK_CODE, lambda u, ad, sz, _, k=ks[0]: (self.calls.append(("sony", k)), self.ret(self.sony[k])), begin=x, end=x)
+        if X.sony.detour:
+            for key, opt in (("ask_neutral", X.sony.neutral), ("ask_none", X.sony.none)):
+                mu.hook_add(U.UC_HOOK_CODE, self.h_ask, user_data=opt, begin=X.sony.t[key], end=X.sony.t[key])
         for kind, x in X.sony.run.items():
             mu.hook_add(U.UC_HOOK_CODE, self.h_run, user_data=kind, begin=x, end=x)
         mu.hook_add(U.UC_HOOK_INTR, self.svc)
@@ -563,11 +573,49 @@ class Emu:
         change()
         self.start["cp"].update({a: v for a, v in self.cp.m.items() if before.get(a) != v})
 
-    def step(self, kind, to=None):
+    # local addition (FX3 Patch Kit): Sony's option beside the mode, and the queue of its mode steps (0x27beb84, 0x2c0d3f0 on the FX3 7.02)
+    def option(self, asked=None, now=None):
+        if self.X.sony.detour:
+            for at, v in ((self.X.sony.opt_asked, asked), (self.X.sony.opt_in, now)):
+                if v is not None:
+                    self.mu.mem_write(at, struct.pack("<I", v))
+
+    def options(self):
+        return tuple(struct.unpack("<I", self.mu.mem_read(at, 4))[0] for at in (self.X.sony.opt_asked, self.X.sony.opt_in))
+
+    def request(self, mode, option):
+        """Sony is asked for a mode and an option: a mode step that waits is dropped, one that runs goes on, and the new one waits."""
+        self.mu.mem_write(SYSVAR, struct.pack("<I", mode))
+        self.option(asked=option)
+        self.queue[:] = [(mode, option)]
+        return self
+
+    def h_ask(self, mu, a, s, option):
+        """The block asks for an option in the mode that is asked for. It may not hold its own lock then: Sony's step may run at once."""
+        assert self.fail.get("other") or struct.unpack("<I", mu.mem_read(BUSY, 4))[0] == 0, "Sony is asked while the camera's memory is worked on"
+        self.calls.append(("ask", option, self.levels()[L5]))
+        self.request(struct.unpack("<I", mu.mem_read(SYSVAR, 4))[0], option)
+        self.ret()
+
+    def run_one(self):
+        mode, option = self.queue.pop(0)
+        return self.step("mode", mode, option)
+
+    def drain(self, most=12):
+        while self.queue:
+            assert most, "Sony's mode steps do not come to an end"
+            most -= 1
+            self.run_one()
+        return self
+
+    def step(self, kind, to=None, option=0):
         """Sony runs one of the steps the block stands in for: the block's function is called with the step's object, and it must call
         Sony's own run function with that object, once, and give back what that returned."""
         assert (to is not None) == (kind == "mode")
         obj = b"\xA5" * STEPOBJ_BYTES if to is None else self.X.mode_step(to, self.mode_in)
+        if to is not None and self.X.sony.detour:
+            k = self.X.sony.opt_to
+            obj = obj[:k] + struct.pack("<I", option) + obj[k + 4:]
         self.mu.mem_write(STEPOBJ, obj)
         self.enters, n = to, len(self.calls)
         self.call("og_run_" + kind, STEPOBJ)
@@ -585,6 +633,8 @@ class Emu:
     def ask(self, to):
         """A mode is asked for: Sony stores it before the step that enters it runs."""
         self.mu.mem_write(SYSVAR, struct.pack("<I", to))
+        self.option(asked=0)
+        self.queue.clear()                                       # (a mode step that waited is dropped)
         return self
 
     def go(self, to):
@@ -640,6 +690,12 @@ class Emu:
                 self.not_ours(lambda: self.dmm_model("live" if to == MOVIE or self.fail.get("held") else "merged"))
             self.mode_in = to
             mu.mem_write(self.X.sony.mode_in, struct.pack("<I", to))
+            if self.X.sony.detour:
+                self.option(now=struct.unpack("<I", mu.mem_read(obj + self.X.sony.opt_to, 4))[0])
+                if self.options()[1]:                              # an option: Movie has ended, no recorder is opened
+                    if self.on_ask:
+                        self.on_ask()
+                    return self.ret(STEP_RET[kind])
         if self.mode_in == MOVIE and kind != "crop":
             self.open_("mode step" if kind == "mode" else kind + " step")
         self.ret(STEP_RET[kind])
@@ -1217,7 +1273,7 @@ def groups_of(X):
     """The groups of cases this body and family has, in their order. Each builds its own models, so they may run in processes of their
     own (--jobs); only the last word on the hooks (hooks_case) needs what every one of them saw."""
     if X.from_playback:
-        return groups_of(X.usual()) + ["back", "back_title", "back_ways", "back_fit", "back_wake", "back_fail", *(["back_player"] if "player" in X.body else []),
+        return groups_of(X.usual()) + ["back", "back_title", "back_ways", "back_fit", "back_wake", "back_fail", *(["back_detour", *["back_detour_walk%d" % k for k in range(3)]] if X.sony.detour else []), *(["back_player"] if "player" in X.body else []),
                                        *["back_walk%d" % k for k in range(WALKS)], "back_faults"]
     if X.fmtw:
         return ["live", "live_fit", "live_wake", *(["live_left"] if X.left else []), "texts", "title", "tables", "steps", "no_crop", "lock", *["walk%d" % k for k in range(WALKS)], "faults"]
@@ -1277,6 +1333,8 @@ def cases(X, groups=None):
             "back_fit": lambda: back_fit_cases(X, mk, case, names, n, A0),
             "back_wake": lambda: back_wake_cases(X, mk, case, names, n),
             "back_fail": lambda: back_fail_cases(X, mk, case, names, n),
+            "back_detour": lambda: detour_cases(X, mk, case, names, n, A0),
+            **{"back_detour_walk%d" % k: lambda k=k: detour_walk(X, mk, case, names, n, k) for k in range(3)},
             "back_player": lambda: player_cases(X, case),
             **{w + "walk%d" % k: lambda k=k: walk_cases(X, case, names, k) for k in range(WALKS) for w in ("", "back_")},
             **{w + "faults": lambda: fault_cases(X, case, names) for w in ("", "back_")}}
@@ -3600,7 +3658,8 @@ def back_fit_cases(X, mk, case, names, n, A0):
                 e.set(**dict(base, **st))
                 k = len(e.calls)
                 r, d = e.call("og_commit", X.opts[t]), e.data()
-                quiet = not [c for c in e.calls[k:] if c[0] != "sony"]
+                new = [c for c in e.calls[k:] if c[0] != "sony"]
+                quiet = not new or X.sony.detour and mode == MOVIE and r == 1 and [c[:2] for c in new] == [("ask", X.sony.neutral)]   # (THE DETOUR)
                 if not e.takes(t):
                     good = r == 0 and (d["err"], d["want"]) == (E_FORMAT, 0)
                 else:
@@ -3880,6 +3939,166 @@ def player_cases(X, case):
          "object, its stack and the clip's height, writes only the count, and takes one of its two ways on; whole, the limit is Sony's, or with %s one turn more for a clip labelled 4,096 rows or higher%s"
          % (len(words), p["step"], ", ".join("%#x" % w for w in words), 1 << len(words), runs, names_of(X, k), "".join(" [NOT: %s]" % b for b in bad[:5])),
          not bad and says == {False: {False, True}, True: {False, True}})
+
+
+def detour_cases(X, mk, case, names, n, A0):
+    """Local addition (FX3 Patch Kit): menu.c THE DETOUR. A choice in Movie takes the camera out of it and back through Sony's option NEUTRAL."""
+    NEU, big = X.sony.neutral, X.big
+    asks = lambda e: [c[1] for c in e.calls if c[0] == "ask"]
+    stage = lambda e: struct.unpack("<I", e.mu.mem_read(STAGE, 4))[0]
+    stock, fill = ({a: x[i] for a, *x in X.F.screen} for i in (0, 1))
+
+    def chosen(s, t, **kw):
+        e = mk(state=s, sysmode=MOVIE, fmt=X.fmt_ok(t or s), screen="fill" if X.tall[s] else "stock", **kw)
+        r = e.call("og_commit", X.opts[t])
+        return e, r
+    for s, t in ((s, t) for s in range(n) for t in range(n) if s or t):
+        e, r = chosen(s, t)
+        a = r == 1 and asks(e) == [NEU] and not wrote(e.calls) and e.levels() == ALL(s) and stage(e) == 1 and e.call("og_get") == t
+        k = len(e.calls)
+        e.run_one()
+        new = e.calls[k:]
+        i = next(j for j, c in enumerate(new) if c[0] == "step")
+        j = next(j for j, c in enumerate(new) if c[0] == "ask")
+        b = not [c for c in new[:i] if c[0] in ("openat", "xfer", "pwrite")] and bool(wrote(new[i:j])) == (s != t) and not wrote(new[j:]) and e.levels() == ALL(t) \
+            and not e.opened and asks(e) == [NEU, 0] and stage(e) == 2 and e.screen_words() == (fill if X.tall[t] else stock)
+        k = len(e.calls)
+        e.run_one()
+        c = not wrote(e.calls[k:]) and e.opened == [("mode step", t, True)] and not e.queue and stage(e) == 0 and e.options() == (0, 0) and e.call("og_get") == t \
+            and e.data()["want"] == t + 1 and e.data()["why"] == 0
+        case("detour: %s in place in movie, %s chosen: NEUTRAL asked for, nothing written; the state goes in right after Sony's step, then NONE is asked for; the recorder "
+             "opens on it, once; no mode is left" % (names[s], names[t]), a and b and c and e.fresh() and e.only_sites_changed() and e.released())
+    for t, mode, mode_in, asked, now, what in ((0, MOVIE, MOVIE, 0, 0, "Off chosen with Off in place"), (big, STILLS, STILLS, 0, 0, "on stills"),
+                                               (big, MOVIE, STILLS, 0, 0, "on the way from stills into movie"), (big, STILLS, MOVIE, 0, 0, "on the way from movie to stills"),
+                                               (big, MOVIE, MOVIE, NEU, 0, "while a screen of Sony's asks for NEUTRAL"), (big, MOVIE, MOVIE, 0, NEU, "while NEUTRAL ends"),
+                                               (big, MOVIE, MOVIE, 1, 1, "while a card is formatted")):
+        e = mk(state=0, sysmode=mode, mode_in=mode_in, fmt=X.fmt_ok(big))
+        e.option(asked, now)
+        r = e.call("og_commit", X.opts[t])
+        case("detour: %s: remembered, no detour" % what, r == 1 and not asks(e) and stage(e) == 0 and not wrote(e.calls) and e.data()["want"] == t + 1 | PEND)
+    for c in X.rfr_n:
+        e = mk(state=0, sysmode=MOVIE, fmt=X.fmt_ok(big), sony={"B_COND": 0, c + "_COND": 1, c + "_AVAIL": 1})
+        case("detour: Sony's greying item %s greyed (recording): refused, nothing asked for" % c, e.call("og_commit", X.opts[big]) == 0 and not asks(e) and stage(e) == 0)
+    e = mk(state=0, sysmode=MOVIE, fmt=X.fmt_bad(big))
+    case("detour: a File Format against it: refused, nothing asked for", e.call("og_commit", X.opts[big]) == 0 and not asks(e) and stage(e) == 0)
+    # another mode asked for in between
+    for to in [m for m in X.modes if m != MOVIE and m != 1]:
+        e, _ = chosen(0, big)
+        e.request(to, 0).drain()                                                # before the step out: it is dropped
+        a = asks(e) == [NEU] and stage(e) == 0 and e.levels() == ALL(big if to > MOVIE else 0)
+        e, _ = chosen(0, big)
+        e.on_ask = lambda e=e, to=to: e.request(to, 0)                          # while the step out runs
+        e.run_one()
+        b = asks(e) == [NEU] and stage(e) == 0 and e.queue == [(to, 0)]
+        e.on_ask = None
+        e.drain()
+        b = b and e.levels()[L5] == (0 if to == STILLS else big) and asks(e) == [NEU]
+        e, _ = chosen(0, big)
+        e.run_one()
+        e.request(to, 0).drain()                                                # after it, before the step back: that one is dropped
+        c = stage(e) == 0 and asks(e) == [NEU, 0] and (to != STILLS or e.levels() == ALL(0))
+        case("detour: the mode %d asked for before the step out, while it runs, and before the step back: the detour ends, nothing more is asked for, the usual ways hold%s"
+             % (to, "" if a and b and c else " [%s %s %s]" % (a, b, c)), a and b and c and not e.opened and e.only_sites_changed())
+    e, _ = chosen(0, big)
+    e.on_ask = lambda: e.request(MOVIE, 0)
+    e.run_one()
+    e.on_ask = None
+    a = asks(e) == [NEU] and e.levels() == ALL(big) and stage(e) == 2
+    e.drain()
+    case("detour: Sony itself asks for NONE while the step out runs: not asked for twice, the recorder opens on %s" % names[big], a and asks(e) == [NEU]
+         and e.opened == [("mode step", big, True)] and stage(e) == 0)
+    # Sony's own NEUTRAL
+    for s in (0, big):
+        e = mk(state=s, sysmode=MOVIE, fmt=X.fmt_ok(big))
+        e.request(MOVIE, NEU).run_one()
+        a = e.levels() == ALL(s) and not asks(e)
+        e.request(MOVIE, 0).run_one()
+        case("detour: a screen of Sony's goes through NEUTRAL with %s in place: it stays, nothing is written or asked for" % names[s], a and not wrote(e.calls) and not asks(e)
+             and e.opened == [("mode step", s, True)])
+    # another choice in between
+    for t2 in range(n):
+        if t2 == big:
+            continue
+        for when in (1, 2):
+            e, _ = chosen(0, big)
+            for _ in range(when - 1):
+                e.run_one()
+            e.set(fmt=X.fmt_ok(t2 or big))
+            r = e.call("og_commit", X.opts[t2])
+            e.drain()
+            case("detour: %s chosen, then %s %s: the last choice is in place, the recorder opened only on what fits" % (names[big], names[t2], "before the step out" if when == 1 else "before the step back"),
+                 r == 1 and e.levels() == ALL(t2) and e.data()["want"] == t2 + 1 and all(o[2] for o in e.opened) and e.opened[-1][1] == t2 and stage(e) == 0
+                 and e.options() == (0, 0) and e.only_sites_changed())
+    # a setting changed while the camera is out of movie; the lock never free; every write failing
+    e, _ = chosen(0, big)
+    e.run_one()
+    e.set(fmt=X.fmt_bad(big))
+    e.drain()
+    case("detour: the File Format changed against %s before the step back: the recorder opens at Off" % names[big], e.opened == [("mode step", 0, True)] and e.levels() == ALL(0))
+    e, _ = chosen(0, big, fail={"other": 1})
+    e.mu.mem_write(BUSY, struct.pack("<I", 1))
+    e.drain()
+    case("detour: another thread never ends its work: both steps of Sony's run, NONE is asked for all the same, the recorder opens at Off, the choice waits",
+         asks(e) == [NEU, 0] and [o[:3] for o in e.opened] == [("mode step", 0, True)] and e.options() == (0, 0) and e.data()["want"] == big + 1 | PEND)
+    F = X.F
+    keys = [k for k in F.order if F.val[0][k] != F.val[big][k]]
+    for level, area, what in ((L5, None, "level 5"), (L16, A_CP, "level 16"), (L19, A_LM, "libmpr.so")):
+        key = next(k for k in keys if F.level[k] == level and (area is None or k[0] == area))
+        at = X.recs[key[0]] + key[1] if REC_AREAS(key[0]) else key[1]
+        for always in (0, 1):
+            e, _ = chosen(0, big, fail={"lm_write": at, "lm_persist": always} if key[0] == A_LM else {"cp_write_at": at, "cp_persist": always})
+            e.run_one()
+            a = e.data()["why"] == (E_UNDO if always else E_WRITE) and e.levels()[L19] in (0, None) and asks(e) == [NEU, 0]
+            e.run_one()
+            b = e.options() == (0, 0) and stage(e) == 0 and not e.queue and len(e.opened) == 1 and e.released()
+            c = e.levels()[L19] in (0, None) and e.data()["want"] == big + 1 | PEND if always else e.opened == [("mode step", big, True)] or e.opened[0][:3] == ("mode step", big, True)
+            case("detour: a write of %s that fails %s: NONE is asked for all the same and the camera comes back into movie, %s"
+                 % (what, "every time" if always else "once", "the recorder's tables at Off, the choice waits" if always else "the size put in before Sony's step back"), a and b and c)
+
+
+def detour_walk(X, mk, case, names, n, part, runs=16, events=36):
+    """Local addition: a person and a camera at random, with Sony's queue: whatever comes in whatever order, the recorder never opens on something that is
+    not whole or does not fit, no still mode has a size, and the camera never stays in NEUTRAL. When all is quiet in Movie after a choice there, it is in place."""
+    import random
+    bad, opened, sizes = [], 0, 0
+    for seed in range(part * runs, (part + 1) * runs):
+        rnd = random.Random(seed)
+        e = mk(state=0, sysmode=MOVIE, fmt=X.fmt_ok(X.big))
+        done, quiet = [], None
+        for _ in range(events):
+            do = rnd.choice(("choose", "choose", "one", "one", "drain", "mode", "look", "format"))
+            done.append(do)
+            asked, now = struct.unpack("<I", e.mu.mem_read(SYSVAR, 4))[0], e.mode_in
+            if do == "choose":
+                t = rnd.randrange(n)
+                still = not e.queue and e.options() == (0, 0) and asked == now == MOVIE
+                if e.call("og_commit", X.opts[t]) and still:
+                    e.drain()
+                    if e.levels() != ALL(t):
+                        bad.append((seed, "a choice in quiet movie is not in place", done[-6:]))
+            elif do == "one" and e.queue:
+                e.run_one()
+            elif do == "drain":
+                e.drain()
+            elif do == "mode":
+                to = rnd.choice([m for m in X.modes if m > 1])
+                if to == STILLS or to == MOVIE and e.settings["exposure"].startswith("STILL_"):
+                    e.set(exposure="STILL_P" if to == STILLS else "MOVIE_P")
+                e.request(to, 0)
+            elif do == "look":
+                e.call("og_get")
+            elif do == "format" and e.mode_in == MOVIE and not e.queue:
+                e.set(fmt=X.fmt_ok(rnd.randrange(n)))
+                e.step("format")
+            if not e.queue and (e.options() != (0, 0) or e.mode_in == STILLS and e.levels() != ALL(0)):
+                bad.append((seed, "NEUTRAL stays, or a size on stills", done[-6:]))
+        e.drain()
+        opened += len(e.opened)
+        sizes += sum(1 for o in e.opened if o[1])
+        if not all(o[2] for o in e.opened) or e.options() != (0, 0) or not e.only_sites_changed() or not e.released():
+            bad.append((seed, "the recorder, or the end", done[-6:]))
+    case("detour: %d people at random, %d things each: the recorder opened %d times, %d of them on a size, always whole and fitting; never left in NEUTRAL%s"
+         % (runs, events, opened, sizes, "".join(" [NOT: %s]" % (b,) for b in bad[:4])), not bad and sizes > runs // 2)
 
 
 def names_of(X, k):

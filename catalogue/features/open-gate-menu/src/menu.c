@@ -1243,6 +1243,19 @@ u32 og_page_vis(void)
  *     object and takes one of its two ways on (emu_block.py runs them all), and the builder lets no other such step on a body of this kind.
  * One FX3 has gone in this way from the item (issue 22). Nobody has on an FX3A or a ZV-E10 II.
  *
+ * THE DETOUR (DETOUR; the body file's steps.ask_neutral, ask_none, option_to. Local addition, FX3 Patch Kit, 2026-12-26; emulated only). With it a
+ * choice made in Movie needs no playback button. Sony's mode step has an option beside the mode, and Sony's own screens use one of them, NEUTRAL, that
+ * leaves the mode as it is: the step ends Movie and asks the camera core for the same mode as playback does; the step back to the option NONE
+ * enters Movie from the beginning. So:
+ *   - a choice that is taken in Movie asks for NEUTRAL (OUT_ASKED), when Movie runs with no option and none is asked for;
+ *   - right after that step of Sony's the chosen state is put, as after the step into playback, and only then NONE is asked for (BACK_ASKED): asking
+ *     drops a mode step that has not started yet, so asked for earlier the first one would be lost;
+ *   - before the step back it is looked at once more. A choice made in between waits, and has a detour of its own after it (ONCE_MORE);
+ *   - NONE is asked for only while NEUTRAL is both the option asked for and the one in place (Athiril, issue 22), so nothing of Sony's is ended;
+ *   - any other mode step in between ends the detour, and the ways above hold. NEUTRAL asked for by Sony's screens is not the item's.
+ * What a camera does differently from playback is that step's own (issue 22): the face recorder's memory stays, and three words that say the mode
+ * changed are not set.
+ *
  * AFTER A WAKE. The power switch puts the camera to sleep; when it wakes, the coprocessor has started again with its own memory, while the
  * main processor's side has kept its own: a gate is then HALF there (level 19 holds it, 16 and 5 are stock, and so are the raw write
  * buffer's words). On stills the getter, or the next way into Movie, puts the gate whole again, the words first (dmm_put: they can only be
@@ -1254,12 +1267,25 @@ u32 og_page_vis(void)
  * Words of the data page: +0x3f0 `wake`: how many times something was put right << 8 | who asked last << 4 (BY_*) | its first error (E_*,
  * 0 none); +0x3f4 `busy`: 1 while a thread works on the camera's memory; +0x3f8 `tries`: failed tries of the getter in a row (it stops at
  * three; a choice that is taken starts the count again); +0x3ec `seen`: GET_CACHE_MS; +0x3e8 `came`: FROM_PLAYBACK, 1 when the playback now
- * open was entered from Movie with no still mode and no sleep since. */
+ * open was entered from Movie with no still mode and no sleep since; +0x3e4 `stage`: DETOUR, how far the detour is (0 none). */
 #define PEND 0x100u                                      /* `want`: chosen, not yet in place */
 #define WAKE ((volatile u32 *)(H.data + 0x3f0))
 #define BUSY ((volatile u32 *)(H.data + 0x3f4))
 #define TRIES ((volatile u32 *)(H.data + 0x3f8))
 #define CAME ((volatile u32 *)(H.data + 0x3e8))
+#ifdef DETOUR
+_Static_assert(FROM_PLAYBACK && sizeof(struct data) <= 0x3e4, "the detour is for the way in from playback, and its word is behind the data");
+#define STAGE ((volatile u32 *)(H.data + 0x3e4))
+enum { NO_DETOUR, OUT_ASKED, BACK_ASKED, ONCE_MORE };
+typedef void (*ask_t)(void);
+/* From the menu's thread after a choice, or from the steps' after the step back. The word first: Sony's step may run before this returns. */
+static void detour(void)
+{
+    if (sysmode() != 3u || mode_in() != 3u || word(OPT_ASKED) || word(OPT_IN)) return;
+    *STAGE = OUT_ASKED;
+    FN(ask_t, ASK_NEUTRAL)();
+}
+#endif
 enum { LOOK, CHOICE, PUT, KEEP, SIDE, AWAY };
 enum { BY_ENTER = 1, BY_FORMAT, BY_REC, BY_CROP, BY_LEAVE, BY_GET };
 #define PATIENCE 400u                                    /* times 5 ms */
@@ -1493,11 +1519,20 @@ u32 og_commit(u32 alias)
 {
     volatile struct data *d = DATA();
     u32 t = NONE;
+#ifdef DETOUR
+    const u32 before = active() || d->last;                             /* Off chosen when nothing else was: nothing to go out of Movie for */
+#endif
     u32 r = commit_core(alias, &t);
     d->dbg = (d->err & 0xfu) | (d->err == E_FORMAT ? unfit(t) & 0xfu : 0) << 4 | (d->lv[2] & 0xfu) << 8 | (d->lv[1] & 0xfu) << 12
              | (d->lv[0] & 0xfu) << 16 | (d->fmt & 0x3fu) << 20 | (t & 0xfu) << 26 | ((sysmode() - 1u) & 3u) << 30;
 #if HAVE_SUBPAGE
     cache_value(og_val());
+#endif
+#ifdef DETOUR
+    if (r && (t || before)) {
+        if (*STAGE == BACK_ASKED) *STAGE = ONCE_MORE;
+        else if (*STAGE != ONCE_MORE) detour();
+    }
 #endif
     return r;
 }
@@ -1521,11 +1556,30 @@ typedef u64 (*run_t)(void *step);
 u64 og_run_mode(void *step)
 {
     const u32 to = *(const volatile u32 *)((u64)step + MODE_TO), in = mode_in();
-    if (to == 3u && active()) ready(in == 3u ? KEEP : in > 3u && *CAME ? PUT : in > 1u ? AWAY : SIDE, BY_ENTER);      /* 0 and 1: as below */
+#ifdef DETOUR
+    const u32 opt = *(const volatile u32 *)((u64)step + OPT_TO), was = word(OPT_IN), same_mode = to == 3u && in == 3u;
+    const u32 out = same_mode && *STAGE == OUT_ASKED && opt == OPT_NEUTRAL && !was;
+    const u32 back = same_mode && *STAGE >= BACK_ASKED && !opt && was == OPT_NEUTRAL;
+    if (!out && !back) *STAGE = NO_DETOUR;
+#else
+    enum { out = 0, back = 0 };
+#endif
+    if (to == 3u && !out && active()) ready(back ? PUT : in == 3u ? KEEP : in > 3u && *CAME ? PUT : in > 1u ? AWAY : SIDE, BY_ENTER);      /* 0 and 1: as below */
     if (to < 3u) *CAME = 0;
     else if (in == 3u) *CAME = 1u;
     const u64 r = FN(run_t, RUN_MODE)(step);
-    if (in == 3u && to > 3u && active()) ready(PUT, BY_LEAVE);
+    if (in == 3u && (out || to > 3u) && active()) ready(PUT, BY_LEAVE);
+#ifdef DETOUR
+    if (out) {
+        *STAGE = sysmode() == 3u ? BACK_ASKED : NO_DETOUR;                                    /* another mode asked for meanwhile: its step comes next */
+        if (sysmode() == 3u && word(OPT_ASKED) == OPT_NEUTRAL && word(OPT_IN) == OPT_NEUTRAL) FN(ask_t, ASK_NONE)();
+    }
+    if (back) {
+        const u32 more = *STAGE == ONCE_MORE && (DATA()->want & PEND);
+        *STAGE = NO_DETOUR;
+        if (more) detour();
+    }
+#endif
     if (in > 2u && to == 2u && active()) ready(AWAY, BY_LEAVE);
     SEEN_DROP();
     title();
