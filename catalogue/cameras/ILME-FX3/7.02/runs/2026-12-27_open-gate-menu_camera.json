@@ -1,0 +1,25 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "open-gate-menu",
+ "design": "ogmenu_pal_fx3_v8n",
+ "date": "2026-12-27",
+ "on": "camera",
+ "who": "tester (FX3 Patch Kit)",
+ "route": "card",
+ "result": "works",
+ "seen": "On one FX3 7.02 (PAL, XAVC S 4K 25p, SteadyShot Off), in a try in RAM and then from the card for every start with the installed loader 1.9, the item on the Tweaks page under Sensor. 4K 3:2, 4.2K 3:2 and Off, each chosen in movie, the camera switching by itself: clips of 3840x2560 (540 frames), 4224x2816 (528) and 3840x2160 (528) from the RAM try decode without errors; three more recorded from the card. The menu answers faster than before. Not tried: NTSC, 24p, 30p, long takes with this version.",
+ "ref": "https://github.com/Stormbreaker-248/fx3-patch-kit#the-tweaks-page",
+ "video": "pal",
+ "applied": true,
+ "app": "0.3.2-8",
+ "loader": "1.9"
+}

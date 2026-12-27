@@ -19,8 +19,9 @@ A page of its own in the camera's Shooting tab:
 
 It takes the place of [third-party-battery](../third-party-battery/README.md) on the FX3: both write the same places, so a card holds one of them.
 
-**State: being tested.** `tweaks_fx3_v1` ran on an FX3 in a try in RAM (27 December 2026): the page was listed, and opening *Sensor* restarted the camera.
-`tweaks_fx3_v2` corrects that and is emulated only. The two looks and the Open Gate item have, each in its earlier form.
+**State: works on one FX3** (7.02, PAL, third-party battery, 27 December 2026), in a try in RAM and from the card for every start, together with
+`ogmenu_pal_fx3_v8n`. The first version, `tweaks_fx3_v1`, restarted the camera when *Sensor* was opened: its page records were copied from a page of
+Sony's that chooses its screen by a function, and that address was not right in memory. The builder now refuses any address of the file.
 
 ## How it works
 

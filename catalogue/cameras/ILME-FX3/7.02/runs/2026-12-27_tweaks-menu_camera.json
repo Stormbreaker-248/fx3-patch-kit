@@ -1,0 +1,25 @@
+{
+ "format": {
+  "name": "alcat/1",
+  "build": "376f944dc9aa76e2fe57eb9ad677fbb3"
+ },
+ "credit": {
+  "by": "Arcane Lantern",
+  "url": "https://github.com/ArcaneLantern",
+  "licence": "GPL-3.0-only",
+  "terms": "NOTICE, section 7: keep this credit and link, mark your changes, never present this work as your own, never use our names to promote a derivative"
+ },
+ "feature": "tweaks-menu",
+ "design": "tweaks_fx3_v2",
+ "date": "2026-12-27",
+ "on": "camera",
+ "who": "tester (FX3 Patch Kit)",
+ "route": "card",
+ "result": "works",
+ "seen": "On one FX3 7.02 (PAL, third-party battery), in a try in RAM and then from the card for every start with the installed loader 1.9. The page Tweaks is listed in the Shooting tab, Sensor and Battery Management open, and Off, OEM Style and CUSTOM Style change the battery display. After a battery change CUSTOM Style comes up by itself and no battery warning comes. With Off chosen and the power switch turned off and on, Sony's warning comes and then Sony's own display. The version before, tweaks_fx3_v1, restarted the camera when Sensor was opened.",
+ "ref": "https://github.com/Stormbreaker-248/fx3-patch-kit#the-tweaks-page",
+ "video": "pal",
+ "applied": true,
+ "app": "0.3.2-8",
+ "loader": "1.9"
+}

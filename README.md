@@ -14,8 +14,8 @@ battery display now chosen on the camera.
 |---|---|---|---|
 | **Third-party battery warning on the FX3** | stays, on purpose | can be skipped | see the next two rows |
 | **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Custom Style could make menu texts small; corrected here, not run on a camera since |
-| **Tweaks page in the FX3's menu** | `third-party-battery-pct`: percentage on every screen, the warning stays; Open Gate in Movie Settings | `tweaks-menu`: a page in the Shooting tab. *Sensor* holds the Open Gate item; *Battery Management* has *Third Battery Patch* with Off, OEM Style and CUSTOM Style | **Being tested.** The page showed on an FX3 with 0.3.2-7, but opening *Sensor* restarted the camera; corrected in 0.3.2-8, emulated only. CUSTOM Style without the menu (`third-party-battery`, 0.3.2-6) ran on an FX3 from a card at every start |
-| **Open Gate menu on the FX3** | after a choice in movie: playback button, then half-press | the camera goes out of movie and back by itself, through Sony's own option NEUTRAL (`ogmenu_fx3_v8n`, `ogmenu_pal_fx3_v8n`). The way over playback still works | **Works on an FX3** (PAL, 25p), in RAM and from a card at every start, run with v6n; v8n changes the hint, answers the menu faster and adds a log, emulated only ([below](#open-gate-on-the-fx3)) |
+| **Tweaks page in the FX3's menu** | `third-party-battery-pct`: percentage on every screen, the warning stays; Open Gate in Movie Settings | `tweaks-menu`: a page in the Shooting tab. *Sensor* holds the Open Gate item; *Battery Management* has *Third Battery Patch* with Off, OEM Style and CUSTOM Style | **Works on an FX3** (PAL), in RAM and from a card at every start: both pages, all three choices, Open Gate from *Sensor* ([below](#the-tweaks-page)) |
+| **Open Gate menu on the FX3** | after a choice in movie: playback button, then half-press | the camera goes out of movie and back by itself, through Sony's own option NEUTRAL (`ogmenu_fx3_v8n`, `ogmenu_pal_fx3_v8n`). The way over playback still works | **Works on an FX3** (PAL, 25p), in RAM and from a card at every start, with v6n and v8n; v8n answers the menu faster, drops the hint *go to playback* and adds a log ([below](#open-gate-on-the-fx3)) |
 | **`tools/fx3diag/`** | not there | a read-only diagnosis library for testers | Ran on an FX3 |
 | **`tools/uxcpics/`** | not there | lists the pictures in a camera's own `image_*.uxc` files | Runs on the computer, reads only |
 | **Set up the loader** screen | | names the steps on the camera for the install, and asks for the card's folder every time | Used on an FX3 |
@@ -24,6 +24,29 @@ battery display now chosen on the camera.
 Everything else is theirs, unchanged, for the other cameras too. **Left out here:** only their `third-party-battery-pct`, and only on the
 FX3. It writes the same places in the camera as our Tweaks page, so one catalogue cannot hold both. The FX30, the FX3A and the other
 bodies keep it. If you want Sony's warning to stay on an FX3, use Arcane Lantern's version.
+
+## The Tweaks page
+
+**A menu page of our own inside Sony's menu.** It stands in the Shooting tab, just before Drive Mode, in a group Sony keeps hidden on the FX3.
+Nothing of Sony's menu is taken away.
+
+| Tweaks › | Item | Choices |
+|---|---|---|
+| Sensor | Open Gate Settings | Off, 4K 3:2, 4.2K 3:2 |
+| Battery Management | Third Battery Patch | Off, OEM Style, CUSTOM Style |
+
+To have both, tick *Open Gate menu* and *Tweaks page* for the card. What one FX3 (7.02, PAL, third-party battery) showed on 27 December 2026
+with version 0.3.2-8:
+
+| What | Result |
+|---|---|
+| Open both pages, change every choice, in a try in RAM | no restart, no error in the camera's own memory of it |
+| Open Gate from *Sensor*: 4K 3:2, 4.2K 3:2, Off | one clip each (540, 528 and 528 pictures at 25p), every picture decodes |
+| The menu's speed | clearly faster than before |
+| The card for every start, after a battery change, no computer | the page is there, CUSTOM Style comes up by itself, no battery warning |
+| *Off*, then the power switch off and on | Sony's warning comes, and after OK Sony's own display |
+
+A battery change brings the choice back to CUSTOM Style. How it is built: [catalogue/features/tweaks-menu](catalogue/features/tweaks-menu/README.md).
 
 ## The battery patches
 
@@ -60,9 +83,8 @@ It did not switch yet, because the menu read the camera's mode at the wrong plac
 correction over for all 13 cameras. Then we replaced the playback button with Sony's own option NEUTRAL. Maximapple and Athiril read Sony's
 program with us on the way.
 
-Still open: NTSC, 24p and 30p. This version (`v8n`) also remembers its last answer for 30 seconds, so the menu
-draws faster, and hides the hint *go to playback* while the camera switches by itself; the runs above were made
-with `v5` and `v6n`. Do not play 3:2 clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
+Still open: NTSC, 24p and 30p. The long takes above were made with `v5` and `v6n`; the version here, `v8n`, also remembers its last answer for
+30 seconds, so the menu draws faster. Do not play 3:2 clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
 
 ## Using it
 
