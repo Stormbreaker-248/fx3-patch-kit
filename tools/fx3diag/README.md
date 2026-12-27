@@ -29,6 +29,9 @@ Since version 3 (26 December 2026), for the Open Gate menu of 0.3.2: the block's
 and mode in, and where the three steps' run pointers lead. `came` and the three levels are how the wrong `mode_to` was found. The run pointers
 it prints for comparison are those of `ogmenu_pal_fx3_v4`; `ogmenu_pal_fx3_v4b` has 0x10f8 0x12d8 0x1348. It ran on an FX3 7.02 the same day.
 
+Since version 4 (27 December 2026), for the Tweaks page (`catalogue/features/tweaks-menu`): its block's state words, the number of entries on
+Sensor, and the instructions now at three of the battery switch's places. Tested offline only.
+
 ## Build and test (offline)
 
 ```powershell

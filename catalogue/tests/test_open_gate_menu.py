@@ -400,9 +400,9 @@ class CameraFiles(unittest.TestCase):
     def test_the_labels_lie_in_the_tables_in_the_rows_order(self):
         for b in BODIES.values():
             for m, f in zip(cell_of(b)["target"]["modules"], b["families"].values()):
-                # behind the rows' texts, the title while a choice waits: it names the way that puts the choice in place
+                # behind the rows' texts, the title while a choice waits: it names the way that puts the choice in place (item.title: local addition, the FX3 only)
                 way = "thumbnails" if b["model"] == "ILME-FX6" else "playback" if b["model"] in ("ILME-FX3", "ILME-FX3A", "ZV-E10M2") else "stills"
-                labels = b"".join(x.encode("ascii").ljust(28, b"\0") for x in ["Open Gate"] + [s["label"] for s in f["states"][1:]] + ["Open Gate: go to " + way])
+                labels = b"".join(x.encode("ascii").ljust(28, b"\0") for x in [b["appfw"]["item"].get("title", "Open Gate")] + [s["label"] for s in f["states"][1:]] + ["Open Gate: go to " + way])
                 self.assertEqual(alloc(m, "data").count(labels), 1, m["name"])
 
     def test_only_the_page_s_and_the_steps_pointers_of_sony_s_are_changed(self):

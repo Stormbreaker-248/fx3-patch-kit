@@ -24,6 +24,7 @@ BASE, BLOCK, DATA, STACK, HEAP, STOP, LIBOBJ, OUT = 0x7000000000, 0x7100000000, 
 UTIL, BUILD, LOCK, UNLOCK, PRODUCT, MODAL, MOVIE = 0x4316888, 0x1DBEA9C, 0x2AA1EA8, 0x2AA1AB4, 0x16F0B58, 0x293CD58, 0x2931074
 MEMCPY, MEMSET = 0x1591C40, 0x1591B10                  # appFw.so's imports
 SETTINGS = (0x2900000, 0x2A00000)                      # the readers of Sony's shared settings
+SONYS = (8, 31, 68, 139, 283, 335, 601, 872)           # some of Sony's own sub-pages (31, Movie Settings, lists nothing with every setting zero)
 OG_DESC = HEAP + 0x40000
 FIELDS = ("label", "vis", "moved", "staged", "commits", "err", "wrote", "undo_failed")
 reg = lambda k: getattr(A, "UC_ARM64_REG_X%d" % k)
@@ -196,8 +197,14 @@ class Cam:
             out[tab] = groups
         return out
 
-    def slot(self, off, *args):
+    def slot(self, off, *args):                          # one of Sony's functions of the menu, by its place in their table
         return self.run(self.r64(BASE + UTIL + off), HEAP, *args)
+
+    def listed(self, page):
+        """The entries Sony lists when a sub-page is opened (slot +0x260 of the menu's functions: number, list, room)."""
+        self.mu.mem_write(OUT + 0x20000, bytes(0x100))
+        n = self.slot(0x260, page, OUT + 0x20000, 40)
+        return [self.r32(OUT + 0x20000 + 4 * k) for k in range(n)]
 
     def look(self):
         """0-2: the choice all sites hold; None otherwise."""
@@ -248,6 +255,7 @@ def both(W, case):
                  {t: [g for g in v if (t, g[1]) != (2, 4)] for t, v in m.items()} == plain)
             case(name + "Sensor holds the item under its new name", c.r32(sp + 0x44) == 1 and data <= leaf < data + 0x10000 and
                  c.texts.get(c.r32(leaf)) == "Open Gate Settings" and c.r32(leaf + 0x14) == 208 and c.slot(0x1A0, 792) & 0xFF == 1)
+            case(name + "opened, each lists its item", c.listed(208) == [792] and c.listed(209) == [482] and 792 not in c.listed(31))
             case(name + "Movie Settings as Sony made it", bytes(c.mu.mem_read(mv + 0x28, 0x508)) == W.stock[mv - BASE + 0x28:mv - BASE + 0x530])
             case(name + "a second time the same", c.menu() == m)
 
@@ -267,8 +275,9 @@ def main():
     app = W.body["appfw"]
     movie = BASE + app["page"]
     for mode, mname in ((0, "stills"), (1, "movie")):
-        plain = Cam(W, mode, og=False, module=False).menu()
-        case("%s: Sony's list without the module has tabs and no group 4" % mname, len(plain) >= 7 and all(g[1] != 4 for g in plain[2]))
+        c = Cam(W, mode, og=False, module=False)
+        plain, own = c.menu(), [c.listed(p) for p in SONYS]
+        case("%s: Sony's list without the module has tabs and no group 4" % mname, len(plain) >= 7 and sum(map(bool, own)) >= 3 and all(g[1] != 4 for g in plain[2]))
         for og in (True, False):
             c = Cam(W, mode, og=og)
             m = c.menu()
@@ -286,6 +295,8 @@ def main():
             case(name + "Battery Management holds the switch", c.texts.get(c.r32(page)) == "Battery Management" and c.r32(page + 0x44) == 1 and
                  c.r32(page + 0x50) == 482 and c.texts.get(c.r32(kid)) == "Third Battery Patch" and c.r64(BASE + app["takeover"]["leaf_array"] + 8 * 482) == kid and
                  c.slot(0x1A0, 482) & 0xFF == 1 and c.r32(kid + 0x14) == 209 and c.r32(BASE + app["takeover"]["group_table"] + 4 * 482) == 4)
+            case(name + "opened, the sub-pages list their items, Sony's own pages theirs", c.listed(209) == [482] and (not og or c.listed(208) == [792]) and
+                 [c.listed(p) for p in SONYS] == own)
             rows = c.r64(kid + 0x38)
             case(name + "its rows: Off, OEM Style, CUSTOM Style", c.r32(kid + 0x34) == 3 and c.r32(rows + 4) == app["off_text"] and
                  [c.texts.get(c.r32(rows + 0x98 * k + 4)) for k in (1, 2)] == ["OEM Style", "CUSTOM Style"] and

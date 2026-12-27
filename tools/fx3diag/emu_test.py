@@ -111,6 +111,8 @@ def main():
     hdr = struct.pack("<IIQQ6I6I", 0x3358474F, 1, APPFW, page, 0xA8, 0x70, 0x78, 0x80, 0x88, 0x20, 0, 0, 0, 0, 0, 0)
     uc.mem_write(CODE + 0x2000, hdr)
     uc.mem_write(CODE + 0x20000 + 0x40, struct.pack("<IIQQ", 0x3358474F, 1, APPFW + 0x123, page))   # decoy: base not a page
+    uc.mem_write(CODE + 0x8000, struct.pack("<IIQQ", 0x33585754, 1, APPFW, DATA + 0x5000))                 # the Tweaks page's block
+    uc.mem_write(DATA + 0x5000, struct.pack("<8I", 1, 9, 1, 0, 2, 0, 25, 0)); uc.mem_write(DATA + 0x5000 + 0x3C4, struct.pack("<I", 1))
     dbg = 3 | 0 << 8 | 0 << 12 | 1 << 16 | 6 << 20 | 1 << 26 | 2 << 30                # FORMAT, levels 0/0/1, format 6, target 1, movie
     words = [0, 57, (2363 << 16) | 4, 0, 1, dbg, 1, 0, 0, 3, 0, 0, 6, 0, 120, 1, 0x1234, 7, 0, 0]  # ... vis, inst, tid, gerr
     uc.mem_write(page, struct.pack("<%dI" % len(words), *words))
@@ -225,6 +227,8 @@ def main():
         "the report's tail kept, its end there": "END: the last line" in text and "the last " in text,
         "one block found, the decoy left out": text.count("BLOCK at ") == 1 and "(= appFw.so)" in text,
         "the last commit's error decoded": "err 3 FORMAT" in text,
+        "the Tweaks block": text.count("TWEAKS PAGE at ") == 1 and "install 1, menu asked 9, Open Gate moved 1, staged 0, commits 2, error 0, written 25" in text
+        and "entries on Sensor 1" in text,
         "PAL read": "(PAL)" in text,
         "File Format read": "File Format variable now 7" in text,
         "the wake word": "wake 0x202" in text,

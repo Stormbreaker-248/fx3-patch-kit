@@ -23,6 +23,7 @@
 
 /* the FX3 7.02's places (catalogue/features/open-gate-menu/src/bodies/ILME-FX3-7.02.toml), read only when a block's magic is "OGX3" */
 #define FX3_MAGIC 0x3358474fu
+#define TWEAKS_MAGIC 0x33585754u   /* "TWX3" */
 #define FX3_FILE_FORMAT 0x8319b68ull
 #define FX3_NTSC_PAL 0x8209930ull
 /* version 3 (2026-12-26): Sony's mode words and the steps' run pointers, from open-gate-menu/src/steps.py on the FX3 7.02's appFw.so */
@@ -292,6 +293,23 @@ static void show_block(u64 at)
     }
 }
 
+/* the Tweaks page's block (catalogue/features/tweaks-menu/src/tweaks.c): its state words, the count on Sensor, three of the switch's places */
+static void show_tweaks(u64 at)
+{
+    static const char *const names[] = { "install", "menu asked", "Open Gate moved", "staged", "commits", "error", "written", "undo failed" };
+    static const u64 sites[] = { 0x1734948, 0x1d29664, 0x2324f24 };
+    u64 base = *(const volatile u64 *)(at + 8), data = *(const volatile u64 *)(at + 16);
+    put("TWEAKS PAGE at "); putx(at); put(base == appfw_base() ? " (= appFw.so)" : " (NOT appFw.so's start)"); put(" data "); putx(data); put("\n");
+    if (!data || !readable(data, 0x1000)) { put("  the data page is not readable here: not read\n"); return; }
+    const volatile u32 *d = (const volatile u32 *)data;
+    put(" ");
+    for (int i = 0; i < 8; i++) { put(" "); put(names[i]); put(" "); putn(d[i]); put(i < 7 ? "," : "\n"); }
+    put("  (install 1 = listed; Open Gate moved 1 = on Sensor, 2 = no such item; error 0 = none, 4 = a write, 5 = undo)\n");
+    put("  entries on Sensor "); putn(d[(0x380 + 0x44) / 4]); put("; the switch's places now:");
+    for (int i = 0; i < 3; i++) { put(" "); if (readable(base + sites[i], 4)) putx(*(const volatile u32 *)(base + sites[i])); else put("unreadable"); }
+    put("\n");
+}
+
 static void scan_blocks(void)
 {
     u32 found = 0;
@@ -300,6 +318,7 @@ static void scan_blocks(void)
         if (!m->anon || !m->r || !m->x || m->hi - m->lo > (4u << 20)) continue;
         for (u64 a = m->lo; a + 72 <= m->hi; a += 4) {
             u32 w = *(const volatile u32 *)a;
+            if (w == TWEAKS_MAGIC && *(const volatile u32 *)(a + 4) == 1 && *(const volatile u64 *)(a + 8) == appfw_base() && appfw_base()) { show_tweaks(a); continue; }
             if ((w & 0xffff) != 0x474f || *(const volatile u32 *)(a + 4) != 1) continue;   /* "OG" and version 1 */
             u64 base = *(const volatile u64 *)(a + 8);
             if (!base || (base & 0xfff)) continue;
@@ -316,7 +335,7 @@ static void run(void)
     out_fd = sys_open(RESULT, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (out_fd < 0) return;
     put("readcheck 1 level 1\neuid "); putn(sc(NR_geteuid, 0, 0, 0, 0, 0, 0)); put("\n");
-    put("fx3diag 3 (local, reads only): the loader, the card's modules and the Open Gate menu block\n");
+    put("fx3diag 4 (local, reads only): the loader, the card's modules and the Open Gate menu block\n");
     put("pid "); putn(sc(NR_getpid, 0, 0, 0, 0, 0, 0)); put(", parent "); putn(sc(NR_getppid, 0, 0, 0, 0, 0, 0)); put(", name ");
     { i64 fd = sys_open("/proc/self/comm", O_RDONLY, 0), n = fd >= 0 ? sys_read(fd, t, sizeof t - 1) : -1; if (fd >= 0) sys_close(fd); if (n > 0) puttext((const u8 *)t, (u64)n); else put("?\n"); }
     show_file("/version.txt", 256);
