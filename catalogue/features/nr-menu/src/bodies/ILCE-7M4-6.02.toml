@@ -9,7 +9,7 @@
 model = "ILCE-7M4"
 firmware = "6.02"
 magic = 0x374d524e                      # the block's first word ("NRM7")
-design = "nrsw_v3"
+design = "nrsw_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x431756

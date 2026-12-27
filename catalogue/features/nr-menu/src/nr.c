@@ -221,9 +221,10 @@ __attribute__((noinline)) static u32 work(u32 how, u32 i, u32 k)
     if (__atomic_exchange_n((u32 *)&d->busy, 1u, __ATOMIC_ACQUIRE)) return E_BUSY;
     io.phys = alloc(4096, &handle);
     long fd = OPEN(K(char, S_MEM), 2 | 0x101000), m = -1;                           /* O_RDWR | O_SYNC: a mapping the caches keep out of */
-    if (fd >= 0 && !(io.phys & 0xfff) && io.phys >= BUF_PHYS_LO && io.phys < BUF_PHYS_HI) m = sc6(222, 0, 4096, 3, 1, fd, (long)io.phys);
+    /* Sony hands the buffer out on a 64-byte line, seldom on a page. One line of it is used: it lies whole in the page mapped here */
+    if (fd >= 0 && !(io.phys & 63) && io.phys >= BUF_PHYS_LO && io.phys < BUF_PHYS_HI) m = sc6(222, 0, 4096, 3, 1, fd, (long)(io.phys & ~0xfffUL));
     if (MAPPED(m)) {
-        io.buf = (volatile u8 *)m;
+        io.buf = (volatile u8 *)m + (io.phys & 0xfff);
         r = look(&io, &st);
         if (r == E_OK) {
             u32 is = 0;

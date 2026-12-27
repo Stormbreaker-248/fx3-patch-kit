@@ -35,15 +35,13 @@ typedef u64 (*free_t)(u32 handle);
 typedef u32 (*xfer_t)(u32 dir, u64 src, u64 dst, u32 size);
 typedef int (*mktext_t)(void *table, const char *text, void *record_ptr);
 
-#define LABEL_BYTES 24
 struct span { u32 addr; u16 len; u8 area; u8 level; };
 struct gspan { u32 addr; u8 len; u8 area; u16 off; };
 struct dmmw { u32 addr; u8 val[4]; };
-struct label { char s[LABEL_BYTES]; };
 /* the rear-screen step's words: stock = the 16:9 letterbox, fill = the 3:2 view */
 struct scrw { u32 addr; u8 stock[4]; u8 fill[4]; };
 struct sguard { u32 addr; u8 len; u8 b[16]; };
-_Static_assert(sizeof(struct span) == 8 && sizeof(struct gspan) == 8 && sizeof(struct label) == LABEL_BYTES && sizeof(struct scrw) == 12
+_Static_assert(sizeof(struct span) == 8 && sizeof(struct gspan) == 8 && sizeof(struct scrw) == 12
                && sizeof(struct sguard) == 24, "the tables' records are as ogmenu.py packs them");
 #define A_CP 0
 #define A_REC 1
@@ -54,6 +52,7 @@ _Static_assert(sizeof(struct span) == 8 && sizeof(struct gspan) == 8 && sizeof(s
 #define A_CODE 16                   /* av-cam.bin's instructions (file offsets), written by code_write() only */
 #define ON_CP(area) ((area) == A_CP || (area) == A_REC || ((area) >= A_REC2 && (area) < A_CODE))      /* the coprocessor's memory */
 #include "pool.h"
+struct label { char s[LABEL_BYTES]; };      /* a label's place in the tables: its size is ogmenu.py's, which writes them */
 
 /* A NEW item in Movie Settings (its own item number, menu id and option numbers; descriptor and rows in the data page), registered through
  * Sony's own container inserters the first time Sony builds the main menu (the block is the page's visibility function, +0x20), then
@@ -71,8 +70,9 @@ struct hdr {
  * did not read back, 13 the block's tables are not as they were built); the state of each level (19, 16, 5; 0xff none); err (0 ok, see
  * E_*); spans written by the last commit; 1 when an undo did not complete; `vis` counts the calls of the page's visibility function; `inst`
  * is 1 once the item is listed; `want` the person's choice (0 none since the battery was put in, else the state + 1, with PEND while it
- * waits to be put in place); the RecordPtrs */
-struct data { u32 staged, gets, commits, last, label, dbg, lv[3], err, wrote, undo_failed, fmt, pad, vis, inst, tid, gerr, want, keyst; u64 rec[2 * NLABELS]; };
+ * waits to be put in place); `wid` the text id of the title while a choice waits; the RecordPtrs */
+struct data { u32 staged, gets, commits, last, label, dbg, lv[3], err, wrote, undo_failed, fmt, pad, vis, inst, tid, gerr, want, keyst, wid, spare; u64 rec[2 * NLABELS]; };
+_Static_assert(sizeof(struct data) <= 0x3e8, "the records of the labels end before the page's last words");
 /* The first six words, as a reader of the data page sees them: staged, gets, commits, last, label, dbg.
  *   commits  low 16 bits: how many times Sony called the commit; high 16 bits: the option number it passed last
  *   last     the state the getter last read (0 Off, 1.. a gate)
@@ -869,6 +869,9 @@ static u32 tk_moved(long fd, u32 back)
 #endif
 #endif
 
+#ifndef DESC_HELP_AT
+#define DESC_HELP_AT 0x0c
+#endif
 #ifdef MKTEXT_SYM
 /* The FX6's branch has no libObj.so: the resource manager is libuxengine.so's (its getInstance, the static pointer at LIBOBJ_IMPL) and the
  * text maker liblibra.so's own export (MKTEXT_SYM, the same code as the A7 IV's maker), each found by dlsym and checked word for word.
@@ -891,12 +894,14 @@ __attribute__((noinline)) static u32 label5(u8 *desc, u8 *rows)
         int id = ((mktext_t)mk)((void *)table, LABELS[k].s, (void *)&d->rec[2 * k]);
         if (id == -1 || ((u32)id >> 24) != 1) return 3;
         if (!k) { d->tid = (u32)id; put32(desc + 0x00, (u32)id); put32(desc + DESC_HELP_AT, (u32)id); }
+        else if (k == NST) d->wid = (u32)id;
         else { put32(rows + ROW_BYTES * k + ROW_TEXT_AT, (u32)id); put32(rows + ROW_BYTES * k + ROW_HELP_AT, (u32)id); }
     }
     return 1;
 }
 #else
-/* One runtime text record per label (libObj's own maker): the title into the descriptor (title and help), each row's into its text and help. */
+/* One runtime text record per label (libObj's own maker): the title into the descriptor (title and help), each row's into its text and help, and
+ * the last, the title while a choice waits, kept for title(). */
 __attribute__((noinline)) static u32 label5(u8 *desc, u8 *rows)
 {
     static const char s_inst[] = "_ZN2ux6resmgr15ResourceManager15sys_getInstanceEv";
@@ -914,7 +919,8 @@ __attribute__((noinline)) static u32 label5(u8 *desc, u8 *rows)
     for (u32 k = 0; k < NLABELS; k++) {
         int id = ((mktext_t)(lb + LIBOBJ_MKTEXT))((void *)table, LABELS[k].s, (void *)&d->rec[2 * k]);
         if (id == -1 || ((u32)id >> 24) != 1) return 3;
-        if (!k) { d->tid = (u32)id; put32(desc + 0x00, (u32)id); put32(desc + 0x0c, (u32)id); }
+        if (!k) { d->tid = (u32)id; put32(desc + 0x00, (u32)id); put32(desc + DESC_HELP_AT, (u32)id); }
+        else if (k == NST) d->wid = (u32)id;
         else { put32(rows + ROW_BYTES * k + ROW_TEXT_AT, (u32)id); put32(rows + ROW_BYTES * k + ROW_HELP_AT, (u32)id); }
     }
     return 1;
@@ -1152,35 +1158,40 @@ __attribute__((noinline)) static u32 install(void)
 /* THE GETTER'S SHORT MEMORY (a body file's appfw.get_cache_ms; not compiled for a body that does not ask for it). Sony's menu asks the
  * item for its value each time it draws the page, and each answer opens /dev/mem, takes a transfer buffer and reads the coprocessor. On
  * the A6700 that made Movie Settings slow to scroll (a tester's report, issue 4). The answer of a whole read is kept for GET_CACHE_MS;
- * the idea of keeping it is Maximapple's (their branch feat/ogmenu-cache-get).
- * Data page +0x3ec `seen`: 0 nothing kept; else the kernel's clock in ms (its low 28 bits) << 4 | the state + 1. It is one word, so a
- * reader never sees half of it. It is kept only after a whole read that found one settled state: no error, the three levels equal,
- * nothing put right in that call, and no commit running or started meanwhile. It is dropped when Sony builds the main menu (og_page_vis),
- * when a commit starts and when a commit fails; a commit that is taken keeps its own state. A kept answer is given only while no commit
- * runs and it is younger than GET_CACHE_MS on the loader's clock (CLOCK_BOOTTIME, loader/core/algate.c); when the clock cannot be read
- * or went back, the camera is read as before. So a state changed behind the block (the power switch) is seen at most that much later. */
+ * the idea of keeping it is Maximapple's (their branch feat/ogmenu-cache-get). With one second an A6700's menu was fine at first and slow
+ * after movie and back (antodellarte, issue 41): it is half a minute now, and what can change the answer drops it.
+ * Data page +0x3ec `seen`: 0 nothing kept; else the kernel's clock in ms (its low 24 bits) << 8 | what the choice and the settings asked for
+ * then (asked) << 4 | the state + 1. It is one word, so a reader never sees half of it. It is kept only after a whole read that found one
+ * settled state: no error, the three levels equal, nothing put right in that call, and no commit running or started meanwhile. It is
+ * dropped when Sony builds the main menu (og_page_vis), at the end of every step of Sony's that changes the mode (og_run_mode: the power
+ * switch goes through two), when a commit starts and when a commit fails; a commit that is taken keeps its own state. A kept answer is given
+ * only while no commit runs, the choice and the settings ask for the same state as then, and it is younger than GET_CACHE_MS on the loader's
+ * clock (CLOCK_BOOTTIME, loader/core/algate.c); when the clock cannot be read or went back, the camera is read as before. So only a state
+ * that something unknown changed while the menu stood open is seen that much later. */
 #define SEEN_AT 0x3ec
-_Static_assert(NST < 15u, "the kept word holds the state + 1 in four bits");
+_Static_assert(NST < 15u && GET_CACHE_MS <= 60000u, "the kept word holds the state + 1 in four bits, and the clock goes round after hours");
+static u32 wanted(void);
+static u32 asked(void) { return DATA()->want ? wanted() : 0u; }
 static volatile u32 *seen_word(void) { return (volatile u32 *)(H.data + SEEN_AT); }
 static u32 now_ms(u32 *ms)
 {
     long ts[2] = { 0, 0 };
     if (sc2(113, 7, (long)ts)) return 0;                            /* clock_gettime(CLOCK_BOOTTIME, &ts) */
-    *ms = (u32)((u64)ts[0] * 1000u + (u64)ts[1] / 1000000u) & 0x0fffffffu;
+    *ms = (u32)((u64)ts[0] * 1000u + (u64)ts[1] / 1000000u) & 0x00ffffffu;
     return 1;
 }
 static u32 seen_get(u32 *s)
 {
     u32 w = *seen_word(), ms;
-    if (!w || (w & 15u) > NST || !now_ms(&ms)) return 0;
-    if (((ms - (w >> 4)) & 0x0fffffffu) >= GET_CACHE_MS) return 0;      /* too old, or the clock went back */
+    if (!w || (w & 15u) > NST || (w >> 4 & 15u) != asked() || !now_ms(&ms)) return 0;
+    if (((ms - (w >> 8)) & 0x00ffffffu) >= GET_CACHE_MS) return 0;      /* too old, or the clock went back */
     *s = (w & 15u) - 1u;
     return 1;
 }
 static void seen_put(u32 s)
 {
     u32 ms;
-    *seen_word() = now_ms(&ms) ? ms << 4 | (s + 1u) : 0u;
+    *seen_word() = now_ms(&ms) ? ms << 8 | asked() << 4 | (s + 1u) : 0u;
 }
 #define SEEN_DROP() (*seen_word() = 0u)
 #else
@@ -1213,7 +1224,9 @@ u32 og_page_vis(void)
  *     pointer each; none of Sony's code is changed). Before the step a gate the settings do not take, or one that is only partly in place,
  *     goes Off. On the way from stills into Movie the chosen gate is put in place if the settings take it: it comes back by itself. Not from
  *     playback: the 5.7K state changes instructions of the player, which may be running there (the FX6 has no such state);
- *   - picking Off, or taking the battery out (the data page is plain memory), ends that.
+ *   - picking Off, or taking the battery out (the data page is plain memory), ends that;
+ *   - while the camera is in Movie and does not hold what was chosen, the item's title says where to go (title()): the row shows the choice, and
+ *     a tester took one that only waited for one in place (an A7R V, issue 16).
  *
  * FROM PLAYBACK (FROM_PLAYBACK; the body file's appfw.way_in): the FX3, the FX3A and the ZV-E10 II. Testers' FX3s and ZV-E10 IIs restarted by
  * themselves when Movie was entered from a still mode with a gate in place, or for the first time since the start with one in place: the
@@ -1228,7 +1241,7 @@ u32 og_page_vis(void)
  *     Off before Sony's step, and going to a still mode puts it Off after Sony's step. The choice is kept: Movie, playback, Movie brings it back;
  *   - the ZV-E10 II's 5.7K state changes three instructions of the player. Any mixture of old and new ones reads only inside the player's own
  *     object and takes one of its two ways on (emu_block.py runs them all), and the builder lets no other such step on a body of this kind.
- * Nobody has run this from the item yet.
+ * One FX3 has gone in this way from the item (issue 22). Nobody has on an FX3A or a ZV-E10 II.
  *
  * AFTER A WAKE. The power switch puts the camera to sleep; when it wakes, the coprocessor has started again with its own memory, while the
  * main processor's side has kept its own: a gate is then HALF there (level 19 holds it, 16 and 5 are stock, and so are the raw write
@@ -1275,6 +1288,19 @@ static u32 wanted(void)                                                       /*
 static u32 shown(void)                                                        /* what the item shows: in Movie a choice that waits, else what is there */
 {                                                                             /* (FROM_PLAYBACK: in every mode) */
     return (FROM_PLAYBACK || sysmode() == 3u) && (DATA()->want & PEND) ? wanted() : DATA()->last;
+}
+
+/* The item's title and its help. In Movie, while the chosen state (as far as the settings take it) is not what the camera holds, they name the
+ * way that puts it in place: on most bodies through stills, on the FX6 through the thumbnails, with FROM_PLAYBACK through playback. Called
+ * after a choice, after each of Sony's steps and by the getter, for Sony's menu may ask for the title before the value. */
+static void title(void)
+{
+    volatile struct data *d = DATA();
+    u8 *desc = (u8 *)(H.data + DESC_OFF);
+    if (!d->inst) return;
+    const u32 id = sysmode() == 3u && d->want && wanted() != d->last ? d->wid : d->tid;
+    put32(desc + 0x00, id);
+    put32(desc + DESC_HELP_AT, id);
 }
 
 /* THE ONE PLACE THAT WRITES A STATE. Reads what is there, and with
@@ -1401,6 +1427,7 @@ u32 og_get(void)
 #if HAVE_SUBPAGE
     cache_value(VALUE[s]);
 #endif
+    title();
     return VALUE[s];
 }
 
@@ -1459,6 +1486,7 @@ static u32 commit_core(u32 alias, u32 *tp)
     if (r == E_OK) *TRIES = 0;
     d->err = r;
     leave();
+    title();
     return r == E_OK;
 }
 u32 og_commit(u32 alias)
@@ -1499,6 +1527,8 @@ u64 og_run_mode(void *step)
     const u64 r = FN(run_t, RUN_MODE)(step);
     if (in == 3u && to > 3u && active()) ready(PUT, BY_LEAVE);
     if (in > 2u && to == 2u && active()) ready(AWAY, BY_LEAVE);
+    SEEN_DROP();
+    title();
     return r;
 }
 #else
@@ -1511,12 +1541,16 @@ u64 og_run_mode(void *step)
     }
     const u64 r = FN(run_t, RUN_MODE)(step);
     if (HAVE_STILLS && to == 2u && in == 3u && active() && wanted() != DATA()->last) ready(PUT, BY_LEAVE);
+    SEEN_DROP();
+    title();
     return r;
 }
 #endif
 static u32 keep(u32 by)
 {
-    return active() && mode_in() == 3u ? ready(KEEP, by) : 0;
+    const u32 n = active() && mode_in() == 3u ? ready(KEEP, by) : 0;
+    title();
+    return n;
 }
 /* sequence_set_movie_format (File Format, its frame rate, S&Q) and sequence_set_movie_rec_param: both open the recorder anew. */
 u64 og_run_format(void *step) { keep(BY_FORMAT); return FN(run_t, RUN_FORMAT)(step); }

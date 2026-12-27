@@ -9,7 +9,7 @@
 model = "ILME-FX6"
 firmware = "6.02"
 magic = 0x3658524e                      # "NRX6"
-design = "nrsw_fx6_v3"
+design = "nrsw_fx6_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x40f024

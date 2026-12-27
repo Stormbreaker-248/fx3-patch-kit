@@ -10,7 +10,7 @@
 model = "ILCE-7CR"
 firmware = "2.01"
 magic = 0x5243474f                      # the block's first word ("OGCR")
-design = { ntsc = "ogmenu_cr_v4", pal = "ogmenu_pal_cr_v4" }   # the module of each family (v2: playback, below; v3: the settings and steps below; v4: more sizes and rates, below)
+design = { ntsc = "ogmenu_cr_v5", pal = "ogmenu_pal_cr_v5" }   # the module of each family (v2: playback, below; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place)
 
 [appfw]
 data_delta = 0x10000
@@ -113,7 +113,8 @@ mode = 0x5b38968
 format = 0x5b43970
 rec = 0x5b43a10
 crop = 0x5b3e600                        # Super 35: this body can crop its sensor in the modes the states are made for
-mode_to = 0x724                         # the field of a mode step that says which mode it enters
+mode_to = 0xf724                        # the field of a mode step that says which mode it enters, counted from the object's start (steps.py)
+mode_new = 0x320dc44                    # makes a mode step: steps.py holds mode_to to it, and the emulator runs it
 raw_out = 0x1881468                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 rec_new = 0x31cdfd8                     # makes a rec step, an object of rec_bytes; rec_made: one place where Sony makes one
 rec_bytes = 0x528

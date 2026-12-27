@@ -8,7 +8,7 @@
 model = "ILCE-6700"
 firmware = "2.00"
 magic = 0x3736524e                      # "NR67"
-design = "nrsw_a67_v3"
+design = "nrsw_a67_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x4b2a06

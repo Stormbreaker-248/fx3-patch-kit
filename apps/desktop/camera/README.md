@@ -2,7 +2,7 @@
 
 Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-only, see [LICENSE](../../../LICENSE) and [NOTICE](../../../NOTICE).
 
-A camera's image processor is a computer of its own (the "camera core" in the code here). It keeps a text log of 128 KB in its own memory. A restart does not clear that log, and a crash first writes a record into it: which task, what cause, the registers. "Why did the camera restart?" on the app's SD loader screen reads the log once over USB and says in plain sentences whether the camera restarted by itself, and why. The USB kits do the same ("WHAT THIS SAYS").
+A camera's image processor is a computer of its own (the "camera core" in the code here). It keeps a text log of 128 KB in its own memory. A restart does not clear that log, and a crash first writes a record into it: which task, what cause, the registers. "Why did the camera restart?", on the app's Set up the loader and SD loader screens, reads the log once over USB and says in plain sentences whether the camera restarted by itself, and why. The USB kits do the same ("WHAT THIS SAYS").
 
 It changes nothing on the camera, and it is no part of the start-up loader: nothing of `loader/` is used or changed by it.
 

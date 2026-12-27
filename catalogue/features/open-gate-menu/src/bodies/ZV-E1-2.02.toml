@@ -14,7 +14,7 @@
 model = "ZV-E1"
 firmware = "2.02"
 magic = 0x315a474f                      # the block's first word ("OGZ1")
-design = { ntsc = "ogmenu_zv_v4", pal = "ogmenu_pal_zv_v4" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below
+design = { ntsc = "ogmenu_zv_v5", pal = "ogmenu_pal_zv_v5" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place
 
 [appfw]
 data_delta = 0x10000
@@ -110,7 +110,8 @@ kept = 8                                # the person's own choice is this many b
 mode = 0x55fede8
 format = 0x5609290
 rec = 0x5609330
-mode_to = 0x588                         # the field of a mode step that says which mode it enters
+mode_to = 0xf588                        # the field of a mode step that says which mode it enters, counted from the object's start (steps.py)
+mode_new = 0x31375f4                    # makes a mode step: steps.py holds mode_to to it, and the emulator runs it
 raw_out = 0x19ea5e8                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]

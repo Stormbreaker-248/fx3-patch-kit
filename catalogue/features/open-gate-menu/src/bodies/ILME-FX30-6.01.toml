@@ -15,13 +15,17 @@
 model = "ILME-FX30"
 firmware = "6.01"
 magic = 0x3033474f                      # the block's first word ("OG30")
-design = { ntsc = "ogmenu_fx30_v5", pal = "ogmenu_pal_fx30_v5" }   # the module of each family (v2: the kit's hot-pixel step; v3: playback, below; v4: the settings and steps below; v5: more sizes and rates, below)
+design = { ntsc = "ogmenu_fx30_v6", pal = "ogmenu_pal_fx30_v6" }   # the module of each family (v2: the kit's hot-pixel step; v3: playback, below; v4: the settings and steps below; v5: more sizes and rates, below; v6: the mode a step enters read at its right place, and the getter's short memory)
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x15930e0
 system_mode = 0x292fe28
 file_format = 0x831db70
+get_cache_ms = 30000                    # the getter keeps its answer half a minute (menu.c GET_CACHE_MS), as on the A6700. On a tester's FX30 the item took
+                                        # seconds from one option to the next (grlessa, issue 40): each time Sony's menu asks the item for its value, the
+                                        # answer read the coprocessor (111 transfers). Not yet shown on a camera that this is the cause, nor that this
+                                        # cures it; the versions before v6 had no such memory.
 page = 0x4391d98                        # Movie Settings (sub-page 31): title, visibility +0x20, product flags, count +0x44, children +0x50
 page_menu_id = 31
 page_count0 = 36
@@ -83,7 +87,8 @@ kept = 4                                # the person's own choice is this many b
 mode = 0x46ee090
 format = 0x46f4798
 rec = 0x46f47e8
-mode_to = 0x6d8                         # the field of a mode step that says which mode it enters
+mode_to = 0xf6d8                        # the field of a mode step that says which mode it enters, counted from the object's start (steps.py)
+mode_new = 0x2c241e4                    # makes a mode step: steps.py holds mode_to to it, and the emulator runs it
 raw_out = 0x179a3cc                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]
@@ -127,7 +132,8 @@ screen = "lcd32dsq_fx30_v1"             # the FX30 kit's rear-screen step (S16):
 # clips play, recording works afterwards, HDMI shows the 3:2 picture stretched (fx30-open-gate-test issue 27). And the third Rec Frame
 # Rate item (issue 27, found by Maximapple).
 #
-# v5: more sizes, rates and formats. `takes` in each state says which formats and rates it is made for. None of it has run from the menu.
+# v5: more sizes, rates and formats. `takes` in each state says which formats and rates it is made for. From the menu turbojosh22's FX30 ran 29.97p, 5.7K and
+# XAVC HS 4K at 24p (Patch Kit issue 44, v5, NTSC, a try in RAM). The rest has not run from it.
 # - 29.97p is by gudelgado1 (github.com/gudelgado1/fx30-opengate-4k), who records the full height with it on an FX30 6.01, in XAVC S 4K and XAVC S-I 4K,
 #   with no picture lost. The camera uses drive mode 0x880 for it and gives a picture one vertical period, 16.7 ms; reading the full height takes 18.8.
 #   How many periods a picture has is a byte of the sensor's parameter table, which only the camera's own timing calculator reads: with 2 a picture has
@@ -155,9 +161,9 @@ screen = "lcd32dsq_fx30_v1"             # the FX30 kit's rear-screen step (S16):
 # The hidden leaf this item takes over has two rows of its own; the other two are options 0x95d and 0x95e, borrowed from another hidden leaf (`moved` above:
 # leaf 806, which stays hidden).
 # The kit's coprocessor step for 5.7K set a byte the camera saves at a normal switch-off; with it S&Q in HD at 240 fps restarted a tester's
-# camera, also after a battery pull (issue 31, the cause found by jeromykovatana). og57cp_fx30_v2 leaves that byte alone and has not run;
-# [[leftover]] clears one that was left. The 5.7K clips play in the camera with the FX2's two steps (play57, play57end, by yanispap) at this
-# body's places: emulated only.
+# camera, also after a battery pull (issue 31, the cause found by jeromykovatana). og57cp_fx30_v2 leaves that byte alone; turbojosh22 recorded
+# 10 minutes 49 seconds of 5.7K with it, and the byte read 0 afterwards (Patch Kit issue 44). [[leftover]] clears one that was left.
+# The 5.7K clips play in the camera with the FX2's two steps (play57, play57end, by yanispap) at this body's places; turbojosh22's did (issue 44).
 # Every size also carries the step for the clip's information (clipinfo: the size in the clip's XML, with no aspect ratio, the level in the MP4's codec
 # record; after Maximapple's xml3x2 and lynchseattle's xmlmeta and codeclevel). Emulated only. The tables of the states lie in data pages behind
 # the block's own (src/ogmenu.py, Konst).

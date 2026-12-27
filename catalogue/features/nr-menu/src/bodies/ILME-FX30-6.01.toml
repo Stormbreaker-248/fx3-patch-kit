@@ -8,7 +8,7 @@
 model = "ILME-FX30"
 firmware = "6.01"
 magic = 0x3033524e                      # "NR30"
-design = "nrsw_fx30_v3"
+design = "nrsw_fx30_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x46c752

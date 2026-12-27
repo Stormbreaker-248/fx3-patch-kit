@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Stormbreaker-248 (contributor; see NOTICE)
 
 """The settings a gate depends on, and Sony's four steps the item stands in for (menu.c: unfit, og_run_*), for ogmenu.py.
 
@@ -20,7 +21,10 @@ the item's settings are words of their own: appfw.format_words gives each one's 
 record gives.
 [appfw.steps]: the classes' function tables (mode: sequence_mode_transition, format: sequence_set_movie_format, rec:
 sequence_set_movie_rec_param, crop: sequence_set_apsc_mode on a body that can crop the sensor in the gates' modes); mode_to: the field of the
-mode step's object that holds the mode it enters; with crop also rec_new, rec_bytes and rec_made: the function that makes the rec step, the
+mode step's object that holds the mode it enters, counted from the object's start; mode_new: the function that makes a mode step. Such an object
+is over 0x10000 bytes long and Sony's code adds 0xf000 to its address before it reads the field: an instruction's own number is only a part of
+the place. Until 27 December 2026 the body files had that part alone, and the item noticed no change of mode on any camera. So the field is now
+followed through the registers from both ends (_steps); with crop also rec_new, rec_bytes and rec_made: the function that makes the rec step, the
 object's size, and one place where Sony makes one. raw_out, on a body that can send RAW to a recorder: a place where Sony asks whether it does;
 on the FX6's branch that is in the format step's code, on copies its object holds, and raw_copied is the place where the object gets them.
 """
@@ -49,6 +53,30 @@ class Wrong(Exception):
 def need(ok, msg):
     if not ok:
         raise Wrong(msg)
+
+
+def thread(files):
+    """The piece of Sony's step thread that runs a step and then deletes it: (first, last, the register that holds the step). `last` is where the
+    thread notes that none is at work.
+
+    The thread notes the step it has taken as the one at work (its own field +0x88), runs it, deletes it and clears the note, both calls through
+    the class of the step itself. So the deleting function of a class is called once for each of its steps, on that thread, when the run is over."""
+    code = lambda pc, n: [files.u32(pc + 4 * k) for k in range(n)]
+    found = []
+    for r in range(19, 29):
+        call = lambda o: struct.pack("<4I", 0xF9400000 | r << 5, 0xF9400001 | o // 8 << 10, 0xAA0003E0 | r << 16, 0xD63F0020)
+        at = -1                                          # ldr x0, [xR]; ldr x1, [x0, #run or #delete]; mov x0, xR; blr x1
+        while (at := files.app.find(call(RUN - END), at + 1, files.seg0_end)) >= 0:
+            gone_at = files.app.find(call(8), at + 16, at + 0x100)
+            if at % 4 or gone_at < 0:
+                continue
+            taken = [x >> 5 & 31 for x in code(at - 0x60, 0x18) if x & 0xFFFFFC1F == 0xF9000000 | 0x88 // 8 << 10 | r]         # str xR, [xT, #0x88]
+            clear = [k for k, x in enumerate(code(gone_at + 16, 4)) if taken and x == 0xF9000000 | 0x88 // 8 << 10 | taken[-1] << 5 | 31]
+            through = RET not in code(at + 16, (gone_at - at) // 4 - 4)                  # no return between the two
+            if taken and clear and through:
+                found.append((at, gone_at + 16 + 4 * clear[0], r))
+    need(len(found) == 1, "Sony's step thread: %d places that run a step and delete it" % len(found))
+    return found[0]
 
 
 def sign(v, bits):
@@ -208,8 +236,9 @@ class Steps:
 
     # ---- the steps
     def object_registers(self, fn, pc):
-        """Local addition (FX3 Patch Kit, 2026-12-26). The registers a call keeps (x19 to x28) that point into the object `fn` was given in x0,
-        when it comes to `pc`: {register: how far past the object's start}. Read straight down, the last instruction that sets one counts."""
+        """The registers a call keeps (x19 to x28) that point into the object `fn` was given in x0, when it comes to `pc`: {register: how far past
+        the object's start}. Read straight down, the last instruction that sets one counts; one that is set in any other way than by a move or
+        an addition of a number is forgotten, but for the pairs a function gives back before an early return."""
         at = {0: 0}
         for a in range(fn, pc, 4):
             w = self.u32(a)
@@ -221,12 +250,43 @@ class Steps:
                 got = at.get(w >> 16 & 31)
             elif w & 0xFF800000 == 0x91000000:                                   # add xd, xn, #imm{, lsl #12}
                 got = at[rn] + ((w >> 10 & 0xFFF) << (12 if w & 0x400000 else 0)) if rn in at else None
-            elif w & 0x9F000000 != 0x90000000 and w & 0xBFC00000 != 0xB9400000:  # else only adrp and ldr set a register here
+            else:
+                for r in self.sets(w):
+                    at.pop(r, None)
                 continue
             at.pop(rd, None)
             if got is not None:
                 at[rd] = got
         return {r: v for r, v in at.items() if 19 <= r <= 28}
+
+    @staticmethod
+    def sets(w):
+        """The registers an instruction sets, for object_registers(): none for a branch, a store and a load into the vector registers, but the base
+        where it is written back; none for the pairs a function loads from the stack at its end."""
+        rd, rn, second = w & 31, w >> 5 & 31, w >> 10 & 31
+        if w >> 26 & 7 == 5:                                                     # branches, nop
+            return ()
+        if not w >> 27 & 1 or w >> 25 & 1:                                       # not a load or store
+            return (rd,)
+        loads, kind = not w >> 26 & 1, w >> 27 & 7
+        if kind == 5:                                                            # a pair
+            return (rn,) * (w >> 23 & 1) + ((rd, second) if loads and w >> 22 & 1 and rn != 31 else ())
+        if kind == 7:                                                            # one register
+            back = not w >> 24 & 1 and not w >> 21 & 1 and w >> 10 & 1
+            return ((rn,) if back else ()) + ((rd,) if loads and w >> 22 & 3 else ())
+        return rd, second, w >> 16 & 31                                          # exclusive ones, and those from the code itself
+
+    def hands_on(self, fn, deep=2):
+        """The address a function gives, also one that only hands on another's (a frame, one call, perhaps a second value in x1), or None."""
+        got, calls = self.gives(fn), []
+        if got is not None or not deep:
+            return got
+        for pc in range(fn, fn + 48, 4):
+            if self.u32(pc) == RET:
+                return self.hands_on(calls[0], deep - 1) if len(calls) == 1 else None
+            if self.u32(pc) >> 26 == 0x25:
+                calls.append(self.call(pc))
+        return None
 
     def _steps(self):
         self.run, self.slot = {}, {}
@@ -246,13 +306,24 @@ class Steps:
             to = self.call(pc) if self.u32(pc) >> 26 == 0x25 else None
             if to and self.gives(to) == self.mode_in:
                 w = [self.u32(pc + 4 * j) for j in range(1, 23)]
-                # local change (FX3 Patch Kit, 2026-12-26): the field counted from the object's start, with what the load's register is past it
-                at = self.object_registers(self.run["mode"], pc)
+                at = self.object_registers(self.run["mode"], pc)                # the field counted from the object's start, not from the load's register
                 field = [at[x >> 5 & 31] + (x >> 10 & 0xFFF) * 4 for x in w if x & 0xFFC00000 == 0xB9400000 and x >> 5 & 31 in at]
                 hits += self.mode_to in field and any(x & 0xFFE00000 == 0x52800000 and x >> 5 & 0xFFFF == n for x in w)
         need(hits == 1, "the mode step's end does not store the field %#x as setting %#x (%d places)" % (self.mode_to, n, hits))
         if self.words:
             need(self.names[n] == "prev_system_mode", "setting %#x is not prev_system_mode" % n)
+        # the same field from the other end: where Sony makes a mode step it puts the class's table into the object, and the mode asked for there
+        self.mode_new, asked, made = self.t["mode_new"], {self.word("system_mode"), self.place(n - 1)}, []
+        head = self.u32(self.mode_new)                                           # a function's start: sub sp, sp, #n or stp x29, x30, [sp, #-n]!
+        need((head & 0xFFC003FF == 0xD10003FF or head & 0xFFC07FFF == 0xA9807BFD) and self.forms(self.mode_new, self.t["mode"]),
+             "steps.mode_new is not the function that makes a sequence_mode_transition")
+        for pc in range(self.mode_new, self.mode_new + 0x900, 4):               # bl; ldr w0, [x0]; str w0, [xN, #field]
+            w = [self.u32(pc + 4 * j) for j in range(3)]
+            if w[0] == RET:
+                break
+            if w[0] >> 26 == 0x25 and w[1] == 0xB9400000 and w[2] & 0xFFC0001F == 0xB9000000 and self.hands_on(self.call(pc)) in asked:
+                made.append(self.object_registers(self.mode_new, pc).get(w[2] >> 5 & 31, -0x10000) + (w[2] >> 10 & 0xFFF) * 4)
+        need(made == [self.mode_to], "Sony makes a mode step with the mode asked for at %s, mode_to is %#x" % ([hex(x) for x in made], self.mode_to))
         if not self.crop:
             return
         new, size, made = self.t["rec_new"], self.t["rec_bytes"], self.t["rec_made"]

@@ -9,7 +9,7 @@
 model = "ILCE-7RM5"
 firmware = "4.00"
 magic = 0x35525050                      # the block's first word ("PPR5")
-design = { block = "ppitems_blk_r5_v1", hook = "ppitems_r5_v1" }   # the two modules: the block, then the jumps through its slot
+design = { block = "ppitems_blk_r5_v2", hook = "ppitems_r5_v2" }   # the two modules: the block, then the jumps through its slot; v2: after a sleep the rows in use are put in again
 
 [appfw]
 data_delta = 0x10000
@@ -70,6 +70,8 @@ impl = 0x2d2160
 curve = 0xdd0d8c                        # the S-Log3 source table, number 31, variant 6
 table_stride = 0x240                    # the distance between this number's variants
 tone_ptrs = 0x110d320                   # the pointer table's entries for variants 5 and 6
+curve_set = 0xaa6710                    # Sony's curve module: takes the inputs of this picture
+curve_calc = 0xaa681c                   # its compute step: on this body it computes the curve at every picture
 colour_item = 0x16b3414                 # where the colour item 0x02a4000d (0x7000 bytes) is in RAM
 sg3 = 0x16b9b50                         # its S-Gamut3 and S-Gamut3.Cine tables (13 rows of 6 numbers)
 sg3c = 0x16b9ab4

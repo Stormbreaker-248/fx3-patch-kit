@@ -8,7 +8,7 @@
 model = "ILCE-7RM5"
 firmware = "4.00"
 magic = 0x3152524e                      # "NRR1"
-design = "nrsw_r5_v3"
+design = "nrsw_r5_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x4a16f8

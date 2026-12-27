@@ -9,7 +9,7 @@
 model = "ZV-E10M2"
 firmware = "1.02"
 magic = 0x32455050                      # the block's first word ("PPE2")
-design = { block = "ppitems_blk_e10_v1", hook = "ppitems_e10_v1" }   # the two modules: the block, then the jumps through its slot
+design = { block = "ppitems_blk_e10_v2", hook = "ppitems_e10_v2" }   # the two modules: the block, then the jumps through its slot; v2: a new curve table is followed by a request to compute with it, and after a sleep the rows in use are put in again
 
 [appfw]
 data_delta = 0x10000
@@ -62,6 +62,9 @@ impl = 0x2ec9c0
 curve = 0xd7f5e8                        # the S-Log3 source table, number 31, variant 6
 table_stride = 0x244                    # the distance between this number's variants
 tone_ptrs = 0x1067820                   # the pointer table's entries for variants 5 and 6
+curve_set = 0xa67962                    # Sony's curve module: takes the inputs of this picture
+curve_calc = 0xa67a78                   # its compute step: on this body only when one of the inputs is not what it was
+kept = 0x1c6c43c                        # one input as the module keeps it (a scene's number): changed after a new table, so that it computes again
 colour_item = 0x136f434                 # where the colour item 0x02a4000d (0x7000 bytes) is in RAM
 sg3 = 0x1375b70                         # its S-Gamut3 and S-Gamut3.Cine tables (13 rows of 6 numbers)
 sg3c = 0x1375ad4

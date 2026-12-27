@@ -9,7 +9,7 @@
 model = "ILME-FX2"
 firmware = "1.01"
 magic = 0x3146474f                      # the block's first word ("OGF1")
-design = { ntsc = "ogmenu_fx2_v5", pal = "ogmenu_pal_fx2_v5" }   # the module of each family (v2: playback; v3: the hot-pixel step, below; v4: the settings and steps below; v5: more sizes and rates, below)
+design = { ntsc = "ogmenu_fx2_v6", pal = "ogmenu_pal_fx2_v6" }   # the module of each family (v2: playback; v3: the hot-pixel step, below; v4: the settings and steps below; v5: more sizes and rates, below; v6: the mode a step enters read at its right place)
 
 [appfw]
 data_delta = 0x10000
@@ -112,7 +112,8 @@ mode = 0x5b09a30
 format = 0x5b14d08
 rec = 0x5b14da8
 crop = 0x5b0f808                        # Super 35: this body can crop its sensor in the modes the states are made for
-mode_to = 0x76c                         # the field of a mode step that says which mode it enters
+mode_to = 0xf76c                        # the field of a mode step that says which mode it enters, counted from the object's start (steps.py)
+mode_new = 0x35a7940                    # makes a mode step: steps.py holds mode_to to it, and the emulator runs it
 raw_out = 0x1bb64ac                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 rec_new = 0x2acdbc4                     # makes a rec step, an object of rec_bytes; rec_made: one place where Sony makes one
 rec_bytes = 0x708

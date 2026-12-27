@@ -119,6 +119,11 @@ Rec Frame Rate), and when any byte the block looks at in the coprocessor is not 
 time, so a strange byte beside the stabiliser's places also stops a noise reduction choice, and the other way round. The FX6 has no stills
 mode: its choices are written while the picture runs.
 
+**In the first test build of 0.3.2 the menu took no choice on some cameras.** The block reads and writes the coprocessor's memory through a piece of memory that it asks the camera for. It wanted
+the piece to begin at a multiple of 4,096 bytes, but the camera hands out any multiple of 64. With another piece every choice was refused without a word, and the item went on reading On. That is what
+cheilladalv-commits reported from an A7C II (issue 32). Which piece that camera hands out has not been read; the A7 IV on which the loader was made hands out such a one (0x47e67b080, each time we
+looked), and the FX30 on which the first version worked must have had a round one. The block takes any piece now, and its cases run with three kinds.
+
 **One more instruction, outside the picture** (every body but the FX6). Sony explains an item that cannot be chosen with a small dialog.
 Pressing Enter in it goes to a stop for any item Sony did not foresee, and the camera restarts. The first instruction of that stop
 becomes a jump to the path Sony's own items take: back to the menu page. The Open Gate menu changes another instruction there, so each
@@ -176,7 +181,9 @@ Maximapple's exists they are the same, and on the A7CR they are the tools' own.
 **What ran on a camera:**
 
 - The first version, `nrsw_fx30_v1`, on one FX30 (6.01) in a try in RAM on 24 December 2026; it works, in the tester's words (issue 34).
-  Every body has had two versions since: the second takes another word of Sony's step, the third brings Roll Lock. No camera has run either.
+  Every body has had three versions since: the second takes another word of Sony's step, the third brings Roll Lock, the fourth takes any piece of memory (above).
+- The third, `nrsw_*_v3`, on two cameras in tries in RAM on 26 December 2026: an A7C II, where no choice was taken (issue 32), and an FX30, whose tester wrote nothing about it
+  (issue 40). No camera has run the fourth.
 - Roll Lock's five changes as a USB step, on Maximapple's own ZV-E1 (2.02) on 5 December 2026 (zve1-open-gate-test, pull request 58). With
   SteadyShot on, the live view and movie mode ran on without trouble, and so did putting the change back. The difference could not be told on the
   camera's screen without an anamorphic lens. No recording was compared.

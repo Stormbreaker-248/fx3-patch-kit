@@ -15,17 +15,18 @@
 model = "ILCE-6700"
 firmware = "2.00"
 magic = 0x3736474f                      # the block's first word ("OG67")
-design = { ntsc = "ogmenu_a67_v5", pal = "ogmenu_pal_a67_v5" }   # the module of each family (v2: the getter's short memory; v3: hot pixels and playback, below; v4: the settings and steps below; v5: more sizes and rates, below)
+design = { ntsc = "ogmenu_a67_v6", pal = "ogmenu_pal_a67_v6" }   # the module of each family (v2: the getter's short memory; v3: hot pixels and playback, below; v4: the settings and steps below; v5: more sizes and rates, below; v6: the mode a step enters read at its right place)
 
 [appfw]
 data_delta = 0x10000
 dlsym = 0x176b3d0
 system_mode = 0x2f6f630
 file_format = 0x8d36024
-get_cache_ms = 1000                     # the getter keeps its answer one second (menu.c GET_CACHE_MS). A tester's A6700 was slow to
+get_cache_ms = 30000                    # the getter keeps its answer half a minute (menu.c GET_CACHE_MS). A tester's A6700 was slow to
                                         # scroll Movie Settings with the item listed (issue 4): Sony's page asks the item for its value
-                                        # on every redraw, and each answer read the coprocessor. Not yet shown on a camera that this
-                                        # is the cause, nor that this cures it; the first version (v1) had no such memory.
+                                        # on every redraw, and each answer read the coprocessor. v1 had no such memory; v2 to v5 kept the
+                                        # answer one second, and on another A6700 the menu was fine at first and slow after movie and
+                                        # back (antodellarte, issue 41, v5). Not yet shown on a camera that half a minute cures it.
 page = 0x4bd38c0
 page_menu_id = 35
 page_count0 = 29
@@ -111,7 +112,8 @@ kept = 4                                # the person's own choice is this many b
 mode = 0x4e3a9d8
 format = 0x4e420c0
 rec = 0x4e42160
-mode_to = 0x7d8                         # the field of a mode step that says which mode it enters
+mode_to = 0xf7d8                        # the field of a mode step that says which mode it enters, counted from the object's start (steps.py)
+mode_new = 0x32de658                    # makes a mode step: steps.py holds mode_to to it, and the emulator runs it
 raw_out = 0x19ca5e0                     # where Sony asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 
 [libobj]
@@ -169,8 +171,9 @@ screen = "lcdfill_a6700_v2"             # S16: the whole 3:2 picture on the 3:2 
 #   buffers and the encoder's rows are the kit's 5.7K steps, of resaviewsgit's port, who records with them at 24p and 25p; no logs were
 #   seen. They also write that XAVC S and XAVC HS may drop pictures at this size, and recommend XAVC S-I 4K. ogfile57m1 is for that: no B pictures in
 #   the long-GOP formats, and the HEVC clip's edit list starting at its first picture. With B pictures the camera holds more pictures at once than it
-#   has room for: an A7 IV recorded two of every twelve twice, and none after this change. The other bodies' 5.7K step has it built in. On the
-#   A6700 it is emulated only, and the bit rates stay the contributed step's.
+#   has room for: an A7 IV recorded two of every twelve twice, and none after this change. The other bodies' 5.7K step has it built in. An
+#   A6700 recorded with it in XAVC S 4K at 25p, its pictures not counted (antodellarte, Patch Kit issue 41). In XAVC S-I 4K, which has no B pictures, another
+#   recorded 4 and 16 seconds at 24p, none repeated (garethharman, issue 43). The bit rates stay the contributed step's.
 # - Its clips play in the camera with avdec8k and the FX2's two steps (play57, play57end, by yanispap) at this body's places: emulated only.
 # - 29.97p is gudelgado1's find on the FX30 (github.com/gudelgado1/fx30-opengate-4k), whose sensor, mode and window are the same: the camera gives a picture in
 #   mode 0x880 one vertical period, 16.7 ms, and reading the full height takes 18.8. How many periods a picture has is a byte of the sensor's parameter table,
@@ -179,7 +182,8 @@ screen = "lcdfill_a6700_v2"             # S16: the whole 3:2 picture on the 3:2 
 #   run it on an A6700. 5.7K at 29.97p would be more pixels a second than these cameras record.
 # - HD from 6K: at 59.94p and 50p in Full HD the camera reads only part of the sensor's lines (mode 0xb20). hd1080pos lets the two places that choose the mode
 #   answer 0x820, the 4K one, which reads all 5952 columns. By gudelgado1 on the FX30 (fx30-open-gate-test pull request 34), who recorded with it at 59.94p, and
-#   brought to this body by jeromykovatana (a6700-open-gate-test pull request 21). Emulated only here. It works with Sony's own window only, so it is a row of its own.
+#   brought to this body by jeromykovatana (a6700-open-gate-test pull request 21). One A6700 recorded with it from the menu, on PAL in XAVC S HD, in a try in RAM
+#   (antodellarte, Patch Kit issue 41); nobody at 59.94p yet. It works with Sony's own window only, so it is a row of its own.
 # - PAL: the 4K row takes 50p too. It is the kit's 50p state (open_gate_50p_apply; the port's author worked it out), which ran over USB on two A6700s: 25p
 #   and 50p in XAVC S 4K (TaoirTTV, a6700-open-gate-test issue 3), 50p in XAVC HS 4K 4:2:2 10-bit, 18.24 s with every frame (InhyukChoi03, issue 28).
 #   Those runs had the kit's default window. The camera's 4K 50p mode is 0x820, which has the window of 25p: with the exact one 0.4 ms of each picture's 20 are

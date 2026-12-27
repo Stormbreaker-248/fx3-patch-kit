@@ -20,8 +20,14 @@ import type { Body } from "@/stubs/types";
 
 const nameOf = (model: string) => BODIES.find((b) => b.model === model)?.name ?? model;
 
-/** `can`: this camera and firmware is one it was checked for (the bodies with a start-up loader). */
-export function RestartCard({ body, firmware, can }: { body: Body; firmware: string; can: boolean }) {
+/** The card's id on its screen, for a line further up that leads to it. */
+export const RESTART_CARD = "why-restart";
+
+/**
+ * `can`: this camera and firmware is one it was checked for (the bodies with a start-up loader). `cannot`: what stands in
+ * the way when it is something else, such as no camera chosen yet.
+ */
+export function RestartCard({ body, firmware, can, cannot, className }: { body: Body; firmware: string; can: boolean; cannot?: string; className?: string }) {
   const app = inTauri();
   const last = useKeptlog((s) => s.last);
   const keep = useKeptlog((s) => s.keep);
@@ -35,7 +41,7 @@ export function RestartCard({ body, firmware, can }: { body: Body; firmware: str
     );
 
   return (
-    <Card className="mb-6">
+    <Card id={RESTART_CARD} className={className}>
       <CardHeader className="flex-wrap justify-between">
         <div className="min-w-0 flex-1 basis-80 space-y-1">
           <CardTitle className="flex flex-wrap items-center gap-2">
@@ -53,7 +59,7 @@ export function RestartCard({ body, firmware, can }: { body: Body; firmware: str
       <CardContent className="space-y-3">
         {!can ? (
           <p className="text-[12.5px] text-muted-foreground">
-            This has not been checked for the {body.name} on firmware {firmware}, so the app does not read it there.
+            {cannot ?? `This has not been checked for the ${body.name} on firmware ${firmware}, so the app does not read it there.`}
           </p>
         ) : (
           (!last || other) && (

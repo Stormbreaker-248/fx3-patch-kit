@@ -8,7 +8,7 @@
 model = "ILME-FX3A"
 firmware = "2.02"
 magic = 0x4133524e                      # "NR3A"
-design = "nrsw_fx3a_v3"
+design = "nrsw_fx3a_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x40860e

@@ -3,8 +3,8 @@
 Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-only, see [LICENSE](../../../LICENSE) and [NOTICE](../../../NOTICE).
 
 Shows and sets the shutter as an angle in movie mode, on eight cameras: A7 IV, A7C II, A7CR, A7R V, A7S III, A6700, ZV-E1 and ZV-E10 II.
-It is Maximapple's `shutterangle3`, which ran on two ZV-E1s over USB in December 2026, with changes of ours. **In this form it is emulated only: no camera
-has run it yet.**
+It is Maximapple's `shutterangle3`, which ran on two ZV-E1s over USB in December 2026, with changes of ours. **In this form it has run on one
+camera, an A6700, in a try in RAM; on the other seven it is emulated only.**
 
 **How to use it:** In movie mode with the shutter set by hand (M or S), press C1 (Custom Button 1): the shutter box shows an angle, 180° at first, and the shutter wheel goes through 19 angles from 360° to 5.6°. C1 again brings the speed back. The camera uses its own shutter speed nearest to the angle: 180° is 1/50 at 24p and 25p. So a click can change only the number. When you change the frame rate, the angle stays and the speed follows. If something else changes the speed, such as a phone, the box shows the speed: one click of the wheel brings the angle back. Keep Variable Shutter off. C1's own function is not there in these modes. After a battery change, press C1 again.
 
@@ -123,7 +123,10 @@ The contributed form, over USB, on two ZV-E1s with firmware 2.02 and an A6700 wi
 | antodellarte, A6700, PAL, 11 December 2026 | Maximapple's first port to this camera did not work: the wheel changed the exposure, but C1 did nothing, and only 5.6°, 30°, 45°, 72° and 90° were shown, with `${v2}` behind the number |
 
 Maximapple has found the causes of all three on the A6700 since (a6700-open-gate-test, pull request 27): the key was looked at after Sony had turned it into its
-function, the text's pattern had two parts, and the wheel's steps were left to Sony. Here none of them is as it was in that port, but no camera has shown it.
+function, the text's pattern had two parts, and the wheel's steps were left to Sony. Here none of them is as it was in that port.
+
+**The form on this page ran on one camera:** antodellarte's A6700, on PAL, from the loader's card in a try in RAM on 26 December 2026. In their words it "works fine" (issue 41).
+Which angles and frame rates they tried is not in the report.
 
 Nobody has tried any form with 59.94p and faster, in S&Q, with half-stop steps, with the camera on its side, or on the other six cameras.
 
@@ -157,7 +160,7 @@ looked at, set what is set already or is set again right after, give back a regi
 
 ## Status
 
-- **Not yet run on a camera in this form.**
+- **Run on one camera in this form, an A6700, in a try in RAM** (issue 41). On the other seven it is emulated only.
 - The card with every feature of a body on it passes the loader's own interpreter (`loader/tests/test_records.py`). The whole emulation of the start-up loader
   has a record per body in `catalogue/cameras/<MODEL>/<FW>/runs/`; a body without one for this version is `test`.
 

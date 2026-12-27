@@ -14,8 +14,15 @@
  *           S-Gamut3; Sony's otherwise. The S-Gamut3.Cine table always Sony's (Wide Gamut R words found there are put back).
  *   save    while the S-Gamut3 table is not Sony's, id 13 of the colour shadow list is 0, so no save writes the colour item.
  *           Guard on BEFORE a foreign table goes in (then 20 ms), off AFTER Sony's is back. Wide Gamut R <-> Wide Gamut A4 keeps it on.
+ *   ask     on a body whose curve module computes only when one of its inputs has changed (KEPT): after a new curve table, and last of
+ *           all, one of the inputs it keeps is changed, so that it computes the curve again at the next picture (ask()).
+ *   again   the power switch and the camera's own sleep stop the coprocessor, and it starts again with Sony's tables, while the main
+ *           processor's memory, this block's too, stays as it was. So once a row of ours has been in use the switch reads what is in the
+ *           tables each time (look()), and it runs once more after Sony's mode change step, which follows every switch-on (the tenth
+ *           jump, pp_mode()). Without that the rows still name a curve that is no longer there, and the save guard is believed to be on.
+ *           (That gap: Maximapple, and a tester's clips from an A7C II, issue 32.)
  * Every span has up to three known contents (Sony's, the R one, the A4 one); anything else found at the first read stops the switch
- * for good (dead).
+ * for good (dead). Found later, nothing is written until the span can be told again.
  *
  * The lists: when the filter leaves room for both alias entries (Sony's rows + 2 <= capacity) they are written in place as the last
  * two entries; otherwise the count says Sony's rows + 2 and the LAST TWO indexes are virtual, served by the getter from the data page.
@@ -33,6 +40,7 @@ typedef unsigned char u8;
 typedef void *(*dlsym_t)(void *handle, const char *name);
 typedef int (*mktext_t)(void *table, const char *text, void *record_ptr);
 typedef u32 (*u32fn)(void);
+typedef const volatile u32 *(*word_t)(void);
 typedef u32 (*filt_t)(u32 id, u32 key, u32 mode, u32 zero);
 typedef void (*assert_t)(u64 file, u32 line, u64 expr);
 typedef u64 (*getfail_t)(void);
@@ -52,11 +60,10 @@ struct hdr {
     u32 magic, version;
     u64 base;                  /* load base of appFw.so in this process (helper) */
     u64 data;                  /* address of the data page (helper) */
-    u32 e[9];                  /* +24: the nine entries (the build writes them) */
-    u32 pad[1];                /* +60 */
+    u32 e[10];                 /* +24: the ten entries (the build writes them) */
     u32 grows[3 * G_NROWS];             /* +64: Sony's 15 gamma rows {key, list id, text}, byte for byte (the build writes them); the RELRO slot points here */
 };
-__attribute__((section(".text.0hdr"), used)) static const volatile struct hdr H = { MAGIC, 1, 0, 0, { 0 }, { 0 }, { 0 } };
+__attribute__((section(".text.0hdr"), used)) static const volatile struct hdr H = { MAGIC, 1, 0, 0, { 0 }, { 0 } };
 
 struct ent { u32 id, text; };
 /* the data page (level 36 of ppitems_blk_v4 prints its first PB_DATA_WORDS words):
@@ -67,13 +74,16 @@ struct ent { u32 id, text; };
  *   +72   fg[16], fc[16]: per profile 1..11, which alias row was chosen (0 Sony's row, 1 the R one, 2 the A4 one)
  *   +104  libObj's four text records    +168  gamma text 2 (Log A4), colour text 2 (Wide Gamut A4)
  *   +176  lock      0 free, 1 a switch runs        sends     sender calls          switches  switches that wrote      err  the last error (E_*)
- *         state     bits 0-1 the curve in (0 Sony's, 1 Log R, 2 Log A4), bits 2-3 the S-Gamut3 table (0 Sony's, 1 Wide Gamut R, 2 Wide
- *                   Gamut A4), bit 4 save guard on, bit 5 Wide Gamut R words in the S-Gamut3.Cine table, bit 6 known (read since the
- *                   block began); bits 8-13 the same six bits as the first read found them
- *         dead      1 + span, or 1 for a guard: something was neither Sony's nor ours: nothing is written any more
+ *         state     as last read or written: bits 0-1 the curve in (0 Sony's, 1 Log R, 2 Log A4), bits 2-3 the S-Gamut3 table (0 Sony's,
+ *                   1 Wide Gamut R, 2 Wide Gamut A4), bit 4 save guard on, bit 5 Wide Gamut R words in the S-Gamut3.Cine table, bit 6
+ *                   the first read is done and all was known, bit 7 the curve's table is new and the camera is still to be asked
+ *                   (KEPT); bits 8-13 the first six bits as the first read found them
+ *         dead      1 + span, or 1 for a guard: something was neither Sony's nor ours at the first read: nothing is written any more
  *         last_pp / last_g / last_c   the active profile and its stored gamma / colour mode, as the last sender call had them (pp 0: PP off)
- *         last_in   the last switch: pp | gamma << 8 | colour << 16 | wanted curve << 24 | wanted colour << 26 | from a commit << 28
- *         waits     lock waits     commit_sw  switches asked by a commit     writes  spans written     reads  first reads */
+ *         last_in   the last switch: pp | gamma << 8 | colour << 16 | wanted curve << 24 | wanted colour << 26 | asked by << 28 (0 the
+ *                   sender, 1 a commit, 2 a mode change)
+ *         waits     lock waits (1 ms)     commit_sw  switches asked by a commit     writes  spans written     reads  reads of all the spans
+ *         asks      (KEPT) curves asked for     modes  mode change steps Sony has ended */
 struct data {
     u32 label, fills_g, fills_c, shown, commits, unknown;
     u32 last_unknown, gtext, ctext, alias_commits;
@@ -83,23 +93,19 @@ struct data {
     u32 gtext2, ctext2;
     u32 lock, sends, switches, err, state, dead;
     u32 last_pp, last_g, last_c, last_in, waits, commit_sw, writes, reads;
+    u32 asks, modes;
 };
-enum { E_OK, E_SETUP, E_MEM, E_READ, E_GUARD, E_OTHER, E_WRITE, E_BUSY, E_DEAD };
+enum { E_OK, E_SETUP, E_MEM, E_READ, E_GUARD, E_OTHER, E_WRITE, E_BUSY, E_DEAD, E_KEPT };
 #define S_SAVEG 0x10u
 #define S_SG3C 0x20u
 #define S_KNOWN 0x40u
+#define S_ASK 0x80u                        /* only with KEPT: a body that computes its curve at every picture shows a new table by itself */
 
 #define FN(type, addr) ((type)(H.base + (addr)))
 #define DATA() ((volatile struct data *)H.data)
 
 /* ------------------------------------------------------------------ system calls, the coprocessor, the switch */
 
-static inline long sc0(long n)
-{
-    register long x8 __asm__("x8") = n, x0 __asm__("x0");
-    __asm__ volatile("svc #0" : "=r"(x0) : "r"(x8) : "memory", "cc");
-    return x0;
-}
 static inline long sc1(long n, long a)
 {
     register long x8 __asm__("x8") = n, x0 __asm__("x0") = a;
@@ -222,80 +228,141 @@ static const u8 SSHIFT[NSPANS] = { 0, 2, 4, 5 }, SMASK[NSPANS] = { 3, 3, 1, 1 };
 static u32 sget(u32 st, u32 k) { return (st >> SSHIFT[k]) & SMASK[k]; }
 static u32 sset(u32 st, u32 k, u32 v) { return (st & ~((u32)SMASK[k] << SSHIFT[k])) | (v & SMASK[k]) << SSHIFT[k]; }
 
-/* the first read: every guard and span; anything neither Sony's nor ours: dead */
-__attribute__((noinline)) static u32 first_read(struct io *io)
+/* What the camera holds in every span, into `state`. The first time the guards too, and anything that is neither Sony's nor ours: dead. Later
+ * such a span (one the camera is just filling, or one a failed write left half done) is no reason to give up: nothing is written, and the
+ * next call reads again. */
+__attribute__((noinline)) static u32 look(struct io *io)
 {
     volatile struct data *d = DATA();
+    u32 was = d->state, first = !(was & S_KNOWN), st = 0;
     u64 base;
     d->reads++;
-    for (u32 g = 0; g < NGUARDS; g++) {
+    for (u32 g = 0; first && g < NGUARDS; g++) {
         if (cp_lines(io, GUARDS[g].addr, GUARDS[g].len, &base)) return E_READ;
         if (!same(io->buf + (GUARDS[g].addr - base), GPOOL + GUARDS[g].off, GUARDS[g].len)) { d->dead = 1; return E_GUARD; }
     }
-    u32 st = 0;
     for (u32 k = 0; k < NSPANS; k++) {
         u32 c = classify(io, k);
         if (c == C_UNREAD) return E_READ;
-        if (c == C_OTHER) { d->dead = 1 + k; return E_OTHER; }
+        if (c == C_OTHER) { if (first) d->dead = 1 + k; return E_OTHER; }
         st = sset(st, k, c);
     }
-    d->state = st | S_KNOWN | (st & 0x3fu) << 8;                    /* found: bits 8-13 */
+    st |= S_KNOWN | (first ? (st & 0x3fu) << 8 : was & 0x3f00u);    /* found: bits 8-13 */
+#ifdef KEPT
+    if ((first && sget(st, SP_CURVE)) || (was & S_ASK)) st |= S_ASK; /* ours was in already, or a request is still open: ask */
+#endif
+    d->state = st;
     return E_OK;
 }
 
+#ifdef KEPT
+/* Sony's curve module on this body computes the curve only when one of its inputs is not what it was at the last picture. A new table is
+ * no input: without this the picture keeps the curve it had, until the user changes something else. KEPT is one of the inputs it keeps
+ * from picture to picture: the number of a scene, which has a say only while Sony's automatic gamma is on. Sony's one caller hands over
+ * 8 or 9 there, never 1. With 1 in the kept copy, Sony's own compare finds a change at the next picture, puts its own number back and
+ * computes the curve from the table as it is then. A 1 that is still there is a request still open: nothing to write. The line goes back
+ * whole; what Sony's code changed in it in between, it changes again at the next picture. */
+__attribute__((noinline)) static u32 ask(struct io *io)
+{
+    for (u32 k = 0;; k++) {
+        u64 base;
+        if (cp_lines(io, KEPT, 4, &base)) return E_READ;
+        volatile u32 *n = (volatile u32 *)(io->buf + (KEPT - base));
+        if (*n > 15) return E_KEPT;
+        if (k || *n == 1) return E_OK;                                  /* read back: ours, or Sony's own again: it has been there */
+        *n = 1;
+        if (io->xfer(1, io->phys, base, 64)) return E_WRITE;
+    }
+}
+#endif
+
+static void rest(long ns) { struct { long s, ns; } t = { 0, ns }; sc2(101, (long)&t, 0); }      /* nanosleep */
+
 /* the writes, in the only safe order: curve; S-Gamut3.Cine back to Sony's; a foreign colour table wanted: save guard, wait, table (Wide
- * Gamut R <-> Wide Gamut A4 keeps the guard on); Sony's wanted: table, save guard */
+ * Gamut R <-> Wide Gamut A4 keeps the guard on); Sony's wanted: table, save guard. With every table in: ask for the curve (KEPT) */
 __attribute__((noinline)) static u32 apply(struct io *io, u32 wc, u32 wr)
 {
     volatile struct data *d = DATA();
     u32 st = d->state;
-#define PUT(k, v) do { if (put(io, (k), (v))) { d->state = st & ~S_KNOWN; return E_WRITE; } \
+#define PUT(k, v) do { if (put(io, (k), (v))) { d->state = st; return E_WRITE; } \
                        st = sset(st, (k), (v)); d->state = st; } while (0)
-    if (sget(st, SP_CURVE) != wc) PUT(SP_CURVE, wc);
+    if (sget(st, SP_CURVE) != wc) {
+#ifdef KEPT
+        st |= S_ASK;
+#endif
+        PUT(SP_CURVE, wc);
+    }
     if (sget(st, SP_SG3C)) PUT(SP_SG3C, 0);
     if (wr) {
         if (!sget(st, SP_SAVEID)) {
             PUT(SP_SAVEID, 1);
-            struct { long s, ns; } t = { 0, 20000000 };
-            sc2(101, (long)&t, 0);                                   /* nanosleep 20 ms: a save already past the list ends first */
+            rest(20000000);                                          /* 20 ms: a save already past the list ends first */
         }
-        if (sget(st, SP_SG3) != wr) PUT(SP_SG3, wr);
+        if (sget(st, SP_SG3) != wr) {
+            PUT(SP_SG3, wr);
+            u32 on = classify(io, SP_SAVEID);                        /* gone when the coprocessor started again in between */
+            if (!on) PUT(SP_SAVEID, 1);
+            else if (on != 1) return on == C_OTHER ? E_OTHER : E_READ;
+        }
     } else {
         if (sget(st, SP_SG3)) PUT(SP_SG3, 0);
         if (sget(st, SP_SAVEID)) PUT(SP_SAVEID, 0);
     }
 #undef PUT
+#ifdef KEPT
+    if (st & S_ASK) {
+        u32 e = ask(io);
+        if (e) return e;                                             /* the bit stays: the next call asks again */
+        d->state = st & ~S_ASK;
+        d->asks++;
+    }
+#endif
     return E_OK;
 }
 
 static u32 settled(u32 st, u32 wc, u32 wr)
 {
-    return (st & S_KNOWN) && sget(st, SP_CURVE) == wc && sget(st, SP_SG3) == wr && sget(st, SP_SAVEID) == (wr != 0) && !sget(st, SP_SG3C);
+#ifdef KEPT
+    if (st & S_ASK) return 0;
+#endif
+    return sget(st, SP_CURVE) == wc && sget(st, SP_SG3) == wr && sget(st, SP_SAVEID) == (wr != 0) && !sget(st, SP_SG3C);
 }
 
-/* The switch for profile pp (1..11; 0 PP off) storing gamma g and colour mode c. */
-__attribute__((noinline)) static void do_switch(u32 pp, u32 g, u32 c, u32 from_commit)
+/* What the profile in use asks for: the wanted curve | the wanted colour << 2 */
+enum { BY_SENDER, BY_COMMIT, BY_MODE };
+static u32 wanted(u32 by)
 {
     volatile struct data *d = DATA();
-    u32 wc = 0, wr = 0;
+    u32 pp = d->last_pp, g = d->last_g, c = d->last_c, wc = 0, wr = 0;
     if (pp >= 1 && pp <= 11) {
         if (g == G_KEY && d->fg[pp] <= NALIAS) wc = d->fg[pp];
         if (c == C_KEY && d->fc[pp] <= NALIAS) wr = d->fc[pp];
     }
-    d->last_in = (pp & 0xff) | (g & 0xff) << 8 | (c & 0xff) << 16 | wc << 24 | wr << 26 | from_commit << 28;
+    d->last_in = (pp & 0xff) | (g & 0xff) << 8 | (c & 0xff) << 16 | wc << 24 | wr << 26 | by << 28;
+    return wc | wr << 2;
+}
+
+/* The switch for the profile in use (last_pp, 1..11, 0 PP off, with the gamma and colour mode it stores). It goes by what the camera holds now, not
+ * by what this block wrote last. Only where no row of ours was ever in use (none wanted now, none written, none found) is the camera read once
+ * and then left alone, and not even that for a mode change. Two threads may come at once: each waits longer than a switch takes, and what is
+ * wanted is read again under the lock, so the last one through leaves what is wanted last. */
+__attribute__((noinline)) static void do_switch(u32 by)
+{
+    volatile struct data *d = DATA();
+    u32 w = wanted(by), got = 0;
     if (d->dead) { d->err = E_DEAD; return; }
-    if (settled(d->state, wc, wr)) return;
-    u32 got = 0;
-    for (u32 k = 0; k < 400 && !(got = lock_try(&d->lock)); k++) { d->waits++; sc0(124); }        /* sched_yield */
+    if (!(w | d->writes | (d->state & 0x3f00u)) && (by == BY_MODE || (d->state & S_KNOWN))) return;
+    for (u32 k = 0; k < 400 && !(got = lock_try(&d->lock)); k++) { d->waits++; rest(1000000); }
     if (!got) { d->err = E_BUSY; return; }
-    if (!settled(d->state, wc, wr) && !d->dead) {
+    if (!d->dead) {
         struct io io;
-        u32 e = io_open(&io);
-        if (!e && !(d->state & S_KNOWN)) e = first_read(&io);
-        if (!e) e = apply(&io, wc, wr);
+        u32 e = io_open(&io), n = 0;
+        w = wanted(by);
+        if (!e) e = look(&io);
+        if (!e && !settled(d->state, w & 3, w >> 2)) { n = 1; e = apply(&io, w & 3, w >> 2); }
         io_close(&io);
         d->err = e;
-        if (!e) d->switches++;
+        if (!e) d->switches += n;
     }
     lock_drop(&d->lock);
 }
@@ -316,7 +383,18 @@ __attribute__((used, visibility("hidden"))) void pp_send(const volatile u8 *x0)
     d->last_pp = pp;
     d->last_g = g;
     d->last_c = c;
-    do_switch(pp, g, c, 0);
+    do_switch(BY_SENDER);
+}
+
+/* The tenth entry's C part: Sony's thread has run a mode change step and is deleting it. One follows every switch-on, and by then the
+ * coprocessor may have started again with Sony's tables. The sender need not be called for that, because the coprocessor keeps the profile
+ * itself. So the switch runs again, with the profile as it was sent last, when the camera is on stills or in movie mode (2, 3) and the outer
+ * state is the normal one (0). */
+__attribute__((used, visibility("hidden"))) void pp_mode(void)
+{
+    volatile struct data *d = DATA();
+    d->modes++;
+    if ((*FN(word_t, F_MODE_IN)() & ~1u) == 2 && !*FN(word_t, F_OUTER)()) do_switch(BY_MODE);
 }
 
 /* a commit of the active profile switches at once (kind 0 gamma, 1 colour; v the value Sony is about to store) */
@@ -327,7 +405,7 @@ static void commit_switch(u32 kind, u32 v)
     if (!d->last_pp || pp != (s32)d->last_pp) return;
     if (kind == 0) d->last_g = v; else d->last_c = v;
     d->commit_sw++;
-    do_switch(d->last_pp, d->last_g, d->last_c, 1);
+    do_switch(BY_COMMIT);
 }
 
 static inline u32 get32(const volatile u8 *p) { return *(const volatile u32 *)p; }
@@ -670,6 +748,12 @@ __asm__(".section .text.1thunk,\"ax\",@progbits\n"
         "  .inst " SEND_I0 "\n  .inst " SEND_I1 "\n  .inst " SEND_I2 "\n  .inst " SEND_I3 "\n"
         "  adr x16, H\n  ldr x16, [x16, #8]\n"
         "  movz x17, #" SEND_RET_LO "\n  movk x17, #" SEND_RET_HI ", lsl #16\n  add x16, x16, x17\n  br x16\n"
+        /* the tenth, the same way: Sony's function that deletes a mode change step */
+        ".global pp_t_mode\npp_t_mode:\n"
+        "  stp x0, x30, [sp, #-16]!\n  bl pp_mode\n  ldp x0, x30, [sp], #16\n"
+        "  .inst " GONE_I0 "\n  .inst " GONE_I1 "\n  .inst " GONE_I2 "\n  .inst " GONE_I3 "\n"
+        "  adr x16, H\n  ldr x16, [x16, #8]\n"
+        "  movz x17, #" GONE_RET_LO "\n  movk x17, #" GONE_RET_HI ", lsl #16\n  add x16, x16, x17\n  br x16\n"
         ".text\n");
 #ifdef CFL_SONY_I0
 /* Sony's colour flags helper as it is: its first four instructions (position independent: the build checks them), then on at its + 16,

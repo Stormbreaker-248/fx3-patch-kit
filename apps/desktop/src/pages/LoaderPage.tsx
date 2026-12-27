@@ -214,7 +214,7 @@ export function LoaderPage() {
         </Card>
       )}
 
-      {(!app || cat !== undefined) && <RestartCard body={body} firmware={firmware} can={!app || onCamera} />}
+      {(!app || cat !== undefined) && <RestartCard className="mb-6" body={body} firmware={firmware} can={!app || onCamera} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
         <Card>

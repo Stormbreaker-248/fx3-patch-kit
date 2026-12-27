@@ -1,0 +1,21 @@
+camera run, 2026-12-27, ILCE-7SM3 5.01, tester (issue 42): the start-up loader's RAM-only try, from the app's report (https://github.com/ArcaneLantern/arcane-lantern-patch-kit/issues/42)
+NOTE  build alboot 1.9 c1f47589f24da1952bff608077f8a2f6; app 0.3.2; the model and firmware picked in the app
+NOTE  video NTSC; the dial on stills at the start; the run finished
+NOTE  read by a maintainer, 2026-12-27: the same tester as in issue 36, with twelve of the thirteen features the catalogue has for this camera on one card (all but the Preview cycle). The issue has the app's reading of the camera's report, not the gate's own lines (only the last line of the log is in it). The app is the first test build of 0.3.2, made by this repository from 8dd09be, on Windows; the twelve camera files named in the report are that commit's, byte for byte, and the loader's build is ours too. The menu feature of that build has a fault: it does not notice a change between stills and movie (issue 22; loader/DESIGN.md, section 47)
+RAN   big6 (big6-s3-v1, big6_s3_v1): put in place
+RAN   brightmag (brightmag-a7s3-v2, brightmag_a7s3_v2): put in place
+RAN   cardspeed-off (cardspeed-off-a7s3-v1, cardspeed_off_a7s3_v1): put in place
+RAN   desqueeze-menu (dsqmenu-s3-v2, dsqmenu_s3_v2): put in place
+RAN   hevc-25p (hevc25-a7s3-v2, hevc25_a7s3_v2): put in place
+RAN   histogram-level-overlay (histlevel-a7sm3-v1, histlevel_a7sm3_v1): put in place
+RAN   log-gamut-rows (ppitems-blk-s3-v1, ppitems_s3_v1): put in place
+RAN   log-gamut-rows (ppitems-s3-v1, ppitems_s3_v1): put in place
+RAN   nr-menu (nrsw-s3-v3, nrsw_s3_v3): put in place
+RAN   ntsc-pal-popup-off (ntscpal-a7siii-v1, ntscpal_a7siii_v1): put in place
+RAN   open-gate-menu (ogmenu-s3-v4, ogmenu_s3_v4): put in place
+RAN   open-gate-menu (ogmenu-pal-s3-v4, ogmenu_s3_v4): skipped (for another state of the camera)
+RAN   shutter-angle (shutterangle-s3-v1, shutterangle_s3_v1): put in place
+RAN   third-party-battery-pct (battpct-only-a7s3-v1, battpct_only_a7s3_v1): put in place
+SEEN  The try: everything on the card for this camera was put in place (13 module(s)); 1 left out, meant for another setting such as the other video system; the camera stayed up a minute.
+NOT   the install, a power-on start from an installed loader, a switch-off and switch-on: this is the RAM-only try alone; what the items on the card do on the camera is not said here (for three of them, in 0.3.1's versions, the tester's words are in issue 36)
+RESULT works on the tester's word (13 applied, 1 skipped, of 14); a RAM-only try counts for the loader only, not for the features on its card

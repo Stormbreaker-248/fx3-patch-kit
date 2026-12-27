@@ -9,7 +9,7 @@
 model = "ILME-FX2"
 firmware = "1.01"
 magic = 0x32465050                      # the block's first word ("PPF2")
-design = { block = "ppitems_blk_fx2_v1", hook = "ppitems_fx2_v1" }   # the two modules: the block, then the jumps through its slot
+design = { block = "ppitems_blk_fx2_v2", hook = "ppitems_fx2_v2" }   # the two modules: the block, then the jumps through its slot; v2: a new curve table is followed by a request to compute with it, and after a sleep the rows in use are put in again
 
 [appfw]
 data_delta = 0x10000
@@ -68,6 +68,9 @@ impl = 0x2ec9a8
 curve = 0xeb87b0                        # the S-Log3 source table, number 31, variant 6
 table_stride = 0x244                    # the distance between this number's variants
 tone_ptrs = 0x121b44c                   # the pointer table's entries for variants 5 and 6
+curve_set = 0xb6c8f6                    # Sony's curve module: takes the inputs of this picture
+curve_calc = 0xb6ca0e                   # its compute step: on this body only when one of the inputs is not what it was
+kept = 0x1f6ec18                        # one input as the module keeps it (a scene's number): changed after a new table, so that it computes again
 colour_item = 0x163952c                 # where the colour item 0x02a4000d (0x7000 bytes) is in RAM
 sg3 = 0x163fc68                         # its S-Gamut3 and S-Gamut3.Cine tables (13 rows of 6 numbers)
 sg3c = 0x163fbcc

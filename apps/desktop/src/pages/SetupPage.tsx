@@ -5,7 +5,8 @@
 // The start-up loader in three steps: your camera, try it in RAM, install. It is the whole of the Setup edition and a
 // screen of the full app. The rule for Install is the owner's (loader/RULES.md section 5, lib/setup.ts): it opens on a
 // camera once this camera's own RAM-only try worked, the person marked it working and gave the link of the report they
-// sent, and the body's installed build is published. Read status, Remove and Report stay on screen the whole time.
+// sent, and the body's installed build is published. Read status, Remove and Report stay on screen the whole time, and so
+// does "Why did the camera restart?" after the last step: a restart can come during a try, after it, or weeks later.
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { CircleCheck, CircleDashed, FileText, FlaskConical, HardDrive, KeyRound,
 import { ConfirmDialog } from "@/components/feature/ConfirmDialog";
 import { DriverSetup } from "@/components/feature/DriverSetup";
 import { ReadCamera } from "@/components/feature/ReadCamera";
+import { RESTART_CARD, RestartCard } from "@/components/feature/RestartCard";
 import { Step } from "@/components/feature/Step";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,7 @@ import { Note, PageHeader } from "@/components/shell/bits";
 import { cardKeyInfo, cardKeyMake, cardMake, cardRead, currentCamera, inTauri, pickFolder, startLoaderJob } from "@/lib/api";
 import { BODIES, bodyById, menusOf } from "@/lib/bodies";
 import { firmwareOf, loaderOffer, useCatalogue, type CatalogueFirmware, type CatalogueStatus } from "@/lib/catalogue";
+import { RESTART_TITLE } from "@/lib/keptlog";
 import { outcomeReport, statusFacts, type LoaderOutcome } from "@/lib/loader";
 import type { ReportSource } from "@/lib/report";
 import {
@@ -433,6 +436,12 @@ export function SetupPage() {
                     battery in and the cable connected.
                   </p>
                 )}
+                <p className="mt-3 text-[12.5px] text-muted-foreground">
+                  If the camera restarts by itself, leave it on and the battery in, and read why first:{" "}
+                  <Button variant="link" className="inline h-auto whitespace-normal p-0 text-left text-[12.5px]" onClick={() => document.getElementById(RESTART_CARD)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                    {RESTART_TITLE}
+                  </Button>
+                </p>
               </section>
 
               {(verdict || (fetched && !fetched.verdict)) && (
@@ -547,6 +556,10 @@ export function SetupPage() {
             </Card>
           )}
         </Step>
+
+        {cat !== undefined && (
+          <RestartCard className="ml-[54px]" body={body} firmware={firmware} can={cameraReady} cannot={cameraKnown ? undefined : "Choose your camera in step 1 first."} />
+        )}
       </div>
 
       <ConfirmDialog

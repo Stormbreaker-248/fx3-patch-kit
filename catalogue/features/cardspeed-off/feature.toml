@@ -1,9 +1,9 @@
 id = "cardspeed-off"
-name = "Disable SD card speed-class gate"
+name = "SD card speed check off (not finished)"
 version = "1.0.0"
 category = "recording"
-summary = "Warning: turns off the camera's SD card speed checks. A card too slow for the format can drop frames or stop recording and lose the clip."
-use = "Warning: a card slower than the chosen format can drop frames or stop the recording and lose the clip. High-bitrate movie modes stay selectable whatever the SD card's speed class is. The camera also no longer holds a new recording back while it is still writing the last one: wait until the card light is off before you record again. Record a short test clip on your card and play it on a computer first."
+summary = "Not finished: it only takes away the camera's warning about a card that is too slow. The recording then stops at once and leaves no file. Leave it off for now."
+use = "Not finished: leave it off for now. On a card that is too slow for a format, the camera lets you choose the format, but the recording stops as soon as it starts and leaves no file (seen on an A6700). The camera checks the card a second time when a recording starts, and this feature does not reach that check yet. Use a card of the speed the camera asks for. With it on, the camera also no longer holds a new recording back while it is still writing the last one: wait until the card light is off before you record again."
 class = "code"
 when = ["session"]
 routes = ["card", "ram"]

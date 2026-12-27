@@ -11,9 +11,12 @@ Every place the body file names is checked against the files before anything is 
                 behind each return address the block knows (the profile list's only where the list shows the rows through the helpers); the getter's other kinds (Sony's assert, or the getter's own failure path,
                 which the block calls as it is); the second screen's register for the profile; the sender (its one caller, no branch
                 into its first 16 bytes, its first four instructions free of the pc and of x16 / x17 / x30, the profile arrays it
-                reads); libObj.so's text maker
+                reads); Sony's mode change step, found by the name of its class (what the camera does at every switch-on and between stills,
+                movie and playback): the function that deletes it, which Sony's step thread calls once after each run, in the one known form,
+                nothing else calling it or jumping into it, and the two words the step itself keeps and leaves (mode_end); libObj.so's text maker
   cpapp-b.bin   the S-Log3 table (number 31, variant 6) and its neighbours; the save list (its ids, its sources or rows, the colour
-                item's id 13) and the code that walks it
+                item's id 13) and the code that walks it; Sony's curve module: does it compute the curve at every picture, or only
+                when one of its inputs has changed (then a new table must be followed by a request, and the place for it is proven)
   backup.bin    the colour item 0x02a4000d (the same in every bank of the file): Sony's S-Gamut3 and S-Gamut3.Cine tables, which must be
                 what the published primaries say they are
 The rows' words come from tables.py, made from the body's own tables.
@@ -21,40 +24,50 @@ The rows' words come from tables.py, made from the body's own tables.
     python catalogue/features/log-gamut-rows/src/pp.py consts BODY --firmware DIR --out consts.h
     python catalogue/features/log-gamut-rows/src/pp.py build BODY --firmware DIR --out inputs.json
 
-BODY is a file of bodies/ (e.g. bodies/ILCE-7M4-6.02.toml). Building needs zig cc (the ziglang package; AL_ZIG_PYTHON names another
-Python that has it) and the loader's converters (loader/tools).
+BODY is a file of bodies/ (e.g. bodies/ILCE-7M4-6.02.toml). Building needs numpy, capstone, zig cc (the ziglang package;
+AL_ZIG_PYTHON names another Python that has it) and the loader's converters (loader/tools). The rest, and the unit tests, need Python alone.
 """
 
 import argparse
+import array
+import functools
 import hashlib
 import os
+import re
 import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-import numpy as np
-
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "catalogue" / "tools"))
 sys.path.insert(0, str(REPO / "loader" / "tools"))
+sys.path.insert(0, str(REPO / "catalogue" / "features" / "open-gate-menu" / "src"))
 import catalib  # noqa: E402
-import tables as T  # noqa: E402
+import steps  # noqa: E402
 
 CP_BASE = 0x108000                                     # cpapp-b.bin's load address in the coprocessor's memory
 CP_LO, CP_HI = 0x108000, 0x10000000                    # what the block may read or write there
 COLOUR_ID, COLOUR_BYTES = 0x02A4000D, 0x7000
 SAVE_GROUP, SAVE_N = 0x02A40000, 19                    # the save list's items unless the body file says (save_n)
-FUNCS = ("gfill", "cfill", "cflags", "get", "gtorow", "ctorow", "gval", "cval")   # the block header's entries 0..7; the sender is 8
+FUNCS = ("gfill", "cfill", "cflags", "get", "gtorow", "ctorow", "gval", "cval")   # the block header's entries 0..7; the sender is 8, the end of a mode change 9
 SP_ORDER = ("SP_CURVE", "SP_SG3", "SP_SAVEID", "SP_SG3C")
 NVAR = {"SP_CURVE": 2, "SP_SG3": 2, "SP_SAVEID": 1, "SP_SG3C": 1}
 LABELS = ("Log R", "Wide Gamut R", "Log A4", "Wide Gamut A4")   # the text maker's order: gamma 1, colour 1, gamma 2, colour 2
 NALIAS = 2
 G_OFF = 64                                             # the block's copy of Sony's gamma rows (struct hdr.grows)
-DATA_WORDS = 58
+DATA_WORDS = 59
+MODE_STEP = b"N5model24sequence_mode_transitionE\0"            # the type name of Sony's mode change step
+# Sony's curve module in the form that computes only after a change: the SHA-256 of its functions' code with every address in it blanked
+# (code_shape). They were read in full and run in an emulator for every body whose file names a `kept` place.
+CURVE_HELPER = "9a6e2845f051012e"                      # hands the new inputs and the kept ones (+ 4) to the function in its table
+CURVE_COMPARE = {                                      # the compare: its length, where the kept inputs hold the scene's number
+    "a26e0d90892546fb": (412, 0x30), "44cb07cc3a1a621b": (452, 0x3C)}
+CURVE_NUMBER = {                                       # the table's number: the scene has a say only while the automatic gamma is on
+    "9d3ba49146b9c189": 366, "e2e85c1c5c0352fd": 368, "c4662696153a0878": 364, "f55df11c299d7aa8": 368, "22dd19e365d38b3c": 364}
 LR_KEYS = ("LR_EDIT_G", "LR_EDIT_C", "LR_SCR2_G", "LR_SCR2_C", "LR_LIST_G", "LR_LIST_C", "LR_COMMIT_G", "LR_COMMIT_C")
 LR_CALLS = {"LR_EDIT_G": "gtorow", "LR_EDIT_C": "ctorow", "LR_SCR2_G": "gtorow", "LR_SCR2_C": "ctorow", "LR_LIST_G": "gtorow",
             "LR_LIST_C": "ctorow", "LR_COMMIT_G": "gval", "LR_COMMIT_C": "cval"}
@@ -187,31 +200,33 @@ def relocs(app):
 
 
 def branches(files):
-    """Every b / bl of the first segment: (places, targets)."""
-    w = np.frombuffer(files.app[:files.seg0_end - files.seg0_end % 4], dtype="<u4")
-    pc = np.arange(len(w), dtype=np.int64) * 4
-    isb = (w >> 26 == 0x25) | (w >> 26 == 0x05)
-    imm = (w & 0x3FFFFFF).astype(np.int64)
-    imm = np.where(imm & (1 << 25), imm - (1 << 26), imm)
-    return pc[isb], (pc + 4 * imm)[isb], w
+    """Every b / bl of the first segment, in order: (places, targets), and the segment's words."""
+    return code_branches(bytes(files.app[:files.seg0_end & ~3]))
+
+
+@functools.lru_cache(maxsize=1)                        # a dozen checks of one body ask for the same lists
+def code_branches(code):
+    w = array.array("I", code)
+    if sys.byteorder != "little":
+        w.byteswap()
+    pcs, tgts = array.array("q"), array.array("q")
+    for m in re.finditer(rb"[\x14-\x17\x94-\x97]", code[3::4]):      # by each word's top byte: b, bl
+        i = m.start()
+        imm = w[i] & 0x3FFFFFF
+        pcs.append(4 * i)
+        tgts.append(4 * (i + imm - ((imm & 1 << 25) << 1)))
+    return pcs, tgts, w
 
 
 def slot_readers(files, w, slot):
     """Every adrp + ldr pair of the first segment that loads the pointer at `slot`."""
-    pc = np.arange(len(w), dtype=np.int64) * 4
-    adrp = (w & 0x9F000000) == 0x90000000
-    imm = ((w >> 29) & 3).astype(np.int64) | (((w >> 5) & 0x7FFFF).astype(np.int64) << 2)
-    imm = np.where(imm & (1 << 20), imm - (1 << 21), imm)
-    page = (pc & ~0xFFF) + (imm << 12)
     out = []
-    for i in np.nonzero(adrp & (page == (slot & ~0xFFF)))[0]:
-        rd = int(w[i]) & 31
-        for k in range(1, 6):
-            if i + k >= len(w):
-                break
-            w2 = int(w[i + k])
-            if (w2 & 0xFFC00000) == 0xF9400000 and ((w2 >> 10) & 0xFFF) * 8 == slot & 0xFFF and ((w2 >> 5) & 31) == rd:
-                out.append(int(pc[i]))
+    for m in re.finditer(rb"[\x90\xb0\xd0\xf0]", files.app[3:4 * len(w):4]):      # by each word's top byte: adrp
+        i = m.start()
+        imm = w[i] >> 29 & 3 | (w[i] >> 5 & 0x7FFFF) << 2
+        if (4 * i & ~0xFFF) + ((imm - ((imm & 1 << 20) << 1)) << 12) == slot & ~0xFFF:
+            out += [4 * i for w2 in w[i + 1:i + 6]
+                    if w2 & 0xFFC00000 == 0xF9400000 and (w2 >> 10 & 0xFFF) * 8 == slot & 0xFFF and w2 >> 5 & 31 == w[i] & 31]
     return out
 
 
@@ -329,7 +344,7 @@ def free_head(F, s, what, avoid=(16, 17, 30)):
     """The first four instructions of a function the block enters after them: no branch into its first 16 bytes, and none of the four
     reads the pc or a register of `avoid` (x16 / x17 / x30). Returns them."""
     _pcs, tgts, _w = branches(F)
-    need(not np.any((tgts > s) & (tgts < s + 16)), "a branch into %s's first 16 bytes" % what)
+    need(not any(s < t < s + 16 for t in tgts), "a branch into %s's first 16 bytes" % what)
     for p in range(max(0, s - 0x100000), min(F.seg0_end - 4, s + 0x100000), 4):
         x = F.u32(p)
         if (x & 0xFF000010) == 0x54000000 or (x & 0x7E000000) == 0x34000000:
@@ -344,6 +359,48 @@ def free_head(F, s, what, avoid=(16, 17, 30)):
     head = [F.u32(s + 4 * k) for k in range(4)]
     need(all(pc_free(x, avoid) for x in head), "%s's first four instructions are not position independent" % what)
     return head
+
+
+def mode_end(F, relative):
+    """Where Sony's mode change step ends: {gone: the function that deletes the step, head: its first four instructions, sub, outer: Sony's functions
+    that give the words for the mode the camera is in (2 stills, 3 movie) and for the outer state (0: normal)}. Nothing of it is in the body file.
+
+    The step is found by the name of its class. Sony's step thread runs it and then calls the class's deleting function (steps.thread()): once
+    for each mode change, when all of it is over. The words are proven by the step's own code: it asks for both first and keeps them 4 and 12
+    behind the mode it was asked for, and near its end it puts that mode into the first of them."""
+    back = {}
+    for p, t in relative.items():
+        back.setdefault(t, []).append(p)
+    tables, at = [], -1
+    while (at := F.app.find(MODE_STEP, at + 1, F.seg0_end)) >= 0:
+        for name in back.get(at, []):                    # the type's record: +8 its name; a class's table: +8 its type
+            tables += [p - 8 for p in back.get(name - 8, []) if all(0 < relative.get(p - 8 + o, 0) < F.seg0_end for o in (0x10, 0x18, 0x20))]
+    need(len(tables) == 1, "Sony's mode change step: %d tables of its class (one wanted)" % len(tables))
+    end, gone, run = (relative[tables[0] + o] for o in (steps.END, steps.END + 8, steps.RUN))
+    # stp x29, x30, [sp, #-32]!; mov x29, sp; str x19, [sp, #16]; mov x19, x0; bl destructor; mov x0, x19; ldr x19, [sp, #16];
+    # ldp x29, x30, [sp], #32; mov x1, #size; movk x1, #size, lsl #16; b free
+    w = [F.u32(gone + 4 * k) for k in range(11)]
+    need(w[:4] == [0xA9BE7BFD, 0x910003FD, 0xF9000BF3, 0xAA0003F3] and w[4] >> 26 == 0x25 and bl_target(F, gone + 16) == end
+         and w[5:8] == [0xAA1303E0, 0xF9400BF3, 0xA8C27BFD] and w[8] & 0xFFE0001F == 0xD2800001 and w[9] & 0xFFE0001F == 0xF2A00001
+         and w[10] >> 26 == 0x05, "the function that deletes a mode change step is not of the known form")
+    need(back[gone] == [tables[0] + steps.END + 8] and gone not in branches(F)[1], "somebody else calls the function that deletes a mode change step")
+    try:
+        steps.thread(F)
+    except steps.Wrong as e:
+        raise Refused(str(e))
+    head = free_head(F, gone, "the function that deletes a mode change step", CFL_AVOID)     # entered with a bl: its x30 comes back as it was
+    # bl sub; ldr w0, [x0]; str w0, [xN, #to + 4]; bl outer; ldr w0, [x0]; str w0, [xN, #to + 12]
+    pairs = []
+    for pc in range(run, run + 0x200, 4):
+        x = [F.u32(pc + 4 * k) for k in range(6)]
+        if x[0] >> 26 == x[3] >> 26 == 0x25 and x[1] == x[4] == 0xB9400000 and x[2] & 0xFFC0001F == 0xB9000000 and x[5] == x[2] + (2 << 10):
+            pairs.append((pc, bl_target(F, pc), bl_target(F, pc + 12), x[2] >> 5 & 31, (x[2] >> 10 & 0xFFF) - 1))
+    need(len(pairs) == 1, "the mode change step asks for its two words at %d places (one wanted)" % len(pairs))
+    first, sub, outer, reg, to = pairs[0]
+    again = [pc for pc in range(first + 4, first + 0x2000, 4) if F.u32(pc) >> 26 == 0x25 and bl_target(F, pc) == sub]
+    need(len(again) == 1 and F.u32(again[0] + 4) & 0xFFFFFFE0 == 0xAA0003E0 and F.u32(again[0] + 8) >> 26 == 0x25
+         and F.u32(again[0] + 12) & 0xFFFFFFE0 == 0xB9400000 | to << 10 | reg << 5, "the mode change step does not leave the mode it was asked for in the word it kept first")
+    return {"gone": gone, "head": head, "sub": sub, "outer": outer}
 
 
 CFL_AVOID = (16, 17)    # pp_cflags calls Sony's colour flags helper with bl: its x30 is the return into pp_cflags, the one Sony's code wants
@@ -363,7 +420,7 @@ def flag_buffers(body, F):
     a = body["appfw"]
     cf = a["helpers"]["cflags"]
     pcs, tgts, w = branches(F)
-    sites = [int(p) for p, t in zip(pcs, tgts) if int(t) == cf and int(w[int(p) // 4]) >> 26 == 0x25]
+    sites = [p for p, t in zip(pcs, tgts) if t == cf and w[p // 4] >> 26 == 0x25]
     need(sites, "the colour flags helper has no caller")
     md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
     md.detail = True
@@ -384,7 +441,7 @@ def flag_buffers(body, F):
         end = next(p for p in range(site + 4, site + 0x8000, 4) if stp_fp(F.u32(p)))
         code = list(md.disasm(F.at(start, end - start), start))
         need(sum(i.size for i in code) == end - start, "the flags caller at 0x%x does not decode" % site)
-        targets = {int(t) for t in tgts if start < int(t) < end}
+        targets = {t for t in tgts if start < t < end}
         for i in code:
             if i.mnemonic.startswith(cond):
                 targets.add(i.operands[-1].imm)
@@ -496,7 +553,8 @@ def checks_send(body, F):
     s = a["send"]
     need(bl_target(F, a["send_caller"]) == s, "the sender's caller does not call it")
     pcs, tgts, _w = branches(F)
-    need([int(x) for x in pcs[tgts == s]] == [a["send_caller"]], "the sender has another caller: %s" % [hex(int(x)) for x in pcs[tgts == s]])
+    callers = [p for p, t in zip(pcs, tgts) if t == s]
+    need(callers == [a["send_caller"]], "the sender has another caller: %s" % [hex(p) for p in callers])
     head = free_head(F, s, "the sender")
     first = [F.u32(s + 4 * k) for k in range(0x80)]
     add_x0 = lambda imm: [x for x in first if (x & 0xFFC003E0) == 0x91000000 and (x >> 10) & 0xFFF == imm]
@@ -512,6 +570,7 @@ def checks_send(body, F):
 
 def cp_spans(body, F):
     """The four spans {name: (address, [Sony's bytes, the R variant, the A4 variant])} and the guards [(address, bytes, why)]."""
+    import tables as T                                  # its colour maths needs numpy; nothing else here does
     cpb = body["coprocessor"]
     cbase = cpb["colour_item"]
     curve = cpb["curve"]
@@ -576,9 +635,132 @@ def cp_spans(body, F):
     return spans, guards
 
 
+# ---------------------------------------------------------------- Sony's curve module (Thumb-2 code)
+
+def thumb(F, a, n):
+    """The instructions of the n bytes at `a`: [(address, first halfword, second halfword or None)]."""
+    out, end = [], a + n
+    while a < end:
+        h, = struct.unpack("<H", F.cpat(a, 2))
+        out.append((a, h, struct.unpack("<H", F.cpat(a + 2, 2))[0] if h >= 0xE800 else None))
+        a += 2 if h < 0xE800 else 4
+    return out
+
+
+def t_mov(h, h2):
+    """movw / movt: ("w" or "t", register, number); None for anything else."""
+    if h2 is None or h2 & 0x8000 or h & 0xFB70 != 0xF240:
+        return None
+    return "t" if h & 0x80 else "w", h2 >> 8 & 15, (h & 15) << 12 | (h >> 10 & 1) << 11 | (h2 >> 12 & 7) << 8 | h2 & 0xFF
+
+
+def t_far(a, h, h2):
+    """bl, blx or b.w: ("bl", "blx" or "b", target); None for anything else."""
+    if h2 is None or h & 0xF800 != 0xF000 or h2 & 0xD000 not in (0x9000, 0xC000, 0xD000):
+        return None
+    s, kind = h >> 10 & 1, {0x9000: "b", 0xC000: "blx", 0xD000: "bl"}[h2 & 0xD000]
+    x = s << 24 | (h2 >> 13 & 1 ^ s ^ 1) << 23 | (h2 >> 11 & 1 ^ s ^ 1) << 22 | (h & 0x3FF) << 12 | (h2 & 0x7FF) << 1
+    return kind, (a + 4 & (~3 if kind == "blx" else ~0)) + x - (s << 25)
+
+
+def t_add(h, h2, src, dst):
+    """add.w dst, src, #number: the number; None for anything else."""
+    if h2 is None or h & 0xFBFF != 0xF100 | src or h2 & 0x8F00 != dst << 8:
+        return None
+    x, low = (h >> 10 & 1) << 11 | (h2 >> 12 & 7) << 8 | h2 & 0xFF, h2 & 0xFF
+    return None if x >> 8 in (1, 2, 3) else low if x >> 8 == 0 else (0x80 | low & 0x7F) << 32 - (x >> 7)
+
+
+def code_shape(F, a, n):
+    """The code of n bytes at `a` as a short SHA-256, with the numbers of every movw / movt and every far call or jump blanked."""
+    b = b""
+    for at, h, h2 in thumb(F, a, n):
+        mov, far = t_mov(h, h2), t_far(at, h, h2)
+        b += ("mov%s r%d;" % mov[:2]).encode() if mov else (far[0] + ";").encode() if far else F.cpat(at, 2 if h2 is None else 4)
+    return hashlib.sha256(b).hexdigest()[:16]
+
+
+def numbers(ins):
+    """{register: number} after the movw / movt pairs of these instructions, and every number a movt completed, in order."""
+    r, done = {}, []
+    for _a, h, h2 in ins:
+        m = t_mov(h, h2)
+        if m:
+            r[m[1]] = m[2] if m[0] == "w" else r.get(m[1], 0) & 0xFFFF | m[2] << 16
+            if m[0] == "t":
+                done.append(r[m[1]])
+    return r, done
+
+
+def curve_module(body, F, spans):
+    """Does Sony's curve module compute the curve at every picture, or only when an input has changed? By the code, and the body file must say
+    the same. (None, []) for the first; for the second the place the block asks through (`kept`) and the guards on the code that makes it
+    one: [(address, bytes, why)]."""
+    cpb = body["coprocessor"]
+    s, calc = cpb["curve_set"], cpb["curve_calc"]
+    st = thumb(F, s, 28)
+    ct = thumb(F, calc, 44)
+    # the compute step: picks this picture's outputs, r1 = the module's inputs, and goes on in the function right behind it
+    k = next((k for k, x in enumerate(ct) if (t_far(*x) or "x")[0] == "b"), None)
+    need(k and t_mov(*ct[0][1:]) and t_far(*ct[k])[1] == ct[k][0] + 4, "curve_calc is not the curve module's compute step")
+    state = numbers(ct[:k])[0].get(1)
+    gate = next((v for v in (t_add(h, h2, 1, 1) for _a, h, h2 in ct[:k]) if v is not None), None)
+    need(gate is not None and state is not None, "the compute step does not take the module's inputs")
+    step = thumb(F, ct[k][0] + 4, 60)
+    n = next((n for n, x in enumerate(step) if (t_far(*x) or "x")[0] == "bl"), None)
+    need(n, "the compute step does not call the curve's function")
+    # mov rX, r1 (the module's inputs), then add.w r1, rX, #own before the call: the inputs the curve's function takes
+    keep = next((h >> 4 & 8 | h & 7 for _a, h, h2 in step[:n] if h2 is None and h & 0xFF78 == 0x4608), 1)
+    own = next((v for v in (t_add(h, h2, keep, 1) for _a, h, h2 in step[:n]) if v is not None), None)
+    need(own is not None, "the compute step does not hand its inputs to the curve's function")
+    # a way round the call: b<c>, cbz / cbnz or b<c>.w before it
+    tested = any(h & 0xF000 == 0xD000 or h & 0xF500 == 0xB100 or (h2 is not None and h & 0xF800 == 0xF000 and h2 & 0xD000 == 0x8000)
+                 for _a, h, h2 in step[:n])
+    need(len(st) >= 5 and st[0][1] & 0xFD07 == 0xB100, "curve_set is not the curve module's set function")
+    if (t_far(*st[4]) or "x")[0] == "b":                # cbz; r1 = the kept inputs; b.w: nobody looks at an answer
+        need(numbers(st[1:3])[0] == {1: state} and t_add(st[3][1], st[3][2], 1, 1) == gate + own, "curve_set does not fill the inputs the curve is computed from")
+        need(not tested, "the compute step tests something, and the set function gives no answer")
+        need("kept" not in cpb, "the body file names a kept place, but this body computes its curve at every picture")
+        return None, []
+    # cbz r0; push {r4, r6, r7, lr}; add r7, sp, #8; r4 = the module; add.w r1, r4, #inputs; bl; strb.w r0, [r4, #answer]; pop {r4, r6, r7, pc}
+    need(len(st) == 9 and [x[1] for x in (st[1], st[2], st[8])] == [0xB5D0, 0xAF02, 0xBDD0] and numbers(st[3:5])[0] == {4: state}
+         and st[7][1] == 0xF884 and st[7][2] >> 12 == 0 and (t_far(*st[6]) or "x")[0] == "bl", "curve_set is in neither of the two known forms")
+    inputs, answer, helper = t_add(st[5][1], st[5][2], 4, 1), st[7][2] & 0xFFF, t_far(*st[6])[1]
+    need(inputs == gate + own, "curve_set does not fill the inputs the curve is computed from")
+    need(answer == gate and tested, "the compute step does not go by the set function's answer")
+    need(code_shape(F, helper, 38) == CURVE_HELPER, "the set function's helper is not the known one")
+    table = numbers(thumb(F, helper + 8, 8))[1][0]
+    # the start-up just before the helper fills that table: the compare is the one function of the known form among those it takes
+    pre = [x for a, push in ((0x52, 0xB5B0), (0x5A, 0xB5F0)) for x in [thumb(F, helper - a, a)] if x[0][1] == push and table in numbers(x)[1]]
+    fill = [t_far(*x)[1] for x in (pre[0] if len(pre) == 1 else []) if (t_far(*x) or "x")[0] == "b"]
+    need(fill, "the start-up of the curve's table")
+    made = thumb(F, fill[0], 300)
+    found = {v - 1: CURVE_COMPARE[c] for v in numbers(made)[1] if v & 1 and CP_BASE < v < CP_BASE + len(F.cp) - 460
+             for c in CURVE_COMPARE if code_shape(F, v - 1, CURVE_COMPARE[c][0]) == c}
+    need(len(found) == 1, "%d functions of the compare's known form in the curve's table (one wanted)" % len(found))
+    (compare, (_len, scene)), = found.items()
+    choice = [t_far(*x)[1] for x in made if (t_far(*x) or "x")[0] == "bl"][1]
+    number = [t_far(*x)[1] for x in thumb(F, choice, 130) if (t_far(*x) or "x")[0] == "bl"][2]
+    need(any(code_shape(F, number, v) == c for c, v in CURVE_NUMBER.items()), "the function that picks the table's number is not a known one")
+    kept = state + inputs + 4 + scene
+    need(cpb.get("kept") == kept, "this body computes its curve only after a change of its inputs: kept must be 0x%x" % kept)
+    line = range(kept & ~63, (kept & ~63) + 64)
+    need(cpb["save_form"] == "rows", "a kept place needs the save rows, which give the sizes")
+    for j in range(cpb.get("save_n", SAVE_N)):
+        _id, at, size = struct.unpack("<III", F.cpat(cpb["save_rows"] + 12 * j, 12))
+        need(at + size <= line[0] or at > line[-1], "the kept place lies in save item %d" % j)
+    need(all(a + len(v[0]) <= line[0] or a > line[-1] for a, v in spans.values()), "the kept place lies on one of the block's spans")
+    # the compare's own read of it (ldr rX, [r1, #scene]): guarded with what stands around it
+    read = [a for a, h, h2 in thumb(F, compare, 260) if h2 is None and h & 0xFFF8 == 0x6808 | (scene >> 2) << 6]
+    need(len(read) == 1, "the compare's read of the kept number")
+    return kept, [(s, F.cpat(s, 28), "the curve module's set function: it keeps the compare's answer"),
+                  (compare, F.cpat(compare, 16), "the compare of the new inputs with the kept ones"),
+                  (read[0], F.cpat(read[0], 16), "the compare's read of the kept scene number")]
+
+
 # ---------------------------------------------------------------- the block
 
-def consts_h(body, F, cb0, spans, guards, head):
+def consts_h(body, F, cb0, spans, guards, head, kept, mode):
     a, lo = body["appfw"], body["libobj"]
     C = [("F_MODE", a["mode"]), ("F_CMODE", a.get("cmode")), ("F_FILTER", a["filter"]), ("F_ASSERT", a.get("assert")), ("A_FILE", a.get("assert_file")),
          ("A_EXPR", a.get("assert_expr")), ("G_ROWS", a["g_rows"]), ("C_ROWS", a["c_rows"]), ("V_EDIT_PP", a["edit_pp"]),
@@ -602,6 +784,9 @@ def consts_h(body, F, cb0, spans, guards, head):
     ret = a["send"] + 16
     out += ['#define SEND_I%d "0x%08x"' % (k, head[k]) for k in range(4)]
     out += ['#define SEND_RET_LO "0x%x"' % (ret & 0xFFFF), '#define SEND_RET_HI "0x%x"' % (ret >> 16),
+            "#define F_MODE_IN 0x%xUL" % mode["sub"], "#define F_OUTER 0x%xUL" % mode["outer"],
+            *('#define GONE_I%d "0x%08x"' % (k, x) for k, x in enumerate(mode["head"])),
+            '#define GONE_RET_LO "0x%x"' % (mode["gone"] + 16 & 0xFFFF), '#define GONE_RET_HI "0x%x"' % (mode["gone"] + 16 >> 16),
             "#define SEQ_GAMMA 0x%xu" % a["seq_gamma"], "#define SEQ_COLOUR 0x%xu" % a["seq_colour"],
             "#define CP_LO 0x%xUL" % CP_LO, "#define CP_HI 0x%xUL" % CP_HI, "#define NSPANS %du" % len(SP_ORDER), "#define NGUARDS %du" % len(guards)]
     out += ["#define %s %d" % (k, i) for i, k in enumerate(SP_ORDER)]
@@ -620,6 +805,8 @@ def consts_h(body, F, cb0, spans, guards, head):
             "static const u8 NVAR[%d] = { %s };" % (len(SP_ORDER), ", ".join(str(NVAR[k]) for k in SP_ORDER)),
             arr("POOLS", pools[0] + pools[1] + pools[2]),
             "static const struct cguard GUARDS[%d] = { %s };" % (len(grows), ", ".join(grows)), arr("GPOOL", gp)]
+    if kept is not None:
+        out += ["#define KEPT 0x%xUL" % kept]
     out += ["#define HDR_WORD 0x%xu" % a["hdr_word"]]
     if "get_fail" in a:
         out += ["#define F_GET_FAIL 0x%xUL" % a["get_fail"]]
@@ -683,9 +870,9 @@ def block_image(body, F, code, sym):
     img += bytes((-len(img)) % 0x10)
     need(struct.unpack_from("<II", img, 0) == (body["magic"], 1) and img[8:24] == bytes(16) and img[G_OFF:G_OFF + 12 * ng] == bytes(12 * ng),
          "the header is not first")
-    ent = [sym["pp_t_" + n] for n in FUNCS + ("send",)]
+    ent = [sym["pp_t_" + n] for n in FUNCS + ("send", "mode")]
     need(all(e % 4 == 0 and G_OFF + 12 * ng <= e < G_OFF + 4096 for e in ent), "an entry is out of the jumps' reach")
-    struct.pack_into("<9I", img, 24, *ent)
+    struct.pack_into("<10I", img, 24, *ent)
     img[G_OFF:G_OFF + 12 * ng] = F.at(a["g_rows"], 12 * ng)
     for k in range(0, len(code) - 3, 4):                # every bl stays inside the block
         x = struct.unpack_from("<I", code, k)[0]
@@ -708,14 +895,14 @@ def jump(slot, f, e):
     return struct.pack("<4I", adrp, ldr, add, 0xD61F0200)
 
 
-def headers(body, F, image, ent, relocated):
+def headers(body, F, image, ent, relocated, mode):
     """The two modules as the loader's converter takes them (pb2mod.module): the block with the gamma rows' slot, then the jumps."""
     a = body["appfw"]
     h = a["helpers"]
     ng, nc = a["g_nrows"], a["c_nrows"]
     g = lambda va, n: {"off": va, "kind": 0, "stock": F.at(va, n), "changed": F.at(va, n)}
     rows = lambda base, n: [g(base + o, min(16, n - o)) for o in range(0, n, 16)]
-    places = [h[n] for n in FUNCS] + [a["send"]]
+    places = [h[n] for n in FUNCS] + [a["send"], mode["gone"]]
     blk = {"lib": "appFw.so", "s0": [g(0, 16)] + [g(f + 16, 16) for f in places], "ds": rows(a["g_rows"], 12 * ng), "trees": [],
            "block": image, "ptr": [{"va": a["slot_g"], "old": a["g_rows"], "new": G_OFF}]}
     sites = [a["lr"][k] - 4 for k in LR_KEYS if k in a["lr"]] + [a["preview_lr"] - 4] + [s for s, _ in a["profile_calls"]] + [a["send_caller"]]
@@ -736,11 +923,13 @@ def make(body, F):
     """(consts.h, block image, entries, the two headers)."""
     _g, _c, cb0, relocated = checks(body, F)
     head = checks_send(body, F)
+    mode = mode_end(F, relocs(F.app)[1])
     spans, guards = cp_spans(body, F)
-    text = consts_h(body, F, cb0, spans, guards, head)
+    kept, more = curve_module(body, F, spans)
+    text = consts_h(body, F, cb0, spans, guards + more, head, kept, mode)
     code, sym = compile_block(text)
     image, ent = block_image(body, F, code, sym)
-    blk, hook = headers(body, F, image, ent, relocated)
+    blk, hook = headers(body, F, image, ent, relocated, mode)
     return text, image, ent, blk, hook
 
 

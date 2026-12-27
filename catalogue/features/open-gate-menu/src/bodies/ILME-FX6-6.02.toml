@@ -16,7 +16,7 @@
 model = "ILME-FX6"
 firmware = "6.02"
 magic = 0x3658474f                      # the block's first word ("OGX6")
-design = { ntsc = "ogmenu_fx6_v4" }     # 23.98p only: the kit's sensor step changes the 23.98p mode (0x8c0); its 25p was never run
+design = { ntsc = "ogmenu_fx6_v5" }     # v5: the mode a step enters read at its right place. 23.98p only: the kit's sensor step changes the 23.98p mode (0x8c0); its 25p was never run
                                         # (v2: the module's condition reads the Frequency word; v1 read another setting's, below; v3: the settings and
                                         # steps below)
 
@@ -115,7 +115,8 @@ kept = 8                                # the word in use is this many bytes bef
 mode = 0x2ecccb8                        # its modes are the other bodies': 3 Movie, 4 stills playback, 5 and 6 playback of clips and thumbnails (the jump tables in run)
 format = 0x2ed8530
 rec = 0x2ed85d0
-mode_to = 0x7cc                         # the field of a mode step that says which mode it enters
+mode_to = 0xf7cc                        # the field of a mode step that says which mode it enters, counted from the object's start (steps.py)
+mode_new = 0x1f6e954                    # makes a mode step: steps.py holds mode_to to it, and the emulator runs it
 raw_out = 0x2068658                    # where the format step asks whether RAW goes out to a recorder (steps.py _raw): then the item is Off
 raw_copied = 0x1e17978                 # where its object gets the two settings that takes
 

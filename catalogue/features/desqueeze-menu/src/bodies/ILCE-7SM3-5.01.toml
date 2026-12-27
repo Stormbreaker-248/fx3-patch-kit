@@ -14,8 +14,8 @@
 model = "ILCE-7SM3"
 firmware = "5.01"
 magic = 0x33535344                      # the block's first word ("DSS3")
-design = "dsqmenu_s3_v2"
-design_build = "aa55c42400ec6e3818f4d719d1906adf"
+design = "dsqmenu_s3_v3"
+design_build = "3590f93620f20c56b8207a675965a63e"
 note = "De-Squeeze Display is in this camera's own menu but hidden: Setup, Display Option, right after Display LUT. It is shown there again, with nine choices of ours: Off, and eight shapes of the finished picture. Movie on the rear screen and in the viewfinder, stills in the viewfinder and over HDMI; whether the rear screen follows in stills is not known. It needs no other feature and stores no setting. With the Open Gate item on, Off gives back that item's 3:2 preview. It is not offered for My Menu or a custom key. First ported to this body by Maximapple."
 
 [item]

@@ -8,7 +8,7 @@
 model = "ILCE-7SM3"
 firmware = "5.01"
 magic = 0x3153524e                      # "NRS1"
-design = "nrsw_s3_v3"
+design = "nrsw_s3_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x412c56

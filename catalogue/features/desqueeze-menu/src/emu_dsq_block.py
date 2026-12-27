@@ -49,7 +49,9 @@ import emu_block as EB  # noqa: E402  (the Open Gate menu's: the table of saved 
 BASE = 0x5500000000                      # appFw.so's load address in the model
 BLOCK, DATA, STACK, FAKE = 0x7000000000, 0x7000010000, 0x7000100000, 0x7000200000
 LIBOBJ, HEAP, MAPVA, STOP = 0x7100000000, 0x7300000000, 0x7000300000, 0x7000400000
-PHYS = 0x4C0001000                       # the 4 KB buffer dmm_alloc hands out (inside the body's buffer_phys range)
+PHYS = 0x47E67B080                       # the 4 KB buffer dmm_alloc hands out, as an A7 IV had it: on a 64-byte line, not on a page
+BUFFERS = (0x4FE5AA000, 0x400000000, 0x4C0001FC0, 0x4FFFFF040)    # others: as an A7S III had it, the range's first, a page's last line, the last page
+NEAR = bytes((7 * i + 1) & 0xFF for i in range(4096))    # the memory round the buffer in the pages mapped: somebody else's
 E_OK, E_MODE, E_ALIAS, E_BUSY, E_SETUP, E_MEM, E_UNKNOWN, E_WRITE, E_UNDO = range(9)
 WORDS = ("label", "staged", "seen", "busy", "err", "gerr", "commits", "wrote", "undo_failed")
 FNS = ("alloc", "free", "xfer")
@@ -292,7 +294,8 @@ class Cam:
         assert self.r(0) & 0xFFFFFFFF == 4096
         self.calls.append(("alloc",))
         self.mu.mem_write(self.r(1), struct.pack("<I", 0 if self.fail.get("alloc") == "none" else 0x77))
-        self.ret({"none": 0, "odd": PHYS + 0x80, "far": 0x10000}.get(self.fail.get("alloc"), PHYS))
+        self.phys = {"none": 0, "odd": PHYS + 0x20, "far": 0x10000}.get(self.fail.get("alloc"), self.fail.get("phys", PHYS))
+        self.ret(self.phys)
 
     def h_free(self):
         assert self.r(0) & 0xFFFFFFFF == 0x77 and MAPVA not in self.maps, "the buffer is given back while it is mapped"
@@ -302,7 +305,8 @@ class Cam:
     def h_xfer(self):
         d, src, dst, n = self.r(0) & 0xFFFFFFFF, self.r(1), self.r(2), self.r(3) & 0xFFFFFFFF
         cp, buf = (src, dst) if d == 0 else (dst, src)
-        assert d in (0, 1) and buf == PHYS and n == 64 and cp % 64 == 0, "a transfer that is not one whole line"
+        assert d in (0, 1) and buf == self.phys and n == 64 and cp % 64 == 0, "a transfer that is not one whole line"
+        at_buf = MAPVA + (self.phys & 0xFFF)
         k, self.nx = self.nx, self.nx + 1
         self.calls.append(("read" if d == 0 else "write", cp))
         at, how, once = self.fail.get("xfer", (None, None, True))
@@ -312,10 +316,10 @@ class Cam:
         if hit and how == "lost":
             return self.ret(0)
         if d == 0:
-            self.mu.mem_write(MAPVA, self.mem(cp, 64))
+            self.mu.mem_write(at_buf, self.mem(cp, 64))
             return self.ret(0)
         assert not any(lo < cp + 64 and cp < hi for lo, hi in self.X.saved), "a write into an area the camera saves"
-        line, ours = bytearray(self.mu.mem_read(MAPVA, 64)), set(self.X.state(0, 0))
+        line, ours = bytearray(self.mu.mem_read(at_buf, 64)), set(self.X.state(0, 0))
         assert all(line[i] == self.get(cp + i) for i in range(64) if cp + i not in ours), "a byte that is not one of our places is changed"
         if hit and how == "wrong":
             line[next(i for i in range(64) if cp + i in ours)] ^= 0x40
@@ -372,15 +376,18 @@ class Cam:
             if not out:
                 mu.mem_write(self.r(1), struct.pack("<QQ", self.clock // 1000, self.clock % 1000 * 1_000_000))
         elif n == 222:
-            assert [self.r(k) for k in (0, 1, 2, 3, 5)] == [0, 4096, 3, 1, PHYS] and self.fds[self.r(4)] == "/dev/mem", "the buffer's mapping"
+            assert [self.r(k) for k in (0, 1, 2, 3, 5)] == [0, 4096, 3, 1, self.phys & ~0xFFF] and self.fds[self.r(4)] == "/dev/mem", "the buffer's mapping"
             if self.fail.get("mmap"):
                 out = -12
             else:
                 mu.mem_map(MAPVA, 0x1000)
+                mu.mem_write(MAPVA, NEAR)
                 self.maps[MAPVA] = "buffer"
                 out = MAPVA
         elif n == 215:
             assert self.r(0) == MAPVA and self.r(1) == 4096 and self.maps.pop(MAPVA)
+            lead, page = self.phys & 0xFFF, bytes(mu.mem_read(MAPVA, 0x1000))
+            assert page[:lead] + page[lead + 64:] == NEAR[:lead] + NEAR[lead + 64:], "memory beside the buffer's line was changed"
             mu.mem_unmap(MAPVA, 0x1000)
             out = 0
         elif n == 68:
@@ -636,7 +643,7 @@ def cases(X, group, part=0, parts=1):
             case("mode %d: the item shows the choice" % mode, e.call("dsq_get") == 5 and e.call("dsq_zero") == 0 and e.call("dsq_one") == 1 and e.released())
     elif group == "setup":
         for text, fail in [("no " + s, {"no_symbol": (s,)}) for s in ("_Z9dmm_allocjPj", "_Z8dmm_freej", "sen_dma_transfer")] + \
-                [("no buffer", {"alloc": "none"}), ("a buffer that is not a page", {"alloc": "odd"}), ("a buffer outside the range", {"alloc": "far"}),
+                [("no buffer", {"alloc": "none"}), ("a buffer that is not on a line", {"alloc": "odd"}), ("a buffer outside the range", {"alloc": "far"}),
                  ("/dev/mem refused", {"open": "/dev/mem"}), ("the mapping refused", {"mmap": 1})]:
             e = Cam(X, X.state(3, 2), fail=fail)
             r, d = choose(e, 4), e.d()
@@ -644,6 +651,10 @@ def cases(X, group, part=0, parts=1):
                  r == 0 and d["err"] == E_SETUP and e.n("read", "write") == 0 and e.released() and e.holds(3, 2) and not e.layouts)
             e.clock += 5000
             case("  and the item shows Off, which it can not know better", e.call("dsq_get") == 0 and e.d()["gerr"] == E_SETUP and e.released())
+        for at in BUFFERS:                                       # wherever in a page the buffer begins
+            e = Cam(X, X.state(3, 2), fail={"phys": at})
+            r, d = choose(e, 4), e.d()
+            case("the buffer at %#x: the choice is taken" % at, r == 1 and d["err"] == E_OK and e.holds(*target(4, None)) and e.released())
         for entry in ("dsq_get", "dsq_commit"):
             e = Cam(X, X.state(3, 2), words={"busy": 1})
             r = e.call(entry, *([ROWS_OF(X)[1]] if entry == "dsq_commit" else []))

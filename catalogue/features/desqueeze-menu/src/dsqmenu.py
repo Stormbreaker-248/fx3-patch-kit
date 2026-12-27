@@ -204,7 +204,7 @@ def gate_sizes(code, tables, place, labels, wide=()):
     every place; the camera's own bytes of all of them; for each state its runs of {gap, length, bytes}, put over the bytes of a state
     before it; a record {address, length, area, bytes before it} for every guard; the guards' bytes; the labels. How many places there are
     and where a state's runs begin are numbers in the block's code. They are looked for here, and everything must fit in just one way."""
-    n, up, names = len(labels), lambda v: v + 7 & ~7, b"".join(s.encode("ascii").ljust(ogmenu.LABEL_BYTES, b"\0") for s in labels)
+    n, up, names = len(labels) - 1, lambda v: v + 7 & ~7, b"".join(s.encode("ascii").ljust(ogmenu.LABEL_BYTES, b"\0") for s in labels)
     record, own = struct.pack("<IHBB", place, 4, ogmenu.A_CP, ogmenu.L16), struct.pack("<HH", *OWN_SIZE)
     need(tables.count(record) == 1 == tables.count(names) and tables.find(record) % 8 == 0, "the output size's word is not the Open Gate menu's: %#x" % place)
     mine, end, found = tables.find(record) // 8, tables.find(names), []
@@ -276,13 +276,13 @@ def check_gate(body, places, blocks):
     lay = ogmenu.LAYOUTS[gate["appfw"]["layout"]]
     need(screen and list(blocks) == list(gate["families"]), "the Open Gate menu's block, one for each video system")
     for fam, (code, tables) in blocks.items():
-        labels = ["Open Gate"] + [s["label"] for s in gate["families"][fam]["states"][1:]]
+        labels = ogmenu.labels(gate["appfw"], [s["label"] for s in gate["families"][fam]["states"][1:]])      # one more than there are states
         wide = [k for k, s in enumerate(gate["families"][fam]["states"]) if s.get("shape") == "16:9"]
         sizes = gate_sizes(code, tables, body["coprocessor"]["outsize"], labels, wide)
         # behind the labels: the step's words, its guards {address, length, 16 bytes, 0}, and last the item's record and its rows
-        at = tables.find(b"Open Gate\0") + ogmenu.LABEL_BYTES * len(labels)
+        at = up(tables.find(b"Open Gate\0") + ogmenu.LABEL_BYTES * len(labels))
         words = [struct.unpack_from("<I4s4s", tables, at + 12 * k) for k in range(len(screen))]
-        at, end = up(at + 12 * len(words)), len(tables) - gate["appfw"]["item"]["desc_len"] - lay["row_bytes"] * len(labels)
+        at, end = up(at + 12 * len(words)), len(tables) - gate["appfw"]["item"]["desc_len"] - lay["row_bytes"] * (len(labels) - 1)
         guards = [struct.unpack_from("<IB19s", tables, k) for k in range(at, end, 24)]
         need(sorted(words) == screen and at + 24 * len(guards) == end and all(1 <= n <= 16 and not any(b[n:]) for _a, n, b in guards),
              "the rear screen's words are not the Open Gate menu's")

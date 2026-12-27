@@ -4,7 +4,7 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. GPL-3.0-
 
 Two steps for each of twelve camera bodies. Every open gate size of the Open Gate menu item carries them. (The rows in Sony's own 16:9 shape, HD 10-bit, HD from 6K and the ZV-E1's 4K 16:9 300M, do not: size and shape are right there without them.) They change Sony's `libmpr.so` in the camera's memory only. Nothing is saved.
 
-**Status: emulated on a PC, alone and with the bytes that the finished menu item writes. No camera has run this form yet.** Two earlier forms by other authors have run on cameras (see "What ran on a real camera").
+**Status: one camera has shown the first of the two things.** On Stormbreaker-248's FX3 a 4K 3:2 clip's XML says 3840 x 2560 (this repository, issue 22). Nobody has looked at the level in the header yet. All the rest is emulated on a PC, alone and with the bytes that the finished menu item writes. Two earlier forms by other authors have run on cameras (see "What ran on a real camera").
 
 ## What changes
 
@@ -171,7 +171,7 @@ What the emulation does not show: a real recording on a real card (the recorder'
 
 ## What ran on a real camera
 
-This pair: nothing yet. The forms it builds on:
+This pair, from the menu: Stormbreaker-248's FX3 7.02 on PAL, 2026-12-26, XAVC S 4K at 25p: "The clip's XML says 3840 x 2560 as well." The level in the header is not reported. The forms it builds on:
 
 | who | body | when | form | what was seen |
 |---|---|---|---|---|

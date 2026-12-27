@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Copyright (C) 2026 Stormbreaker-248 (contributor; see NOTICE)
 
 """The Open Gate menu's block in Unicorn, for any body: the block ogmenu.py builds from bodies/<MODEL>-<FIRMWARE>.toml, run against a model
 of that camera made from its own files (appFw.so, libObj.so, libmpr.so, av-cam.bin, cpapp-b.bin) and the kit's step tables.
@@ -8,7 +9,8 @@ The model: appFw.so's pages the block calls or reads (dlsym, the system mode, th
 functions, the run functions of the steps the block stands in for) with stand-ins; libObj.so's text maker; libmpr.so and the av-cam window
 as the kit's steps write them (/proc/self/mem and /dev/mem); the coprocessor's memory behind sen_dma_transfer (cpapp-b.bin, the sensor
 control object, the stored record of the family's mode, the memory manager and its unit objects, the rear-screen words). The settings are
-set by Sony's own names of their values. A step's stand-in does what the block can see of the step: the mode step stores the mode it has
+set by Sony's own names of their values. The object of a mode step is made by Sony's own function (Body.mode_step), so the mode it enters lies
+where Sony puts it, whatever the body file says. A step's stand-in does what the block can see of the step: the mode step stores the mode it has
 entered; entering Movie, and a format or rec step in it, opens the recorder, and the model keeps what was in place at that moment and
 whether the settings take it (Emu.open_, worked out from the names, apart from the block's own rule).
 The cases: reading and choosing every state on stills, a choice in Movie (remembered, put in place after it), refusals (mode, Rec Frame
@@ -62,14 +64,17 @@ SYSVAR, FAKEFN, MAPVA, LIBOBJ, LMBASE, ANON, AVVA = 0x60000000, 0x61000000, 0x62
 LIBMK, LCACHE = 0x66000000, 0x69000000   # the text maker's library when it is not the resource manager's (the FX6's liblibra.so); Sony's leaf cache
 STACK = 0x70000000
 STEPOBJ = 0x6A000000                     # the object of a step of Sony's
-STEPOBJ_BYTES = 0x11000                   # local change (FX3 Patch Kit): a mode step is over 0x10000 bytes long, and its mode stands near the end
+STEPOBJ_BYTES = 0x11000                  # a mode step is over 0x10000 bytes long, and the mode it enters stands near its end
 STEP_RET = {"mode": 0x5E57E90000000001, "format": 0x5E57E90000000002, "rec": 0x5E57E90000000003, "crop": 0x5E57E90000000004}    # what the stand-ins return
 RESERVE = 0x90123000                     # where the block's address reservation for the instruction pages lands (no multiple of 2 MB)
 CTR_VIPT = 0x84448004                    # CTR_EL0 of a Cortex-A core: L1Ip (bits 15:14) 2 = VIPT, 64-byte lines
-PHYS = 0x4C0001000                       # the 4 KB transfer buffer dmm_alloc hands out (inside the body's buffer_phys range)
+# where the 4 KB transfer buffer that dmm_alloc hands out may begin, one after the other: at a page's start, as an A7 IV had it twice, and in a
+# page's last line (all inside every body's buffer_phys range). BESIDE: what the pages round it hold, somebody else's
+BUFFERS, BESIDE = (0x4C0001000, 0x47E67B080, 0x4C0001FC0), bytes((7 * i + 1) & 0xFF for i in range(0x2000))
+TITLE, WAITS = 0x010000F0, 0x010000F1    # the text ids of the item's two titles, of an item listed before the case (Emu.listed)
 ANON_LEN = 0x1000000
 DATA_NAMES = ("staged", "gets", "commits", "last", "label", "dbg", "lv19", "lv16", "lv5", "err", "wrote", "undo_failed", "fmt", "screen", "vis",
-              "inst", "tid", "gerr", "want", "keyst")
+              "inst", "tid", "gerr", "want", "keyst", "wid")
 E_OK, E_MODE, E_ALIAS, E_FORMAT, E_DMM, E_UNKNOWN, E_GUARD, E_SETUP, E_RECORD, E_MEM, E_WRITE, E_UNDO, E_LIBMPR, E_BUSY, E_TABLES = range(15)     # menu.c
 KONST = DATA + 0x1000                    # the block's tables: the data slot's pages behind the item's own
 NONE, MIXED, PEND = 0xFF, 0xFE, 0x100
@@ -112,8 +117,9 @@ class Body:
         self.mk_own = "mktext_lib" in lo and lo["mktext_lib"] != lo.get("lib", "libObj.so")
         self.fmtw = b["appfw"].get("format_words")                                      # setting words (the FX6's) in place of File Format
         self.no_mode = "system_mode" not in b["appfw"]                                  # no stills mode: always movie
+        self.title_at = [b["appfw"]["item"]["desc_off"] + o for o in (0, 4 if O.LAYOUTS[b["appfw"]["layout"]].get("subpage") else 12)]    # title, help
         self.sony = O.sony(b, self.files)                                               # Sony's settings and steps, each place found by its name
-        self.crop, self.steps = self.sony.crop, list(self.sony.run)
+        self.crop, self.steps, self.made = self.sony.crop, list(self.sony.run), {}
         self.set_at, self.set_num = {}, {}                                              # each setting's word; its values' numbers by their names
         self.modes = list(range(7)) if self.fmtw else sorted(self.sony.values("system_mode"))
         self.rate_word, self.rate0, self.takes = {}, {}, [None] * len(F.states)
@@ -261,6 +267,49 @@ class Body:
         return [("RAW Output %s, a RAW recorder %s" % (a, c), dict(raw=a, recorder=c), bit * (a == "ON" and c == "CONNECTED"))
                 for a in ("ON", "OFF") for c in ("NONE", "CONNECTED")] if self.raw else []
 
+    def mode_step(self, to, on):
+        """The object of a mode step that enters `to` while the camera is in `on`, as Sony's own function makes it (steps.mode_new): run on the pages
+        of appFw.so it reaches. Each call in it is stood in for: a function that gives the address of one of Sony's words does that, any other
+        does nothing and answers 0, or an address where the answer is read through at once. What Sony leaves alone is 0xA5."""
+        if (to, on) in self.made:
+            return self.made[to, on]
+        sony, mu = self.sony, U.Uc(U.UC_ARCH_ARM64, U.UC_MODE_ARM)
+        word = {sony.word("system_mode"): to, sony.place(sony.number("system_mode")): to, sony.mode_in: on}
+
+        def reached(_mu, access, va, size, value, _):
+            p = va & ~0xFFF
+            if not 0 <= p < 0x10000000:
+                return False
+            b = bytearray(self.page(p))
+            for k in range(0, 0x1000, 8):
+                if p + k in sony.rv:
+                    struct.pack_into("<Q", b, k, sony.rv[p + k])
+            for a, v in word.items():
+                if a & ~0xFFF == p:
+                    struct.pack_into("<I", b, a & 0xFFF, v)
+            mu.mem_map(p, 0x1000)
+            mu.mem_write(p, bytes(b))
+            return True
+
+        def code(_mu, pc, size, _):
+            w = sony.u32(pc)
+            if w >> 26 == 0x25 or w & 0xFFFFFC1F == 0xD63F0000:                      # bl, blr; the next one reads through x0: ldr or ldrb wN, [x0]
+                got = sony.hands_on(sony.call(pc)) if w >> 26 == 0x25 else None
+                mu.reg_write(A.UC_ARM64_REG_X0, got if got is not None else FAKEFN if sony.u32(pc + 4) & 0x3E0003E0 == 0x38000000 else 0)
+                mu.reg_write(A.UC_ARM64_REG_PC, pc + 4)
+        for a, size in ((STEPOBJ, STEPOBJ_BYTES), (STACK, 0x20000), (STOP, 0x1000), (FAKEFN, 0x1000)):
+            mu.mem_map(a, size)
+        mu.mem_write(STEPOBJ, b"\xA5" * STEPOBJ_BYTES)
+        mu.hook_add(U.UC_HOOK_MEM_UNMAPPED, reached)
+        mu.hook_add(U.UC_HOOK_CODE, code)
+        for r, v in ((A.UC_ARM64_REG_CPACR_EL1, 3 << 20), (A.UC_ARM64_REG_SP, STACK + 0x18000), (A.UC_ARM64_REG_X30, STOP), (A.UC_ARM64_REG_X0, STEPOBJ)):
+            mu.reg_write(r, v)
+        mu.emu_start(sony.mode_new, STOP, count=20000)
+        obj = bytes(mu.mem_read(STEPOBJ, STEPOBJ_BYTES))
+        O.need(mu.reg_read(A.UC_ARM64_REG_PC) == STOP and obj[:8] == struct.pack("<Q", self.body["appfw"]["steps"]["mode"] + 0x10), "Sony's mode step was not made")
+        self.made[to, on] = obj
+        return obj
+
     def page(self, va):
         p = va & ~0xFFF
         src = p - (self.delta if p >= self.seg1 else 0)
@@ -341,6 +390,8 @@ class CP:
 
 
 class Emu:
+    made = 0
+
     def __init__(self, X, state=0, levels=None, sysmode=None, mode_in=None, fmt=None, dmm=True, fail=None, lib=None, staged=0, screen="stock", sony=None,
                  units=None, want=None, **settings):
         """The camera with `state` in place (or `levels`), asked for the mode `sysmode` (stills; a body without stills: Movie) and in the
@@ -349,6 +400,7 @@ class Emu:
         self.X, F = X, X.F
         b = X.body
         self.mu = mu = U.Uc(U.UC_ARCH_ARM64, U.UC_MODE_ARM)
+        self.phys, Emu.made = BUFFERS[Emu.made % len(BUFFERS)], Emu.made + 1
         self.calls, self.fds, self.maps, self.fail, self.tell = [], {}, {}, dict(fail or {}), False     # tell: open_() says what level 19 holds
         # the kernel's clock (clock_gettime): it moves a minute at every reading unless a case holds it, so the getter's short memory
         # (GET_CACHE_MS) is always too old in the cases that are not about it, and they run as on a body without it
@@ -514,11 +566,12 @@ class Emu:
     def step(self, kind, to=None):
         """Sony runs one of the steps the block stands in for: the block's function is called with the step's object, and it must call
         Sony's own run function with that object, once, and give back what that returned."""
-        self.mu.mem_write(STEPOBJ, b"\xA5" * STEPOBJ_BYTES)
-        if to is not None:
-            self.mu.mem_write(STEPOBJ + self.X.sony.mode_to, struct.pack("<I", to))
-        n = len(self.calls)
+        assert (to is not None) == (kind == "mode")
+        obj = b"\xA5" * STEPOBJ_BYTES if to is None else self.X.mode_step(to, self.mode_in)
+        self.mu.mem_write(STEPOBJ, obj)
+        self.enters, n = to, len(self.calls)
         self.call("og_run_" + kind, STEPOBJ)
+        assert bytes(self.mu.mem_read(STEPOBJ, STEPOBJ_BYTES)) == obj, "the block wrote into the object of Sony's step"
         mine = [c for c in self.calls[n:] if c[0] == "step" and c[2] == STEPOBJ]
         assert self.x0 == STEP_RET[kind] and [c[1] for c in mine] == [kind], "Sony's own step was not run once as it is: %s, %#x" % (mine, self.x0)
         return self
@@ -582,7 +635,7 @@ class Emu:
         obj = self.r(0)
         self.calls.append(("step", kind, obj, self.levels()))
         if kind == "mode":
-            to, was = struct.unpack("<I", mu.mem_read(obj + self.X.sony.mode_to, 4))[0], self.mode_in
+            to, was = self.enters, self.mode_in
             if self.X.has_dmm and MOVIE in (to, was):          # (held: a case's camera that gives its raw write buffer back later than that)
                 self.not_ours(lambda: self.dmm_model("live" if to == MOVIE or self.fail.get("held") else "merged"))
             self.mode_in = to
@@ -814,7 +867,7 @@ class Emu:
             self.calls.append(("free", 0))                       # no buffer: nothing to give back
             return self.ret(0)
         mu.mem_write(self.r(1), struct.pack("<I", 0x77))
-        self.ret(PHYS)
+        self.ret(self.phys)
 
     def h_free(self, mu, a, s, _):
         self.calls.append(("free", self.r(0)))
@@ -824,12 +877,12 @@ class Emu:
         d, src, dst, n = self.r(0) & 0xFFFFFFFF, self.r(1), self.r(2), self.r(3) & 0xFFFFFFFF
         self.calls.append(("xfer", d, src if d == 0 else dst, n))
         self.alone()
-        va = MAPVA + (PHYS & 0xFFF)
+        va = MAPVA + (self.phys & 0xFFF)
         if d == 0:
-            assert dst == PHYS and n <= 4096 and src % 64 == 0 and n % 64 == 0
+            assert dst == self.phys and n <= 4096 and src % 64 == 0 and n % 64 == 0
             mu.mem_write(va, self.cp.read(src, n))
         else:
-            assert src == PHYS and n <= 4096 and dst % 64 == 0 and n % 64 == 0
+            assert src == self.phys and n <= 4096 and dst % 64 == 0 and n % 64 == 0
             if self.fail.get("cp_write_at") is not None and dst <= self.fail["cp_write_at"] < dst + n:
                 if self.fail.get("cp_persist") or not self.fail.get("cp_done"):
                     self.fail["cp_done"] = 1
@@ -901,8 +954,9 @@ class Emu:
                 return mu.reg_write(X0, a)
             path, flags = self.fds[fd]
             assert path == "/dev/mem" and fl == 1
-            if off == PHYS & ~0xFFF:
-                assert flags & 0x101000 == 0x101000
+            if off == self.phys & ~0xFFF:
+                assert flags & 0x101000 == 0x101000 and (self.phys & 0xFFF) + 4096 <= ln <= len(BESIDE)
+                self.mu.mem_write(MAPVA, BESIDE)
                 self.maps[MAPVA] = ("buffer", ln)
                 return mu.reg_write(X0, MAPVA)
             assert off == X.body["avcam"]["phys"] + X.av_lo and ln == X.av_len and not flags & 0x1000, (hex(off), hex(ln), hex(flags))
@@ -918,6 +972,9 @@ class Emu:
                 for va in self.code_map:
                     mu.mem_unmap(va, 0x1000)
                 self.code_map = {}
+            if kind == "buffer":
+                lead, held = self.phys & 0xFFF, bytes(mu.mem_read(MAPVA, len(BESIDE)))
+                assert held[:lead] + held[lead + 4096:] == BESIDE[:lead] + BESIDE[lead + 4096:], "memory beside the transfer buffer was changed"
             if kind == "av":
                 self.av[:] = bytes(mu.mem_read(AVVA, ln))
             return mu.reg_write(X0, 0)
@@ -993,12 +1050,25 @@ class Emu:
         return self.x0 & 0xFFFFFFFF
 
     def data(self):
-        d = dict(zip(DATA_NAMES, struct.unpack("<20I", self.mu.mem_read(DATA, 80))))
+        d = dict(zip(DATA_NAMES, struct.unpack("<21I", self.mu.mem_read(DATA, 84))))
         w, d["busy"], d["tries"], d["dmmput"] = struct.unpack("<IIII", self.mu.mem_read(DATA + 0x3F0, 16))
         d["came"] = struct.unpack("<I", self.mu.mem_read(CAME, 4))[0]
         d["wake"], d["fixed"], d["by"], d["why"] = w, w >> 8, w >> 4 & 15, w & 15       # how many times something was put right, who asked last, its first error
         d["seen"] = struct.unpack("<I", self.mu.mem_read(DATA + 0x3EC, 4))[0]
         return d
+
+    def listed(self):
+        """The item as the block leaves it once it is in Sony's menu: both titles made, its own name in the descriptor's title and help."""
+        for name, v in (("label", 1), ("inst", 1), ("tid", TITLE), ("wid", WAITS)):
+            self.mu.mem_write(DATA + 4 * DATA_NAMES.index(name), struct.pack("<I", v))
+        for at in self.X.title_at:
+            self.mu.mem_write(DATA + at, struct.pack("<I", TITLE))
+        return self
+
+    def title(self):
+        """What Sony's menu would show as the item's title now: 0 its name, 1 where to go; None when title and help are not one text of the two."""
+        ids = {struct.unpack("<I", self.mu.mem_read(DATA + at, 4))[0] for at in self.X.title_at}
+        return {TITLE: 0, WAITS: 1}.get(ids.pop()) if len(ids) == 1 else None
 
     def screen_words(self):
         return {a: self.cp.read(a, 4) for a, _s, _f in self.X.F.screen}
@@ -1147,11 +1217,11 @@ def groups_of(X):
     """The groups of cases this body and family has, in their order. Each builds its own models, so they may run in processes of their
     own (--jobs); only the last word on the hooks (hooks_case) needs what every one of them saw."""
     if X.from_playback:
-        return groups_of(X.usual()) + ["back", "back_ways", "back_fit", "back_wake", "back_fail", *(["back_player"] if "player" in X.body else []),
+        return groups_of(X.usual()) + ["back", "back_title", "back_ways", "back_fit", "back_wake", "back_fail", *(["back_player"] if "player" in X.body else []),
                                        *["back_walk%d" % k for k in range(WALKS)], "back_faults"]
     if X.fmtw:
-        return ["live", "live_fit", "live_wake", *(["live_left"] if X.left else []), "tables", "steps", "no_crop", "lock", *["walk%d" % k for k in range(WALKS)], "faults"]
-    return ["base", "fit", "tables", "screen", "dialog", "wake", "dmm" if X.has_dmm else "no_dmm", *(["order"] if X.F.step_order else []),
+        return ["live", "live_fit", "live_wake", *(["live_left"] if X.left else []), "texts", "title", "tables", "steps", "no_crop", "lock", *["walk%d" % k for k in range(WALKS)], "faults"]
+    return ["base", "fit", "texts", "title", "tables", "screen", "dialog", "wake", "dmm" if X.has_dmm else "no_dmm", *(["order"] if X.F.step_order else []),
             *(["code"] if X.F.code_file else []), "keep" if X.keep_ms else "no_keep", "steps", "crop" if X.crop else "no_crop", "lock",
             *["walk%d" % k for k in range(WALKS)], "faults"]
 
@@ -1194,6 +1264,9 @@ def cases(X, groups=None):
             "keep": lambda: keep_cases(X, mk, case, names, n, A0, fmt_ok, fmt_bad),
             "no_keep": lambda: no_keep_cases(X, mk, case, names, n),
             "fit": lambda: fit_cases(X, mk, case, names, n, A0),
+            "texts": lambda: text_cases(X, mk, case, n),
+            "title": lambda: title_cases(X, mk, case, names, n),
+            "back_title": lambda: title_cases(X, mk, case, names, n),
             "tables": lambda: table_cases(X, mk, case, names, n),
             "steps": lambda: step_cases(X, mk, case, names, n, A0),
             "crop": lambda: crop_cases(X, mk, case, names, n),
@@ -1490,8 +1563,8 @@ def keep_cases(X, mk, case, names, n, A0, fmt_ok, fmt_bad):
         v2, reads = e.call("og_get"), e.whole_reads()
         v3 = e.call("og_get")
         case("keep: the camera changed behind the block (%s to Off), %s: the old answer for at most %d ms, then %s"
-             % (names[k], "%s chosen" % names[k] if want else "nothing chosen", ttl, "it is put in place again" if want else "Off"),
-             (v1, v2, v3) == (k, then, then) and reads == 2 + bool(want) and kept(e) == then and e.levels() == ALL(then))
+             % (names[k], "%s chosen" % names[k] if want else "nothing chosen", ttl, "it is put in place again, a get that keeps nothing" if want else "Off"),
+             (v1, v2, v3) == (k, then, then) and reads == 2 + bool(want) and e.whole_reads() == reads + bool(want) and kept(e) == then and e.levels() == ALL(then))
         e = still(mk(state=k, want=want))
         e.mu.mem_write(DATA + 0x10, struct.pack("<I", 1))        # the item installed already: the page's function installs nothing
         e.call("og_get")
@@ -1570,6 +1643,44 @@ def keep_cases(X, mk, case, names, n, A0, fmt_ok, fmt_bad):
     v3 = e.call("og_get")
     case("keep: the get that puts the half state right keeps nothing; the next get reads the camera (%s) and keeps that" % names[k],
          v1 == k and d1["seen"] == 0 and (d1["fixed"], d1["by"], d1["why"]) == (1, BY_GET, 0) and v2 == k and e.whole_reads() == reads + 1 and kept(e) == k and v3 == k)
+    for path in ((STILLS, MOVIE), (MOVIE, STILLS), (STILLS, PLAY), (PLAY, STILLS), (MOVIE, PLAY), (PLAY, MOVIE)):      # the clock stands still in all of these
+        e = still(mk(state=k, sysmode=path[0]))
+        e.call("og_get")
+        before = kept(e)
+        e.go(path[1])
+        dropped, reads = e.data()["seen"] == 0, e.whole_reads()
+        v = e.call("og_get")
+        case("keep: a mode step of Sony's (%d to %d) drops the kept answer: the next get reads the camera (%s) and keeps that" % (*path, names[k]),
+             before == k and dropped and v == k and e.whole_reads() == reads + 1 and kept(e) == k and e.levels() == ALL(k))
+    e = still(mk(state=k, fmt=fmt_ok(k)))
+    e.call("og_get")
+    e.sleep().wake(STILLS)
+    half_now, reads = e.levels() != ALL(k), e.whole_reads()
+    v1, r1, whole = e.call("og_get"), e.whole_reads(), e.levels() == ALL(k)
+    v2, r2 = e.call("og_get"), e.whole_reads()
+    v3, r3 = e.call("og_get"), e.whole_reads()
+    case("keep: the power switch with the answer just kept: the first get on stills reads the camera and puts %s whole again (which looks once more), the second "
+         "reads it and keeps that, the third reads nothing" % names[k],
+         half_now and whole and (r1, r2, r3) == (reads + 2, reads + 3, reads + 3) and (v1, v2, v3) == (k, k, k) and kept(e) == k and e.levels() == ALL(k))
+    e = still(mk(state=k, fmt=fmt_ok(k)))
+    e.call("og_get")
+    good, ways = dict(e.settings), 0
+    for _w, st, _bits, _k in pick(X, k):
+        e.set(**st)
+        v1, off, r1 = e.call("og_get"), e.levels() == ALL(0) and kept(e) <= 0, e.whole_reads()
+        v2, v3, r2 = e.call("og_get"), e.call("og_get"), e.whole_reads()
+        e.set(**good)
+        v4, on = e.call("og_get"), e.levels() == ALL(k)
+        v5, v6, r3 = e.call("og_get"), e.call("og_get"), e.whole_reads()
+        ways += (v1, v2, v3, v4, v5, v6) == (0, 0, 0, k, k, k) and off and on and r2 - r1 <= 1 and kept(e) == k
+    case("keep: a setting changed on stills that %s is not made for (%d of them), then changed back, with the answer just kept: the next get puts Off, the one after "
+         "the change back %s again" % (names[k], ways, names[k]), ways == len(pick(X, k)))
+    e = still(mk(levels=half(k), want=k + 1, dmm=False, fmt=fmt_ok(k), fail={"cp_write_at": min(level_lines(X, L5, k)), "cp_persist": 1}))
+    v = [e.call("og_get") for _ in range(6)]
+    reads = e.whole_reads()
+    v += [e.call("og_get") for _ in range(20)]
+    case("keep: a size that can not be put in place on stills (a write that always fails): it is given up after three tries, and 20 more gets read the camera %d times"
+         % (e.whole_reads() - reads), e.whole_reads() - reads <= 1 and set(v[3:]) == {0} and e.released())
     e = still(mk(state=k))
     e.call("og_get")
     e.mu.mem_write(DATA + 0x3EC, struct.pack("<I", (e.data()["seen"] & ~15) | 15))
@@ -2432,6 +2543,104 @@ def table_cases(X, mk, case, names, n):
         case("tables: a wrong byte at +%#x: the item is not made (13), the page is shown as it was" % at, e.x0 == 1 and e.data()["label"] == 13 and e.data()["inst"] == 0 and quiet(e))
 
 
+def text_cases(X, mk, case, n):
+    """The item's texts, as the block hands them to Sony's text maker (menu.c label5) when it puts the item into the menu: each one whole and in
+    its order, each with a record of its own in the data page, its number in the descriptor or in its row."""
+    a = X.body["appfw"]
+    it, lay, want = a["item"], O.LAYOUTS[a["layout"]], O.labels(a, [s[1] for s in X.F.states[1:]])
+    word = lambda e, at: struct.unpack("<I", e.mu.mem_read(DATA + at, 4))[0]
+    row = lambda e, k: tuple(word(e, it["rows_off"] + k * lay["row_bytes"] + lay[w]) for w in ("text_at", "help_at"))
+    make = lambda e: e.call("label5", DATA + it["desc_off"], DATA + it["rows_off"])
+    e = mk(state=0)
+    first = e.next_id
+    r, made = make(e), [c[1:] for c in e.calls if c[0] == "mktext"]
+    at = [x - DATA for _t, x in made]
+    case("texts: %s: each whole, in this order" % ", ".join("'%s'" % x for x in want), r == 1 and [t for t, _x in made] == want)
+    case("texts: each has a record of 16 bytes of its own, behind the page's words and before the item's descriptor",
+         at == [88 + 16 * k for k in range(len(want))] and at[-1] + 16 <= it["desc_off"])
+    d = e.data()
+    case("texts: the name's number in the descriptor's title and help, each size's in its row's text and help, none in Off's row (Sony's own); the last, "
+         "the title while a choice waits, is kept",
+         d["tid"] == first and d["wid"] == first + n and all(word(e, o) == first for o in X.title_at) and
+         [row(e, k) for k in range(n)] == [(0, 0)] + [(first + k, first + k) for k in range(1, n)])
+    for what, lib, code in (("the text maker's library is not found", {"dlsym": False}, 2), ("its code is not the file's", {"guard": False}, 2),
+                            ("it has no resource manager yet", {"impl": False}, 3), ("it has no table yet", {"table": False}, 3)):
+        e = mk(state=0, lib=lib)
+        r = make(e)
+        case("texts: %s: no text is made, nothing written (%d)" % (what, code),
+             r == code and not e.n("mktext") and not any(word(e, o) for o in X.title_at) and not any(any(row(e, k)) for k in range(n)))
+
+
+def title_cases(X, mk, case, names, n):
+    """The item's title: its name, or, in Movie while the camera does not hold what was chosen (as far as the settings take it), where to go. It is
+    looked at right after each thing done, before the item is asked for its value: Sony's menu may draw it then. Sony's words for the value
+    are looked at with it, for the row shows a choice that waits like one that is in place."""
+    choose, look = lambda k: lambda e: e.call("og_commit", X.opts[k]), lambda e: e.call("og_get")
+    go, night = lambda m: lambda e: e.go(m), lambda dial: lambda e: e.sleep().wake(dial)
+    put = 6 if X.no_mode else PLAY if X.from_playback else STILLS                        # where a choice that waits goes in, or on the way from there
+
+    def told(e, *acts):
+        out = []
+        for act in acts:
+            act(e)
+            out.append(e.title())
+        return out
+
+    def settings(st):
+        def act(e):
+            e.set(**st)
+            e.step("format")
+        return act
+    into = lambda e: [o[1] for o in e.opened if o[0] == "mode step"]
+    for k in range(1, n):
+        fmt, other = X.fmt_ok(k), next((j for j in range(1, n) if j != k and mk(fmt=X.fmt_ok(k)).takes(j)), None)
+        e = mk(state=0, sysmode=MOVIE, fmt=fmt).listed()
+        t = told(e, choose(k), look, go(put), go(MOVIE), look)
+        case("title: %s chosen in movie: where to go, until it is in place, then the item's name" % names[k],
+             t == [1, 1, int(X.no_mode), 0, 0] and into(e) == [k] and e.x0 == k and e.whole() == k)
+        e = mk(state=k, sysmode=MOVIE).listed()
+        t = told(e, look, choose(0), look) + [e.x0] + told(e, go(put), go(MOVIE), look)
+        case("title: Off chosen in movie while %s records: the row reads Off, the title where to go, until it is Off" % names[k],
+             t == [0, 1, 1, 0, int(X.no_mode), 0, 0] and into(e) == [0] and e.whole() == 0)
+        e = mk(state=k, sysmode=MOVIE).listed()
+        t = told(e, choose(0), choose(k), look, *([choose(other), look, choose(k)] if other else []))
+        case("title: in movie another row and then the one in place again (%s): its name again at once" % names[k], t == [1, 0, 0, *([1, 1, 0] if other else [])] and e.whole() == k)
+        e = mk(state=k, sysmode=MOVIE).listed()
+        before, against = dict(e.settings), next(st for _w, st, bits in X.against(k) if bits)
+        t = told(e, settings(against), look) + [e.x0] + told(e, settings(before), look) + [e.x0] + told(e, go(put), go(MOVIE), look)
+        case("title: a setting %s is not made for: Off, and the item's name; the setting back: Off still, and where to go; then it is back" % names[k],
+             t == [0, 0, 0, 1, 1, 0, int(X.no_mode), 0, 0] and e.whole() == k == e.x0)
+        e = mk(state=k, sysmode=MOVIE).listed()
+        t = told(e, night(MOVIE), look) + [e.x0] + told(e, go(put), go(MOVIE), look)
+        case("title: the power switch with %s in place, awake in movie: Off, and where to go; then it is back" % names[k],
+             t == [1, 1, 0, int(X.no_mode), 0, 0] and into(e) == [0, k] and e.whole() == k == e.x0)
+        if not X.no_mode:
+            e = mk(state=0, fmt=fmt).listed()
+            t = told(e, choose(k), look, go(MOVIE), look, go(PLAY), look, go(MOVIE), go(STILLS), look, go(MOVIE))
+            back = X.from_playback                                                       # stills hold no gate there, and playback puts it in
+            case("title: %s chosen on stills: the item's name%s" % (names[k], "; in movie after stills where to go, after playback its name" if back else " wherever the camera goes"),
+                 t == ([0, 0, 1, 1, 0, 0, 0, 0, 0, 1] if back else [0] * 10) and into(e) == ([0, k, 0] if back else [k] * 3))
+        e = mk(state=0, sysmode=MOVIE, fmt=X.fmt_bad(k)).listed() if X.fmt_bad(k) is not None else None
+        if e:
+            case("title: %s with a file format it is not made for: refused, and the item keeps its name" % names[k],
+                 told(e, choose(k), look) == [0, 0] and e.data()["err"] == E_FORMAT and e.x0 == 0)
+        e = mk(state=0, sysmode=MOVIE, fmt=fmt).listed()
+        t = told(e, choose(k), go(PLAY), look, go(MOVIE), look)
+        case("title: %s chosen in movie, then playback and movie again: %s" % (names[k], "it is in place, the item's name" if X.from_playback or X.no_mode else
+             "in playback the item's name, in movie where to go, for it still waits"),
+             t == [1, *([1, 1, 0, 0] if X.no_mode else [0, 0, 0, 0] if X.from_playback else [0, 0, 1, 1])] and e.whole() == (k if X.from_playback or X.no_mode else 0))
+        e = mk(levels=HALF(k), sysmode=MOVIE, want=k + 1).listed()
+        whole = e.whole() == k                                                           # a row that changes the encoder alone has no other half
+        case("title: %s only half there in movie (%s): the getter's look%s" % (names[k], "level 19 holds it", " finds it whole" if whole else " puts it Off, and the title says where to go"),
+             told(e, look) == [0 if whole else 1] and e.x0 == (k if whole else 0) and e.whole() == (k if whole else 0))
+        e = mk(state=0, sysmode=MOVIE, fmt=fmt)
+        for at in X.title_at:
+            e.mu.mem_write(DATA + at, b"\xA5" * 4)
+        told(e, choose(k), look, go(put), go(MOVIE))
+        case("title: before the item is in Sony's menu nothing is written to its record (%s)" % names[k],
+             all(bytes(e.mu.mem_read(DATA + at, 4)) == b"\xA5" * 4 for at in X.title_at))
+
+
 def step_cases(X, mk, case, names, n, A0):
     """Sony's steps, from every mode: when the block looks at the camera, what it leaves in place, and that Sony's own step runs whatever
     happens (Emu.step asserts that it is called once, with its object, and that its answer is given back)."""
@@ -2601,7 +2810,7 @@ class Person:
         self.battery()
 
     def battery(self):
-        self.e = Emu(self.X, state=0, dmm=False, fmt=self.X.fmt_ok(1))
+        self.e = Emu(self.X, state=0, dmm=False, fmt=self.X.fmt_ok(1)).listed()
         self.base = dict(self.e.settings)
         self.choice, self.place, self.half, self.waiting, self.mode, self.away = None, 0, False, False, STILLS, False
         return "the battery out and in"
@@ -2611,6 +2820,10 @@ class Person:
 
     def chosen(self):
         return self.choice is not None and (self.choice > 0 or self.waiting)
+
+    def told(self):
+        """What the title must say: in Movie, while what was chosen (as far as the settings take it) is not in place, where to go."""
+        return int((self.X.no_mode or self.mode == MOVIE) and self.choice is not None and self.fits(self.choice) != self.place)
 
     def settle(self, place):
         self.place, self.half = place, False
@@ -2725,6 +2938,7 @@ class Person:
                          (e.levels() == (HALF if self.half else ALL)(self.place), "in place: %s, not %d%s" % (e.levels(), self.place, " (half)" if self.half else "")),
                          (self.mode != MOVIE or e.session == self.place, "the session has %s, in place is %d" % (e.session, self.place)),
                          (d["want"] & 0xFF == (0 if self.choice is None else self.choice + 1), "the choice kept is %#x" % d["want"]),
+                         (self.half or e.title() == self.told(), "the title says %s, not %d" % (e.title(), self.told())),
                          (not d["busy"] and not d["undo_failed"] and e.released() and e.only_sites_changed(), "something was left behind")):
             if not ok:
                 self.bad.append(what)
@@ -2732,8 +2946,10 @@ class Person:
     def check_trouble(self, news):
         """With writes that fail: the recorder's own side is Off or a whole gate the settings take; nothing else changes; the choice is kept."""
         e, d = self.e, self.e.data()
-        side = e.levels()[L19]
-        for ok, what in ((all(o[2] or o[3] == 0 for o in news), "the recorder was opened on what the settings do not take: %s" % (news,)),
+        side, c = e.levels()[L19], (d["want"] & 0xFF) - 1
+        due = int((self.X.no_mode or self.mode == MOVIE) and c >= 0 and self.fits(c) != d["last"])
+        for ok, what in ((e.title() == due, "the title says %s, not %d" % (e.title(), due)),
+                         (all(o[2] or o[3] == 0 for o in news), "the recorder was opened on what the settings do not take: %s" % (news,)),
                          (not d["busy"] and e.released() and e.only_sites_changed() and side is not None, "something was left behind")):
             if not ok:
                 self.bad.append(what)
@@ -2743,7 +2959,7 @@ class LivePerson(Person):
     """The same on a body without stills: a choice always waits, and is put in place on the way from playback into Movie."""
 
     def battery(self):
-        self.e = Emu(self.X, state=0, fmt=self.X.fmt_ok(1), sysmode=0).wake(MOVIE)
+        self.e = Emu(self.X, state=0, fmt=self.X.fmt_ok(1), sysmode=0).listed().wake(MOVIE)
         self.base = dict(self.e.settings)
         self.choice, self.place, self.half, self.waiting, self.mode = None, 0, False, False, MOVIE
         return "the battery out and in"

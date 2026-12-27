@@ -205,10 +205,10 @@ def step_end(body, files):
     class's function table (steps.py: found by the class's name) and its run function; first, last, reg: the piece of Sony's step thread that runs
     a step, and where it notes that none is at work, with the register that holds the step}.
 
-    The thread notes the step it has taken as the one at work (its own field +0x88), runs it, deletes it and clears the note, both calls through
-    the class of the step itself. So the word is called once for each mode change, on the same thread, when Sony's routine has ended."""
+    The word is called once for each mode change, on the same thread, when Sony's routine has ended (steps.thread())."""
     try:
         s = ogmenu.sony(body["menu"], files)
+        first, last, reg = ogmenu.steps.thread(files)
     except ogmenu.steps.Wrong as e:
         raise Refused(str(e))
     table = s.t["mode"]
@@ -219,21 +219,7 @@ def step_end(body, files):
     jump = next((k for k, x in enumerate(w) if x >> 26 == 0x05), 0)
     calls = [s.call(gone + 4 * k) for k in range(jump + 1) if w[k] >> 26 in (0x25, 0x05)]
     need(jump and len(calls) == 2 and calls[0] == end, "the mode change step's class: +0x18 is not the function that deletes a step")
-    found = []
-    for r in range(19, 29):
-        call = lambda o: struct.pack("<4I", 0xF9400000 | r << 5, 0xF9400001 | o // 8 << 10, 0xAA0003E0 | r << 16, 0xD63F0020)
-        at = -1                                          # ldr x0, [xR]; ldr x1, [x0, #run or #delete]; mov x0, xR; blr x1
-        while (at := files.app.find(call(ogmenu.steps.RUN - ogmenu.steps.END), at + 1, files.seg0_end)) >= 0:
-            gone_at = files.app.find(call(8), at + 16, at + 0x100)
-            if at % 4 or gone_at < 0:
-                continue
-            taken = [x >> 5 & 31 for x in code(at - 0x60, 0x18) if x & 0xFFFFFC1F == 0xF9000000 | 0x88 // 8 << 10 | r]         # str xR, [xT, #0x88]
-            clear = [k for k, x in enumerate(code(gone_at + 16, 4)) if taken and x == 0xF9000000 | 0x88 // 8 << 10 | taken[-1] << 5 | 31]
-            through = 0xD65F03C0 not in code(at + 16, (gone_at - at) // 4 - 4)           # no return between the two
-            if taken and clear and through:
-                found.append((at, gone_at + 16 + 4 * clear[0], r))
-    need(len(found) == 1, "Sony's step thread: %d places that run a step and delete it" % len(found))
-    return {"slot": table + ogmenu.steps.END + 8, "old": gone, "table": table, "run": s.run["mode"], "first": found[0][0], "last": found[0][1], "reg": found[0][2]}
+    return {"slot": table + ogmenu.steps.END + 8, "old": gone, "table": table, "run": s.run["mode"], "first": first, "last": last, "reg": reg}
 
 
 class Image:

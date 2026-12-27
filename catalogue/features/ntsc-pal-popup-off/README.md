@@ -78,4 +78,5 @@ It needs the Python package `unicorn`. The catalogue's own check and tests do no
 ## Attribution
 
 By **Maximapple** (`GPL-3.0-only`), from reading each firmware's `appFw.so`: the recipe, the places on all 15 bodies, and their test
-(pull request 35). The emulator run (`src/emu_popup.py`) and this text are by Arcane Lantern.
+(pull request 35). The idea started from method 13 of [Erlla/sony-a7m4-custom-firmware](https://github.com/Erlla/sony-a7m4-custom-firmware)
+(`methods/13-suppress-ntsc-pal-popup`, GPL-3.0), for the A7 IV. The emulator run (`src/emu_popup.py`) and this text are by Arcane Lantern.

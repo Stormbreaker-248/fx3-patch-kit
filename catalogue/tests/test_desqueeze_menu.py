@@ -150,6 +150,10 @@ def with_gate(path):
         return b, D.check_gate(b, D.coprocessor(b, files), D.open_gate_blocks(b))
 
 
+def made_up_labels(states):
+    return ["Open Gate"] + ["state %d" % n for n in range(1, states + 1)] + ["Open Gate: go to stills"]
+
+
 def made_up_item(states, own=struct.pack("<HH", 3840, 2160), guards=((8, 0), (4, 8)), more=b""):
     """(code, tables, the output size's place) of an Open Gate block made up here as its builder lays them out: three places of 20, 4 and 600
     bytes, the second the output size. states: for each state but Off its runs, [(where, bytes)]."""
@@ -162,7 +166,7 @@ def made_up_item(states, own=struct.pack("<HH", 3840, 2160), guards=((8, 0), (4,
             streams, end = streams + seven(at - end) + seven(len(new)) + new, at + len(new)
         starts.append(len(streams))
     spans = b"".join(struct.pack("<IHBB", at, n, 0, 1) for at, n in ((0x200000, 20), (0x300000, 4), (0x400000, 600)))
-    labels = b"".join(x.encode("ascii").ljust(24, b"\0") for x in ["Open Gate"] + ["state %d" % n for n in range(1, len(states) + 1)])
+    labels = b"".join(x.encode("ascii").ljust(28, b"\0") for x in made_up_labels(len(states)))
     tables = even(spans) + even(bytes(range(20)) + own + bytes(600)) + even(streams) + b"".join(struct.pack("<IBBH", 0x500000, n, 0, at) for n, at in guards) + \
         even(bytes(sum(n for n, _at in guards))) + more + labels
     return b"\1\2\3\4" * 5 + struct.pack("<%dI" % len(starts), *starts) + b"\5\6\7\x08" * 5, tables, 0x300000
@@ -399,7 +403,7 @@ class Rules(unittest.TestCase):
 
     def test_the_output_sizes_are_read_as_the_open_gate_item_reads_them(self):
         own, a, b = (struct.pack("<HH", *s) for s in ((3840, 2160), (3840, 2560), (5760, 3840)))
-        read = lambda *states, wide=(), **k: D.gate_sizes(*made_up_item(states, **k), ["Open Gate"] + ["state %d" % n for n in range(1, len(states) + 1)], wide)
+        read = lambda *states, wide=(), **k: D.gate_sizes(*made_up_item(states, **k), made_up_labels(len(states)), wide)
         whole = lambda size: [(20, size)]
         self.assertEqual(read(whole(a)), [(3840, 2560)])
         self.assertEqual(read([(3, b"abcdefg"), (20, a), (300, bytes(200))], whole(b)), [(3840, 2560), (5760, 3840)])       # other places' bytes around it

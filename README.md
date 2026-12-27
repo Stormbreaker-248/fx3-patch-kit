@@ -4,17 +4,16 @@
 It is not made, approved or supported by Arcane Lantern.** It stays GPL-3.0-only with the additional terms in [NOTICE](NOTICE); every
 file keeps its copyright header. The original project: https://github.com/ArcaneLantern/arcane-lantern-patch-kit
 
-**Version 0.3.2-1**, a test build for the Sony FX3 (ILME-FX3) on firmware 7.02. The number reads: Arcane Lantern's version 0.3.2, our first
-set of changes on it. It holds their 0.3.2 as of commit 8dd09be (26 December 2026), before its release, and everything our 0.3.1-10 had.
+**Version 0.3.2-2**, a test build for the Sony FX3 (ILME-FX3) on firmware 7.02. The number reads: Arcane Lantern's version 0.3.2, our second
+set of changes on it. It holds their 0.3.2 as of commit 709800d (27 December 2026), before its release, and everything our 0.3.2-1 had.
 
 ## What is different from Arcane Lantern's version
 
 | | Arcane Lantern 0.3.2 | This version | Where it stands |
 |---|---|---|---|
 | **Third-party battery warning on the FX3** | stays, on purpose | can be skipped | see the next two rows |
-| **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Not run again with 0.3.2-1 yet |
+| **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Not run again with 0.3.2-1 or 0.3.2-2 yet |
 | **Battery percentage from the card on the FX3** | `third-party-battery-pct`: percentage on every screen, the warning stays | `third-party-battery` instead: percentage beside Sony's icon, warning skipped | Computer and emulator only as a card feature. OEM Style and Custom Style are not card features yet |
-| **Open Gate menu on the FX3** | `ogmenu_fx3_v4` | `ogmenu_fx3_v4b`, one place corrected | Two 3840 x 2560 clips on one FX3, then back to 16:9 at Off (PAL, 25p, a try in RAM). 4224 x 2816 and NTSC: emulator only |
 | **`tools/fx3diag/`** | not there | a read-only diagnosis library for testers | Ran on an FX3 |
 | **`tools/uxcpics/`** | not there | lists the pictures in a camera's own `image_*.uxc` files | Runs on the computer, reads only |
 | **Set up the loader** screen | | names the steps on the camera for the install, and asks for the card's folder every time | Used on an FX3 |
@@ -41,9 +40,11 @@ built: [apps/desktop/src-tauri/ram/README.md](apps/desktop/src-tauri/ram/README.
 
 Still a test. Earlier versions of the menu restarted an FX3 when it went into movie. Arcane Lantern's 0.3.2 brings a new way
 in: choose the size in movie, press playback, then half-press the shutter, with SteadyShot Off. On an FX3 the picture stayed 16:9, because
-the menu looked for the camera's mode in the wrong place (0x6d8 of an object, where Sony has it at 0xf6d8) and so never switched. This
-version corrects that. On 26 December 2026 one FX3 recorded two 3:2 clips this way: 3840 x 2560, XAVC S 4K 25p, 18 and 39 seconds. After Off,
-playback and a half-press it recorded 3840 x 2160 again. Every frame decodes, no restart. That is one camera and a try in RAM; clips of
+the menu looked for the camera's mode in the wrong place (0x6d8 of an object, where Sony has it at 0xf6d8) and so never switched. Our
+0.3.2-1 corrected that, and Arcane Lantern took the correction into their 0.3.2 for all 13 cameras. The menu here is now theirs, unchanged
+(`ogmenu_fx3_v5`). On 26 December 2026 one FX3 recorded two 3:2 clips this way with the 0.3.2-1 menu (`ogmenu_pal_fx3_v4b`): 3840 x 2560, XAVC S 4K 25p, 18 and 39 seconds. After Off,
+playback and a half-press it recorded 3840 x 2160 again. Every frame decodes, no restart. That is one camera and a try in RAM. New since then,
+and not run on an FX3 yet: while a size waits, the item is called *Open Gate: go to playback*. Clips of
 several minutes, the larger size, NTSC and the installed loader have not been tried with it. Do not play 3:2 clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
 
 ## Using it
@@ -70,19 +71,19 @@ One app for every camera the Arcane Lantern kits support, on Windows, macOS and 
 - **Card bundle**: build an `ALANTERN.BIN` for the start-up loader, sign it with your own key, or open someone else's bundle with their public key, check it the way the camera would, and remake it as your own.
 - **Extensions**: add changes the kit doesn't ship (a look from a `.cube`, a display colour, a menu value), from anyone, and build them into your card. Anyone can make one or port one; see [docs/extensions](docs/extensions/README.md).
 - **Keys**: create and back up your own signing keys, keep a list of trusted public keys.
-- **Set up the loader**: the start-up loader in three steps: your camera, a try in the camera's RAM that a battery pull undoes, then the install. Install opens for a camera once its own try worked, you marked it working and you sent its report. The same screen is the whole of **Arcane Lantern Setup**, a small edition of this app ([below](#the-setup-edition)).
-- **SD loader**: the loader's tools for maintainers: status, the probe, and in developer mode a try, install and remove with a typed card key. It also reads, from the camera's own log, why the camera restarted.
+- **Set up the loader**: the start-up loader in three steps: your camera, a try in the camera's RAM that a battery pull undoes, then the install. Install opens for a camera once its own try worked, you marked it working and you sent its report. The same screen is the whole of **Arcane Lantern Setup**, a small edition of this app ([below](#the-setup-edition)). After the steps it can read, from the camera's own log, why the camera restarted.
+- **SD loader**: the loader's tools for maintainers: status, the probe, and in developer mode a try, install and remove with a typed card key. It reads why the camera restarted, too.
 - **Pico**: flash a Raspberry Pi Pico 2 as a stand-alone hardware patcher, with wiring and battery-power guides.
 - **Support matrix, Updates, Sessions**: which feature works on which camera and firmware, catalogue updates from this repository, and a full log of every run.
 - **Reports**: after a run, say whether it worked; or report a problem or an idea from Sessions, Support or the command palette ([Reporting](#reporting)).
 
 Patches, camera data and menus come from the data catalogue in this repository ([catalogue/](catalogue/README.md)): the app ships it as one file, and a catalogue update will bring new patches without a new app.
 
-> **Status (0.3.2).** What reaches a camera today is the **start-up loader**, on the *Set up the loader* screen and in the Setup edition: your card key, a card made from the catalogue, a try in the camera's RAM, its report, and the install. It runs installed on one Alpha 7 IV and, by testers' reports, on one FX30, one FX3 and one ZV-E1; its RAM-only try has also run on testers' A7C II, A7R V, A7S III and FX6 cameras; on the other bodies it has passed the emulation only. Finding the camera and reading its model and firmware are real too. **Everything else is a preview on demo data**: applying RAM patches over USB, Card bundle, Keys, Pico, Updates. The camera's steps have run on Windows only; on macOS the app cannot take the camera's USB interface yet. [docs/STATUS.md](docs/STATUS.md) has the full account, and [docs/GUIDE.md](docs/GUIDE.md) walks through the loader's steps and the questions people ask first.
+> **Status (0.3.2).** What reaches a camera today is the **start-up loader**, on the *Set up the loader* screen and in the Setup edition: your card key, a card made from the catalogue, a try in the camera's RAM, its report, and the install. It runs installed on one Alpha 7 IV and, by testers' reports, on one FX30, one FX3 and one ZV-E1; its RAM-only try has also run on testers' A7C II, A7R V, A7S III, FX6 and A6700 cameras; on the other bodies it has passed the emulation only. Finding the camera and reading its model and firmware are real too. **Everything else is a preview on demo data**: applying RAM patches over USB, Card bundle, Keys, Pico, Updates. The camera's steps have run on Windows only; on macOS the app cannot take the camera's USB interface yet. [docs/STATUS.md](docs/STATUS.md) has the full account, and [docs/GUIDE.md](docs/GUIDE.md) walks through the loader's steps and the questions people ask first.
 
 ## Download
 
-Installers for Windows, macOS and Linux are on the [releases page](https://github.com/ArcaneLantern/arcane-lantern-patch-kit/releases), from 0.3.1 on (0.3.0 was tagged without any). There are two editions of the same program: **Arcane Lantern Setup**, the start-up loader's three steps and nothing else, which is the one to start with, and **Arcane Lantern Patch Kit**, every screen. The installers are not code-signed yet, so Windows and macOS warn about an unknown publisher; each release lists its files' SHA-256. [docs/GUIDE.md](docs/GUIDE.md) says what you need and what each step does.
+Installers for Windows, macOS and Linux are on the [releases page](https://github.com/ArcaneLantern/arcane-lantern-patch-kit/releases), from 0.3.1 on (0.3.0 was tagged without any). There are two editions of the same program: **Arcane Lantern Setup**, only the page with the start-up loader's three steps, which is the one to start with, and **Arcane Lantern Patch Kit**, every screen. The installers are not code-signed yet, so Windows and macOS warn about an unknown publisher; each release lists its files' SHA-256. [docs/GUIDE.md](docs/GUIDE.md) says what you need and what each step does.
 
 ## Build and run
 
@@ -112,7 +113,7 @@ The window title always shows the version (`Arcane Lantern Patch Kit 0.3.2`, `Ar
 
 ### The Setup edition
 
-One codebase, two builds. **Arcane Lantern Setup** holds the start-up loader's three steps and nothing else: no demo screen, no sidebar. `vite --mode setup` reads `apps/desktop/.env.setup` (`VITE_EDITION=setup`, `src/lib/edition.ts`), and `src-tauri/tauri.setup.conf.json` changes the full app's Tauri settings for it: its name, its own identifier (so the two install side by side) and its window. Both editions keep the card key in the full app's data folder, so either one signs cards for the same installed loader.
+One codebase, two builds. **Arcane Lantern Setup** is one page: the start-up loader's three steps, and "Why did the camera restart?" after them. No demo screen, no sidebar. `vite --mode setup` reads `apps/desktop/.env.setup` (`VITE_EDITION=setup`, `src/lib/edition.ts`), and `src-tauri/tauri.setup.conf.json` changes the full app's Tauri settings for it: its name, its own identifier (so the two install side by side) and its window. Both editions keep the card key in the full app's data folder, so either one signs cards for the same installed loader.
 
 ## Layout
 

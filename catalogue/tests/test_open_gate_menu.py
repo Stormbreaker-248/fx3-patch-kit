@@ -23,6 +23,7 @@ FEATURE = CATALOGUE / "features" / "open-gate-menu"
 sys.path.insert(0, str(FEATURE / "src"))
 
 import ogmenu as O  # noqa: E402
+import steps  # noqa: E402
 
 BODIES = {p.stem: O.load_body(p) for p in sorted((FEATURE / "src" / "bodies").glob("*.toml"))}
 PAGE = (FEATURE / "README.md").read_text(encoding="utf-8")
@@ -271,7 +272,8 @@ class BodyFiles(unittest.TestCase):
         chapter = re.search(r"(?m)^## The (.+): into open gate through playback$", PAGE)[1]
         self.assertEqual(set(re.split(", | and ", chapter)), {name_of(b) for b in by.values()})
         use = tomllib.loads((FEATURE / "feature.toml").read_text(encoding="utf-8"))["use"]
-        self.assertIn("%s: choose it in movie, open playback, go back" % chapter.replace(" and ", ", "), use)
+        self.assertIn("%s: in movie, then playback and back" % chapter.replace(" and ", ", "), use)
+        self.assertIn('If its name says "go to ...", go there and back.', use)                             # the title of a choice that waits (menu.c, title())
         [ran] = [r[3] for r in table("Body") if r[:2] == ["ZV-E10 II", "5.7K 3:2"]]                       # its clips need the size in place on stills
         self.assertIn("play them on a computer", ran)
 
@@ -398,7 +400,9 @@ class CameraFiles(unittest.TestCase):
     def test_the_labels_lie_in_the_tables_in_the_rows_order(self):
         for b in BODIES.values():
             for m, f in zip(cell_of(b)["target"]["modules"], b["families"].values()):
-                labels = b"".join(x.encode("ascii").ljust(O.LABEL_BYTES, b"\0") for x in ["Open Gate"] + [s["label"] for s in f["states"][1:]])
+                # behind the rows' texts, the title while a choice waits: it names the way that puts the choice in place
+                way = "thumbnails" if b["model"] == "ILME-FX6" else "playback" if b["model"] in ("ILME-FX3", "ILME-FX3A", "ZV-E10M2") else "stills"
+                labels = b"".join(x.encode("ascii").ljust(28, b"\0") for x in ["Open Gate"] + [s["label"] for s in f["states"][1:]] + ["Open Gate: go to " + way])
                 self.assertEqual(alloc(m, "data").count(labels), 1, m["name"])
 
     def test_only_the_page_s_and_the_steps_pointers_of_sony_s_are_changed(self):
@@ -411,6 +415,19 @@ class CameraFiles(unittest.TestCase):
                 got = {int(op["addr"], 16): int(op["old"]["off"], 16) for op in m["ops"] if op["op"] == "ptr" and op.get("file") == "appFw.so"}
                 self.assertEqual(set(got), {page[0]} | runs, m["name"])
                 self.assertEqual(got[page[0]], page[1], m["name"])
+
+    def test_the_mode_of_sony_s_step_is_read_at_its_whole_place(self):
+        """The step is an object of more than 0xf000 bytes, and Sony's code counts this field from 0xf000 on. With the second part alone the item saw no change of mode (issue 22)."""
+        for b in BODIES.values():
+            to = b["appfw"]["steps"]["mode_to"]
+            self.assertGreater(to, 0xF000, b["model"])
+            self.assertIn("mode_new", b["appfw"]["steps"], b["model"])
+            for m in cell_of(b)["target"]["modules"]:
+                code = alloc(m, "code")
+                w = struct.unpack("<%dI" % (len(code) // 4), code)
+                reads = lambda place: any(x & ~31 == 0x52800000 | place << 5 and any(y & ~31 == 0xB8606800 | (x & 31) << 16 for y in w[k + 1:k + 8]) for k, x in enumerate(w))
+                self.assertTrue(reads(to), m["name"])                    # mov wN, #mode_to; ...; ldr wM, [x0, xN]
+                self.assertFalse(reads(to & 0xFFF), m["name"])
 
 
 class MadeUp:
@@ -449,6 +466,21 @@ def made_up(tables=None, states=(), screen=None, **family):
 
 
 class Builder(unittest.TestCase):
+    def test_a_field_is_counted_from_the_start_of_the_object(self):
+        """steps.py follows the registers that point into the object a function was given, up to the place where a field is read."""
+        def follow(*code):
+            s = steps.Steps.__new__(steps.Steps)
+            s.u32 = lambda va: code[(va - 0x1000) // 4]
+            return s.object_registers(0x1000, 0x1000 + 4 * len(code))
+
+        keep, far, call = 0xAA0003F5, 0x91403EB3, 0x94000010          # mov x21, x0; add x19, x21, #0xf, lsl #12; bl
+        self.assertEqual(follow(keep, far, call), {21: 0, 19: 0xF000})
+        self.assertEqual(follow(keep, 0x910022B3), {21: 0, 19: 8})      # add x19, x21, #8
+        self.assertEqual(follow(keep, call, 0x91403C13), {21: 0})        # add x19, x0, ... after a call: x0 is another thing by then
+        self.assertEqual(follow(keep, far, 0xF9400AB3), {21: 0})         # ldr x19, [x21, #0x10]
+        self.assertEqual(follow(keep, far, 0xF9000AB3), {21: 0, 19: 0xF000})      # str x19, [x21, #0x10] leaves it as it is
+        self.assertEqual(follow(keep, far, 0x52800073), {21: 0})         # mov w19, #3
+
     def test_a_state_holds_the_camera_s_own_bytes_where_another_size_writes(self):
         F = made_up()
         off, wide, tall = ({key: img[k] for k, key in enumerate(F.order)} for img in F.img)

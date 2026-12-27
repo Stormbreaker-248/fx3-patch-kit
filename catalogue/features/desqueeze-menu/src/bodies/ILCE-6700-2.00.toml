@@ -17,8 +17,8 @@
 model = "ILCE-6700"
 firmware = "2.00"
 magic = 0x37365344                      # the block's first word ("DS67")
-design = "dsqmenu_a67_v2"
-design_build = "b335e4353293a2d6f8d6db26769953e0"
+design = "dsqmenu_a67_v3"
+design_build = "b77683a6b75923d6c84f77d35fb8a763"
 note = "This camera has no De-Squeeze Display of its own, so a hidden item takes the name: Setup, Finder/Monitor, right after Finder Color Temp. Nine choices: Off, and eight shapes of the finished picture. Movie (rear screen and viewfinder) and stills (HDMI too). It needs no other feature and stores no setting. With the Open Gate item on, Off gives back that item's full 3:2 preview. It is not offered for My Menu or a custom key. First ported to this body by Maximapple."
 
 [item]

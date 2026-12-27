@@ -4,7 +4,7 @@ Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern. Copyrigh
 
 Two steps for the A7R V, A7CR, A6700 and ZV-E10 II. Every size of the Open Gate menu item on these bodies carries them. They change the coprocessor's program in the camera's memory only. Nothing is saved.
 
-**Status: emulated on a PC. No camera has run them on these four bodies yet.** On the FX30 a routine of the same kind, by Maximapple, has run.
+**Status: emulated on a PC.** On two A6700s they were in place while testers recorded open gate from the menu (this repository, issues 41 and 43); neither tester says anything about bad pixels, so this shows only that the camera records with them in place. On the A7R V, A7CR and ZV-E10 II no camera has run them. On the FX30 a routine of the same kind, by Maximapple, has run.
 
 ## The problem
 

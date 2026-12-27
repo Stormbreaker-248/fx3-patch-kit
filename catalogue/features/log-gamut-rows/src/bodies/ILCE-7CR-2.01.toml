@@ -9,7 +9,7 @@
 model = "ILCE-7CR"
 firmware = "2.01"
 magic = 0x52435050                      # the block's first word ("PPCR")
-design = { block = "ppitems_blk_cr_v1", hook = "ppitems_cr_v1" }   # the two modules: the block, then the jumps through its slot
+design = { block = "ppitems_blk_cr_v2", hook = "ppitems_cr_v2" }   # the two modules: the block, then the jumps through its slot; v2: a new curve table is followed by a request to compute with it, and after a sleep the rows in use are put in again
 
 [appfw]
 data_delta = 0x10000
@@ -68,6 +68,9 @@ impl = 0x2ec9b8
 curve = 0xe09684                        # the S-Log3 source table, number 31, variant 6
 table_stride = 0x240                    # the distance between this number's variants
 tone_ptrs = 0x1107bfc                   # the pointer table's entries for variants 5 and 6
+curve_set = 0xad4de8                    # Sony's curve module: takes the inputs of this picture
+curve_calc = 0xad4f00                   # its compute step: on this body only when one of the inputs is not what it was
+kept = 0x206e3a4                        # one input as the module keeps it (a scene's number): changed after a new table, so that it computes again
 colour_item = 0x1794e60                 # where the colour item 0x02a4000d (0x7000 bytes) is in RAM
 sg3 = 0x179b59c                         # its S-Gamut3 and S-Gamut3.Cine tables (13 rows of 6 numbers)
 sg3c = 0x179b500

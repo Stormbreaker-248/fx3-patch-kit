@@ -8,7 +8,7 @@
 model = "ILCE-7M4"
 firmware = "6.02"
 magic = 0xc10ebb37                      # the block's first word
-design = { block = "ppitems_blk_v4", hook = "ppitems_v4" }   # the two modules: the block, then the jumps through its slot
+design = { block = "ppitems_blk_v5", hook = "ppitems_v5" }   # the two modules: the block, then the jumps through its slot; v5: after a sleep the rows in use are put in again
 
 [appfw]
 data_delta = 0x10000
@@ -69,6 +69,8 @@ impl = 0x2d1158
 curve = 0xcb4cf0                        # the S-Log3 source table, number 31, variant 6
 table_stride = 0x23c                    # the distance between this number's variants
 tone_ptrs = 0xfbbdf0                    # the pointer table's entries for variants 5 and 6
+curve_set = 0x9cf936                    # Sony's curve module: takes the inputs of this picture
+curve_calc = 0x9cf9b2                   # its compute step: on this body it computes the curve at every picture
 colour_item = 0x122c918                 # where the colour item 0x02a4000d (0x7000 bytes) is in RAM
 sg3 = 0x1233054                         # its S-Gamut3 and S-Gamut3.Cine tables (13 rows of 6 numbers)
 sg3c = 0x1232fb8

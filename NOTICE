@@ -242,8 +242,8 @@ rep_boot_controller::init from Maximapple's reading of each firmware's
 appFw.so, and their test. Erlla/sony-a7m4-custom-firmware
 (https://github.com/Erlla/sony-a7m4-custom-firmware,
 methods/13-suppress-ntsc-pal-popup, GPL-3.0) published the same change for the
-A7 IV before it. The emulator run in its src/ folder and its texts are Arcane
-Lantern's.
+A7 IV before it, and Maximapple's idea started from there. The emulator run in
+its src/ folder and its texts are Arcane Lantern's.
 
 The level on the histogram screen
 (catalogue/features/histogram-level-overlay/ and its 12 camera files) is by
@@ -402,7 +402,8 @@ ProjectFaceroll (fx3-open-gate-test, pull request 3: steps put in place with the
 camera left in Movie) and Titu63, who went through playback and recorded every
 time, on NTSC and PAL (issue 15 there); SamuelAleks and Titu63 also reported the
 restarts on the way from a still mode (issues 15 and 30 there), and
-Stormbreaker-248 those of the menu item (this repository, issue 22); ImweBa and
+Stormbreaker-248 those of the menu item (this repository, issue 22), and later
+the first clips by the new way; ImweBa and
 Sanm7r reported from FX3As, and sizzune from one with ImweBa's own loader
 (https://github.com/ImweBa/fx3a-open-gate, issue 5). VariadAgency ported open
 gate to the ZV-E10 II on their own and showed that one records with it
@@ -413,6 +414,15 @@ restart stays away with SteadyShot Off
 (https://github.com/SonyHax/fx3-open-gate-research, MIT licence, copyright
 SonyHax); none of their code or data is here. The rule and the code are Arcane
 Lantern's.
+Stormbreaker-248 found on their FX3, and in its program, that the item read the
+mode of Sony's step at a wrong place, and corrected it (this repository, issue
+22; https://github.com/Stormbreaker-248/fx3-patch-kit, commit 13b56bf,
+GPL-3.0). From that commit come the FX3's place and, in src/steps.py and
+src/emu_block.py of the Open Gate item, the check that follows the step's
+register and the step's true length. The other twelve places and the second
+check are Arcane Lantern's; Maximapple read the same 13 places on their own, and
+turbojosh22 the FX30's, who also ran the correction there (this repository,
+issue 44).
 The camera's own stop behind the ZV-E10 II's restarts was read in its program
 by jeromykovatana and donisioloswijk122-oss (zve10ii-open-gate-test, issue 3)
 and by preston-inter (issue 9 there). Maximapple found the same stop in the
@@ -462,3 +472,9 @@ fx3-open-gate-test 31, a6700-open-gate-test 27, a7rv-open-gate-test 7).
 Copyright (C) 2026 Maximapple, licensed under GPL-3.0-only as it was
 contributed. The places on the A7CR were found with Arcane Lantern's research
 tools.
+
+The Log and gamut rows (catalogue/features/log-gamut-rows/ and its camera
+files) are Arcane Lantern's own code. Maximapple found that their block did not
+notice when the camera's image processor starts anew after a sleep, from a
+counter that cheilladalv-commits had seen in the clips of their A7C II (this
+repository, issue 32); the correction is written here.

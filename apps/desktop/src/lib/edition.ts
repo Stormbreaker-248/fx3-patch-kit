@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 
-// Which build this is. One codebase, two builds: the full app (every screen) and the Setup edition (the start-up
-// loader's three steps and nothing else: no demo screen). `vite --mode setup` reads .env.setup, which sets VITE_EDITION.
+// Which build this is. One codebase, two builds: the full app (every screen) and the Setup edition (one page,
+// pages/SetupPage.tsx, with the start-up loader's three steps: no demo screen). `vite --mode setup` reads .env.setup,
+// which sets VITE_EDITION.
 
 import { VERSION } from "@/build";
 

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Maximapple
+# The idea, on the A7 IV, is from Erlla/sony-a7m4-custom-firmware (methods/13-suppress-ntsc-pal-popup, GPL-3.0); see NOTICE.
 """Suppress the Running in NTSC / Running in PAL boot modal popups in appFw.so."""
 
 import struct

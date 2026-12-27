@@ -50,11 +50,13 @@ node tools/alext/alext.mjs keygen <a folder outside the repository>/release.key
    The version is also in words in the README's status line and its Download section, in [STATUS.md](STATUS.md) and in
    [GUIDE.md](GUIDE.md) ("Get the app"): read those four places again.
 3. **Testers.** Run [desktop-build.yml](../.github/workflows/desktop-build.yml) by hand (Actions, "Run workflow"): it keeps each
-   system's installers and checksums as the run's artifact for 30 days. Testers on several bodies use the Setup edition: the
-   camera, a RAM-only try with a card it wrote, the report. A test build needs no signature, and stops on one that belongs to another
-   catalogue: take an older `apps/desktop/release/catalogue.json.sig` off that branch first. The app then shows its catalogue as
-   unsigned. A try's report goes in as the loader's result for that body, never as a feature's run record
-   ([catalogue/README.md](../catalogue/README.md#commands)); a feature's status changes only through its own run records.
+   system's installers and checksums as the run's artifact for 30 days. If the app has changed since testers got a build of the
+   same version, give it a new build id first: a report names the id, and nothing else tells the two builds apart. Testers on
+   several bodies use the Setup edition: the camera, a RAM-only try with a card it wrote, the report. A test build needs no
+   signature, and stops on one that belongs to another catalogue: take an older `apps/desktop/release/catalogue.json.sig` off that
+   branch first. The app then shows its catalogue as unsigned. A try's report goes in as the loader's result for that body, never
+   as a feature's run record ([catalogue/README.md](../catalogue/README.md#commands)); a feature's status changes only through its
+   own run records.
 4. **Sign the catalogue file**, on the maintainer's computer, from the commit to be tagged:
 
    ```sh

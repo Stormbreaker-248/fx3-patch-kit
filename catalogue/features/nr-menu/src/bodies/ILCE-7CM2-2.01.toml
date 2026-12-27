@@ -8,7 +8,7 @@
 model = "ILCE-7CM2"
 firmware = "2.01"
 magic = 0x3143524e                      # "NRC1"
-design = "nrsw_c2_v3"
+design = "nrsw_c2_v4"
 
 [switch.temporal]                       # cmp r2, #3 -> movs r2, #1
 at = 0x4be6be
