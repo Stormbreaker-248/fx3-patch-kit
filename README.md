@@ -4,8 +4,8 @@
 It is not made, approved or supported by Arcane Lantern.** It stays GPL-3.0-only with the additional terms in [NOTICE](NOTICE); every
 file keeps its copyright header. The original project: https://github.com/ArcaneLantern/arcane-lantern-patch-kit
 
-**Version 0.3.2-2**, a test build for the Sony FX3 (ILME-FX3) on firmware 7.02. The number reads: Arcane Lantern's version 0.3.2, our second
-set of changes on it. It holds their 0.3.2 as of commit 709800d (27 December 2026), before its release, and everything our 0.3.2-1 had.
+**Version 0.3.2-3**, a test build for the Sony FX3 (ILME-FX3) on firmware 7.02. The number reads: Arcane Lantern's version 0.3.2, our third
+set of changes on it. It holds their 0.3.2 as of commit 709800d (27 December 2026), before its release, and everything our 0.3.2-2 had.
 
 ## What is different from Arcane Lantern's version
 
@@ -13,7 +13,7 @@ set of changes on it. It holds their 0.3.2 as of commit 709800d (27 December 202
 |---|---|---|---|
 | **Third-party battery warning on the FX3** | stays, on purpose | can be skipped | see the next two rows |
 | **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Not run again with 0.3.2-1 or 0.3.2-2 yet |
-| **Battery percentage from the card on the FX3** | `third-party-battery-pct`: percentage on every screen, the warning stays | `third-party-battery` instead: percentage beside Sony's icon, warning skipped | Computer and emulator only as a card feature. OEM Style and Custom Style are not card features yet |
+| **Battery display from the card on the FX3** | `third-party-battery-pct`: percentage on every screen, the warning stays | `third-party-battery` instead: Custom Style, the percentage inside the battery in stills, movie, playback and menus, warning skipped | The same bytes ran on an FX3 over USB. From a card: computer only, not run on a camera yet |
 | **`tools/fx3diag/`** | not there | a read-only diagnosis library for testers | Ran on an FX3 |
 | **`tools/uxcpics/`** | not there | lists the pictures in a camera's own `image_*.uxc` files | Runs on the computer, reads only |
 | **Set up the loader** screen | | names the steps on the camera for the install, and asks for the card's folder every time | Used on an FX3 |

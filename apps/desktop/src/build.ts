@@ -6,13 +6,13 @@
 export const PRODUCT = "FX3 Patch Kit Test";
 
 /** App version; the same value is in package.json, Cargo.toml and tauri.conf.json. */
-export const VERSION = "0.3.2-2";
+export const VERSION = "0.3.2-3";
 
 /**
  * The interface's build id. The core carries the same id (`src-tauri/src/build_id.rs`); the window warns when they differ and
  * `npm run check` fails when the two files disagree. Change both together, never one.
  */
-export const BUILD_ID = "b6f40b9952257abc00fd3e46fa04c053";
+export const BUILD_ID = "6367f139ca481c5ed85e2e29e98015d5";
 
 export const HOME_URL = "https://github.com/ArcaneLantern";
 /** Local change: this modified version's own repository (its source, its reports). The original is UPSTREAM_URL. */
