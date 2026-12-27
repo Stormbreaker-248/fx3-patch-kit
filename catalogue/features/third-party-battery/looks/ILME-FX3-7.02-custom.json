@@ -1,12 +1,12 @@
 {
- "design": "battpct_custom_fx3_v1",
+ "design": "battpct_custom_fx3_v2",
  "design_build": null,
- "from": "apps/desktop/src-tauri/ram: battpct_fx3_v1 (Maximapple, fx3-open-gate-test PR #34), battpct_gallery_fx3_v1 and battpct_inside_fx3_v3",
+ "from": "apps/desktop/src-tauri/ram: battpct_fx3_v1 (Maximapple, fx3-open-gate-test PR #34), battpct_gallery_fx3_v1 and battpct_inside_fx3_v4",
  "core_api_min": 1,
  "allocs": [],
  "modules": [
   {
-   "name": "battpct_custom_fx3_v1",
+   "name": "battpct_custom_fx3_v2",
    "kind": "app-code",
    "ops": [
     {
@@ -301,14 +301,14 @@
      "space": "app",
      "file": "appFw.so",
      "addr": "0x26c33c0",
-     "new": "5000001461fe81b94100003541008052c0035fd681fe81b9fcffff1764fe81b94400003544008052c0035fd660fe81b94000003540008052c0035fd664ee81b965fe41b9c500003765f241b985000034450080529f00056b84b0851ac0035fd6e0179f1a614640b94100003720008052c0035fd6"
+     "new": "5000001461fe81b94100003541008052c0035fd681fe81b9fcffff1764fe81b94400003544008052c0035fd660fe81b94000003540008052c0035fd664ee81b965fe41b9c500003765f241b985000034450080529f00056b84b0851ac0035fd6e0179f1a614640b94100003720008052c0035fd6217864b862fe41b94200003721040051c0035fd6"
     },
     {
      "op": "write",
      "space": "app",
      "file": "appFw.so",
      "addr": "0x26c346c",
-     "new": "d1ffff17866a61b865fe41b9a5000037c604005165f241b945000034c6140051c0035fd662fe41b95f000072e2179f1a421c0853025400b9c0035fd6217864b862fe41b94200003721040051c0035fd6a06b40f9613e4839c10000340100407921041f320100007961a2815201040079c0035fd6"
+     "new": "d1ffff17866a61b865fe41b9a5000037c604005165f241b945000034c6140051c0035fd6a06b40f961ea41b922319c528240a0723f00026b0102005461fe41b942039452e240a0723f00026b61010054610642b9c2048c52c240a0723f00026bc10000540100407921041f320100007961a2815201040079c0035fd6"
     },
     {
      "op": "write",
@@ -356,15 +356,8 @@
      "op": "write",
      "space": "app",
      "file": "appFw.so",
-     "addr": "0x1734a00",
-     "new": "a43a3e94"
-    },
-    {
-     "op": "write",
-     "space": "app",
-     "file": "appFw.so",
      "addr": "0x1734a24",
-     "new": "a13a3e94"
+     "new": "843a3e94"
     },
     {
      "op": "write",
@@ -392,7 +385,7 @@
      "space": "app",
      "file": "appFw.so",
      "addr": "0x1778468",
-     "new": "152c3d94"
+     "new": "0a2c3d94"
     },
     {
      "op": "write",
@@ -404,5 +397,5 @@
    ]
   }
  ],
- "note": "Local change: the places of the Battery Warning Patch over USB, Custom Style, as one card module (styles.py). The same bytes ran on an FX3 over USB on 2026-12-23; from a card they have not run yet."
+ "note": "Local change: the places of the Battery Warning Patch over USB, Custom Style, as one card module (styles.py). Its v1 ran on an FX3 from a card, in RAM, on 2026-12-27: the display is right, menu texts became small; v2 puts that right and has not run on a camera yet."
 }

@@ -17,7 +17,7 @@
 //!   repository's battpct_gallery_fx3_v1 (libraries g36 to g38, the same three levels), which covers playback and the menus'
 //!   headers, and battpct_beside_fx3_v1 (o36 to o38) for the look: in movie, playback and menus Sony's small icon.
 //! - Battery Warning Patch - Custom Style: a smaller number inside Sony's battery frame, while charging too. The first two
-//!   designs and battpct_inside_fx3_v3 (libraries i36 to i38) for the look.
+//!   designs and battpct_inside_fx3_v4 (libraries i36 to i38) for the look.
 //!
 //! No two designs share a place, and every action goes over all four, so neither patch needs the other: an apply ends with
 //! the picked one whichever was there before, and a put back of either leaves only the firmware's own bytes. How the designs
@@ -71,7 +71,7 @@ const GALLERY: &str = "battpct_gallery_fx3_v1";
 /// The OEM Style's look in movie, playback and menus.
 const OEM: &str = "battpct_beside_fx3_v1";
 /// The Custom Style's look.
-const CUSTOM: &str = "battpct_inside_fx3_v3";
+const CUSTOM: &str = "battpct_inside_fx3_v4";
 
 const CHECK: Lib = Lib {
     name: "check",

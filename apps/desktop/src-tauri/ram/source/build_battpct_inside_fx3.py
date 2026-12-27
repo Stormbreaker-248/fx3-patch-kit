@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 # Local addition (2026-12-23), not in Arcane Lantern's original. Based on Arcane Lantern's work: the FX3 kit's helper
 # readcheck.c, and the layout of its build_battpct_fx3.py by Maximapple.
-"""The look of Battery Warning Patch - Custom Style: a smaller percentage inside Sony's own battery frame (design battpct_inside_fx3_v3).
+"""The look of Battery Warning Patch - Custom Style: a smaller percentage inside Sony's own battery frame (design battpct_inside_fx3_v4).
 
 Goes on top of battpct_fx3_v1 and battpct_gallery_fx3_v1 and shares none of their places. ILME-FX3 7.02, appFw.so, first segment only.
 
@@ -17,9 +17,12 @@ no picture is changed. So that all of them look the same, every display of an ev
   - has its number's box moved over the frame's free inside (50 wide without a plug, 40 with it), and the number centred in it:
     Sony's wide frame puts the number at the right (text style 0x2066027), and the style before it, 0x2066026, is the centred one
     (lang_cmn.uxc: horizontal alignment 2 and 1);
-  - has its number drawn smaller, so that "100%" stays inside: the draw function marks the number's text (the unused byte 0x20f
-    of view_string, which it writes at every update), and view_string adds height and width to the font attribute it makes
-    itself and merges last, for a marked text only. These are the two fields that setFontSize and its neighbour set.
+  - has its number drawn smaller, so that "100%" stays inside: view_string adds height and width to the font attribute it makes
+    itself and merges last, for the battery's number only. These are the two fields that setFontSize and its neighbour set.
+    The number is known by three fields every text has: the percent text 0x204e189, the style 0x207a01a of Sony's wide frame, and
+    the centred alignment, which only this design gives that style. Until v3 a mark in byte 0x20f of view_string said it. Sony's
+    code leaves that byte unset in many texts, so whatever stood in the memory before could make a menu's text small, too: seen
+    on an FX3 on 27 December 2026.
 
 Playback and the menus' headers have a view_battery of size 2 through battpct_gallery_fx3_v1, so all of this holds there too;
 one more place, at the end of their translator, keeps their number while plugged in.
@@ -36,11 +39,12 @@ import hashlib
 import struct
 import sys
 
-DESIGN = "battpct_inside_fx3_v3"
+DESIGN = "battpct_inside_fx3_v4"
 APPFW_SHA256 = "545c5053a74e04ffbf2bbaaf80f558092dd545ed2298b2395ca547dbba58290f"
 # The assert blocks (first word, end) and where each goes on.
 ROOMS = [(0x26C33C0, 0x26C344C, 0x26C3500), (0x26C346C, 0x26C34F8, 0x26C33B0), (0x2129628, 0x21296B4, 0x21295D4)]
 SIZE, PLUG, LEVEL = 0x1FC, 0x1F0, 0x1EC  # view_battery's fields; its param area starts at +0x1b8
+PERCENT, STYLE, CENTRED = 0x204E189, 0x207A01A, 0x2066026  # the number's text, style and alignment: view_string +0x1e8, +0x1fc, +0x204
 FONT_H, FONT_W = 19, 13  # Sony's own number in this frame: 24 high, 18 wide
 LEFT, LEFT_PLUG = 1, 5  # the number's way to the left, and the further way while plugged
 
@@ -60,7 +64,6 @@ def sub(rd, imm): return 0x51000000 | imm << 10 | rd << 5 | rd
 
 CSET_W0_EQ = 0x1A9F17E0
 LDR_W6_RECT = 0xB8616A86  # ldr w6, [x20, x1]
-STR_WZR_54 = 0xB900541F  # str wzr, [x0, #0x54]
 LDR_W1_PLACE = 0xB8647821  # ldr w1, [x1, x4, lsl #2]
 LDR_X0_ATTR = 0xF9406BA0  # ldr x0, [x29, #0xd0]
 
@@ -95,25 +98,24 @@ def routines():
     # Whether the number is shown: as stock (not while plugged), but always for an even size display. x19 is the param area.
     at["number"] = s = here()
     w += [CSET_W0_EQ, ldr_w(1, 19, SIZE - 0x1B8), tbnz0(1, s + 8, s + 16), mov(0, 1), RET]
+    # The number's alignment: the frame's own style, and for an even size display the centred one before it.
+    at["centre"] = s = here()
+    w += [LDR_W1_PLACE, ldr_w(2, 19, SIZE), tbnz0(2, s + 8, s + 16), sub(1, 1), RET]
     w, here = room(1)
     # The number's left edge.
     at["left"] = s = here()
     end = s + 28
     w += [LDR_W6_RECT, ldr_w(5, 19, SIZE), tbnz0(5, s + 8, end), sub(6, LEFT), ldr_w(5, 19, PLUG), cbz(5, s + 20, end),
           sub(6, LEFT_PLUG), RET]
-    # The mark: byte 0x57 of the text's param area, 1 for an even size display and 0 (stock) for any other.
-    at["mark"] = here()
-    w += [ldr_w(2, 19, SIZE), 0x7200005F, 0x1A9F17E2, 0x53081C42, 0xB9005402, RET]
-    # tst w2, #1; cset w2, eq; lsl w2, w2, #24; str w2, [x0, #0x54]
-    # The number's alignment: the frame's own style, and for an even size display the centred one before it.
-    at["centre"] = s = here()
-    w += [LDR_W1_PLACE, ldr_w(2, 19, SIZE), tbnz0(2, s + 8, s + 16), sub(1, 1), RET]
-    # The font of a marked text: height and width, and the two flags that say they are given.
+    # The font of the battery's number: height and width, and the two flags that say they are given. x1 and x2 are free there.
     at["font"] = s = here()
-    end = s + 32
-    w += [LDR_X0_ATTR, 0x39483E61, cbz(1, s + 8, end), 0x79400001, 0x321F0421, 0x79000001, mov(1, FONT_W << 8 | FONT_H),
-          0x79000401, RET]
-    # ldrb w1, [x19, #0x20f]; ldrh w1, [x0]; orr w1, w1, #6; strh w1, [x0]; mov; strh w1, [x0, #2]
+    end = s + 21 * 4
+    w.append(LDR_X0_ATTR)
+    for field, value in ((0x1E8, PERCENT), (0x1FC, STYLE), (0x204, CENTRED)):
+        w += [ldr_w(1, 19, field), mov(2, value & 0xFFFF), 0x72A00002 | value >> 16 << 5, 0x6B02003F]  # movk w2, lsl #16; cmp w1, w2
+        w.append(0x54000001 | rel(here(), end, 19) << 5)  # b.ne end
+    w += [0x79400001, 0x321F0421, 0x79000001, mov(1, FONT_W << 8 | FONT_H), 0x79000401, RET]
+    # ldrh w1, [x0]; orr w1, w1, #6; strh w1, [x0]; mov; strh w1, [x0, #2]
     # Playback and menus: the number while plugged in too, wherever the display shows and the percentage is known.
     from build_battpct_gallery_fx3 import is_battery
     w, here = room(2)
@@ -135,12 +137,11 @@ CALLS = [
     (0x173491C, ldrsw(1, 19, SIZE), "x1_19", "the number's place and size"),
     (0x1734948, LDR_W6_RECT, "left", "the number's left edge"),
     (0x17349D0, ldrsw(4, 19, SIZE), "x4_19", "the number's style"),
-    (0x1734A00, STR_WZR_54, "mark", "the number's mark"),
     (0x1734A24, LDR_W1_PLACE, "centre", "the number's alignment"),
     (0x1734AA8, ldrsw(0, 19, SIZE), "x0_19", "the icon's picture"),
     (0x1734AD4, ldrsw(4, 19, LEVEL), "level", "the icon's level"),
     (0x26C33A4, CSET_W0_EQ, "number", "the number while plugged"),
-    (0x1778468, LDR_X0_ATTR, "font", "a marked text's font"),
+    (0x1778468, LDR_X0_ATTR, "font", "the number's font"),
     (0x26C3014, 0xA9425BF5, "keep", "playback's number while plugged"),
 ]
 GUARDS = [

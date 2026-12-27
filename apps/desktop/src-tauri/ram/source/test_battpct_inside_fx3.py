@@ -51,7 +51,7 @@ def lib(name, mem):
 
 # ---- the libraries -------------------------------------------------------------------------------------------------------
 text = design.header(STOCK)
-assert text == (HERE / "expected_pb_battpct_inside_fx3_v3.h").read_text(encoding="utf8")
+assert text == (HERE / "expected_pb_battpct_inside_fx3_v4.h").read_text(encoding="utf8")
 
 assert gallery.header(STOCK) == (HERE / "expected_pb_battpct_gallery_fx3_v1.h").read_text(encoding="utf8")
 assert beside.header(STOCK) == (HERE / "expected_pb_battpct_beside_fx3_v1.h").read_text(encoding="utf8")
@@ -218,13 +218,15 @@ class Camera:
         i32 = lambda k, o: struct.unpack_from("<i", area[k], o)[0]
         return {"box": tuple(self.box), "slot": i32(0, 0x3C) & 0xFFFFFFFF, "icon": i32(1, 0x3C) & 0xFFFFFFFF, "raw": area,
                 "icon_at": tuple(i32(1, o) for o in (0x18, 0x1C, 0x20, 0x24)), "number": i32(2, 0x58 + 0x108), "shown": area[2][0x2C],
-                "number_at": tuple(i32(2, o) for o in (0x18, 0x1C, 0x20, 0x24)), "style": i32(2, 0x44), "place": i32(2, 0x4C), "mark": area[2][0x57]}
+                "number_at": tuple(i32(2, o) for o in (0x18, 0x1C, 0x20, 0x24)), "style": i32(2, 0x44), "place": i32(2, 0x4C), "text": i32(2, 0x30)}
 
-    def font(self, mark):
-        """view_string's lines from setEllipsis to createFont, with a text that has this mark: the attribute it makes."""
+    def font(self, fields=(design.PERCENT, design.STYLE, design.CENTRED), rest=0):
+        """view_string's lines from setEllipsis to createFont, with a text of these fields and `rest` in every byte Sony may leave unset: the
+        attribute it makes."""
         u = self.u
-        u.mem_write(W, bytes(0x1800))
-        u.mem_write(W + 0x20F, bytes([mark]))
+        u.mem_write(W, bytes([rest]) * 0x1800)
+        for at, value in zip((0x1E8, 0x1FC, 0x204), fields):
+            u.mem_write(W + at, struct.pack("<I", value))
         frame = STACK + 0x4000
         u.mem_write(frame + 0xD0, struct.pack("<Q", ATTR))
         u.mem_write(ATTR, struct.pack("<HBB", 0x80, 0, 0) + bytes(12))
@@ -255,13 +257,14 @@ def display(plug):
         assert v["shown"] == (1 if percent > 0 and mode == 2 else 0) and v["number"] == percent
         x, y, w, h = v["number_at"]
         assert (y, w, h) == (0, 50, 32) and x + w // 2 == (43 if plug else 48)
-        assert (v["style"], v["place"], v["mark"]) == (0x207A01A, 0x2066026, 1)  # 0x2066026: centred
+        assert (v["style"], v["place"], v["text"]) == (0x207A01A, 0x2066026, 0x204E189)  # 0x2066026: centred
         n += 3
     # Without a look: movie's wide display has the percentage too, in Sony's own look, and stock has none.
     assert one.show(97, 0, 2)["shown"] == 1 and stock.show(97, 0, 2)["shown"] == 0
-    assert one.show(97, 0, 2)["mark"] == 0
+    assert one.show(97, 0, 2)["place"] == 0x2066027  # not centred, so not the small number
+    assert all(two.show(97, 0, size)["place"] != 0x2066026 for size in (1, 3))
     old = one.show(97, 0, 0)
-    assert (old["icon"], old["number_at"], old["mark"]) == (0x200001C, (61, 0, 58, 36), 0)
+    assert (old["icon"], old["number_at"]) == (0x200001C, (61, 0, 58, 36))
     assert stock.show(97, 1, 0)["shown"] == 0
     print(f"battery display, {'with' if plug else 'without'} the cable: ok ({n} states)")
 
@@ -297,8 +300,13 @@ def aside():
 
 def font():
     one, two = Camera(V1), Camera(BOTH)
-    assert two.font(1) == (0x86, design.FONT_H, design.FONT_W) and two.font(0) == one.font(0) == one.font(1) == (0x80, 0, 0)
-    print("font: ok, only a marked text is changed")
+    number, stock = (design.PERCENT, design.STYLE, design.CENTRED), (0x80, 0, 0)
+    for rest in (0, 1, 0xA5, 0xFF):  # what stood in the memory before says nothing (v3 took a rest in one byte for its own mark)
+        assert two.font(number, rest) == (0x86, design.FONT_H, design.FONT_W) and one.font(number, rest) == stock
+        for k in range(3):
+            for other in (0, number[k] + 1, number[k] - 1, number[k] ^ 0x10000, 0xFFFFFFFF):
+                assert two.font(number[:k] + (other,) + number[k + 1:], rest) == stock
+    print("font: ok, only the battery's number is changed, whatever the unset bytes hold")
 
 
 # ---- playback and the menus' headers -------------------------------------------------------------------------------------

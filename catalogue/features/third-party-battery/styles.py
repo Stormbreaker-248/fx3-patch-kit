@@ -3,7 +3,7 @@
 # Local addition (FX3 Patch Kit, 2026-12-27), not in Arcane Lantern's original. Based on Arcane Lantern's work.
 """The inputs of this feature for one of the two looks, made from the designs of the battery patches over USB (apps/desktop/src-tauri/ram).
 
-battpct_fx3_v1 (Maximapple's), battpct_gallery_fx3_v1 and one look, battpct_inside_fx3_v3 (custom) or battpct_beside_fx3_v1 (oem), become one
+battpct_fx3_v1 (Maximapple's), battpct_gallery_fx3_v1 and one look, battpct_inside_fx3_v4 (custom) or battpct_beside_fx3_v1 (oem), become one
 card module: every guard first, then each design's writes in its own order (its routines before the calls to them).
 
     python catalogue/features/third-party-battery/styles.py custom|oem <appFw.so> <current third-party-battery.json> <inputs.json to write>
@@ -46,13 +46,14 @@ def ops_of(look, raw):
 def main(look, appfw, current, out):
     raw = Path(appfw).read_bytes()
     inputs = json.loads(Path(current).read_text(encoding="utf-8"))["inputs"]
-    name = "battpct_%s_fx3_v1" % look
+    name = {"custom": "battpct_custom_fx3_v2", "oem": "battpct_oem_fx3_v1"}[look]
     inputs.update({
         "design": name, "design_build": None,
         "from": "apps/desktop/src-tauri/ram: battpct_fx3_v1 (Maximapple, fx3-open-gate-test PR #34), battpct_gallery_fx3_v1 and %s" % LOOKS[look].DESIGN,
         "modules": [{"name": name, "kind": "app-code", "ops": ops_of(look, raw)}],
-        "note": "Local change: the places of the Battery Warning Patch over USB, %s Style, as one card module (styles.py). The same bytes ran on an "
-                "FX3 over USB on 2026-12-23; from a card they have not run yet." % {"custom": "Custom", "oem": "OEM"}[look]})
+        "note": "Local change: the places of the Battery Warning Patch over USB, %s Style, as one card module (styles.py). %s" % {
+            "custom": ("Custom", "Its v1 ran on an FX3 from a card, in RAM, on 2026-12-27: the display is right, menu texts became small; v2 puts that right and has not run on a camera yet."),
+            "oem": ("OEM", "The same bytes ran on an FX3 over USB on 2026-12-23; from a card they have not run yet.")}[look]})
     Path(out).write_text(json.dumps(inputs, indent=1) + "\n", encoding="utf-8", newline="\n")
     n = inputs["modules"][0]["ops"]
     print(name, sum(o["op"] == "guard" for o in n), "guards,", sum(o["op"] == "write" for o in n), "writes")

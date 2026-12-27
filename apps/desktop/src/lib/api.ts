@@ -310,7 +310,7 @@ export function startLoaderJob(
  */
 export function startRamPatch(req: { action: RamAction; style: RamStyle; model: string; firmware: string }): boolean {
   if (!isTauri()) return false;
-  const about: RunAbout = { camera: currentCamera(), choice: `${RAM_NAME[req.style]} (battpct_fx3_v1, battpct_gallery_fx3_v1${req.style === "custom" ? ", battpct_inside_fx3_v3" : ""})`, route: "usb-kit" };
+  const about: RunAbout = { camera: currentCamera(), choice: `${RAM_NAME[req.style]} (battpct_fx3_v1, battpct_gallery_fx3_v1${req.style === "custom" ? ", battpct_inside_fx3_v4" : ""})`, route: "usb-kit" };
   return useRun.getState().start({ title: ramTitle(req.style, req.action), mode: req.action === "check" ? "verify" : "apply", steps: RAM_STEPS[req.style][req.action], about, journal: true }, ramRunner(req));
 }
 

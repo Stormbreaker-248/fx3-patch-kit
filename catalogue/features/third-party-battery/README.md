@@ -10,8 +10,10 @@ With a battery the camera doesn't count as genuine, it keeps showing the battery
 battery caution message (`0x3c3`). The camera's own checks of the battery are otherwise unchanged: use batteries you trust.
 
 **Version 2 (2026-12-27): the looks of the battery patches over USB, from a card.** The feature now holds everything the *Battery Warning Patch -
-Custom Style* writes: `battpct_fx3_v1`, `battpct_gallery_fx3_v1` and `battpct_inside_fx3_v3` as one module, 31 guards and 25 writes. The camera's memory
-is byte for byte the same as with that patch, which ran on an FX3 over USB on 23 December 2026. From a card it has not run on a camera yet.
+Custom Style* writes: `battpct_fx3_v1`, `battpct_gallery_fx3_v1` and `battpct_inside_fx3_v4` as one module, 31 guards and 24 writes. The camera's memory
+is byte for byte the same as with that patch, whose v3 look ran on an FX3 over USB on 23 December 2026 and from a card, in RAM, on
+27 December 2026: the display was right in stills, movie and playback, but texts in the menu's side pages became small. `battpct_custom_fx3_v2` with
+the v4 look puts that right. It has not run on a camera yet.
 OEM Style is ready as well (`looks/`), but one catalogue holds one of the two: both write the same places. [`styles.py`](styles.py) makes
 either from the patches' own sources, whose pages say what each place does: [ram/README.md](../../../apps/desktop/src-tauri/ram/README.md).
 
