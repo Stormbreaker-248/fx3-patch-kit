@@ -1274,7 +1274,11 @@ u32 og_page_vis(void)
 #define TRIES ((volatile u32 *)(H.data + 0x3f8))
 #define CAME ((volatile u32 *)(H.data + 0x3e8))
 #ifdef DETOUR
-_Static_assert(FROM_PLAYBACK && sizeof(struct data) <= 0x3e4, "the detour is for the way in from playback, and its word is behind the data");
+_Static_assert(FROM_PLAYBACK && sizeof(struct data) <= 0x3c4, "the detour is for the way in from playback, and its words are behind the data");
+/* +0x3c4: the last eight choices, one word each at place commits & 7, for a reader of the data page: bits 0-3 the state chosen (0xf: no row), 4-7 its
+ * error, 8-11 the state in place then, 12-14 the mode asked for, 15-17 the mode in place, 18-20 the option asked for and 21-23 in place (7: more),
+ * 24-26 `stage` before and 27-29 after, 30: a detour was due; bit 31 always. */
+#define CHOICES ((volatile u32 *)(H.data + 0x3c4))
 #define STAGE ((volatile u32 *)(H.data + 0x3e4))
 enum { NO_DETOUR, OUT_ASKED, BACK_ASKED, ONCE_MORE };
 typedef void (*ask_t)(void);
@@ -1324,7 +1328,10 @@ static void title(void)
     volatile struct data *d = DATA();
     u8 *desc = (u8 *)(H.data + DESC_OFF);
     if (!d->inst) return;
-    const u32 id = sysmode() == 3u && d->want && wanted() != d->last ? d->wid : d->tid;
+    u32 id = sysmode() == 3u && d->want && wanted() != d->last ? d->wid : d->tid;
+#ifdef DETOUR
+    if (*STAGE != NO_DETOUR) id = d->tid;                               /* the camera is on its way by itself: nowhere to go for the person */
+#endif
     put32(desc + 0x00, id);
     put32(desc + DESC_HELP_AT, id);
 }
@@ -1512,7 +1519,9 @@ static u32 commit_core(u32 alias, u32 *tp)
     if (r == E_OK) *TRIES = 0;
     d->err = r;
     leave();
-    title();
+#ifndef DETOUR
+    title();                                                            /* DETOUR: og_commit, once it is known whether the camera goes by itself */
+#endif
     return r == E_OK;
 }
 u32 og_commit(u32 alias)
@@ -1521,6 +1530,7 @@ u32 og_commit(u32 alias)
     u32 t = NONE;
 #ifdef DETOUR
     const u32 before = active() || d->last;                             /* Off chosen when nothing else was: nothing to go out of Movie for */
+    const u32 there = d->last, stage = *STAGE, asked = word(OPT_ASKED), in = word(OPT_IN), modes = (sysmode() & 7u) << 12 | (mode_in() & 7u) << 15;
 #endif
     u32 r = commit_core(alias, &t);
     d->dbg = (d->err & 0xfu) | (d->err == E_FORMAT ? unfit(t) & 0xfu : 0) << 4 | (d->lv[2] & 0xfu) << 8 | (d->lv[1] & 0xfu) << 12
@@ -1533,6 +1543,9 @@ u32 og_commit(u32 alias)
         if (*STAGE == BACK_ASKED) *STAGE = ONCE_MORE;
         else if (*STAGE != ONCE_MORE) detour();
     }
+    if (r) title();
+    CHOICES[d->commits & 7u] = 1u << 31 | (t & 0xfu) | (d->err & 0xfu) << 4 | (there & 0xfu) << 8 | modes | (asked < 7u ? asked : 7u) << 18
+                               | (in < 7u ? in : 7u) << 21 | (stage & 7u) << 24 | (*STAGE & 7u) << 27 | (r && (t || before)) << 30;
 #endif
     return r;
 }

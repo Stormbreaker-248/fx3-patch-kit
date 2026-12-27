@@ -2635,6 +2635,7 @@ def title_cases(X, mk, case, names, n):
     are looked at with it, for the row shows a choice that waits like one that is in place."""
     choose, look = lambda k: lambda e: e.call("og_commit", X.opts[k]), lambda e: e.call("og_get")
     go, night = lambda m: lambda e: e.go(m), lambda dial: lambda e: e.sleep().wake(dial)
+    hint = int(not (X.from_playback and X.sony.detour))                                  # the camera goes by itself: the item keeps its name
     put = 6 if X.no_mode else PLAY if X.from_playback else STILLS                        # where a choice that waits goes in, or on the way from there
 
     def told(e, *acts):
@@ -2655,14 +2656,14 @@ def title_cases(X, mk, case, names, n):
         e = mk(state=0, sysmode=MOVIE, fmt=fmt).listed()
         t = told(e, choose(k), look, go(put), go(MOVIE), look)
         case("title: %s chosen in movie: where to go, until it is in place, then the item's name" % names[k],
-             t == [1, 1, int(X.no_mode), 0, 0] and into(e) == [k] and e.x0 == k and e.whole() == k)
+             t == [hint, hint, int(X.no_mode), 0, 0] and into(e) == [k] and e.x0 == k and e.whole() == k)
         e = mk(state=k, sysmode=MOVIE).listed()
         t = told(e, look, choose(0), look) + [e.x0] + told(e, go(put), go(MOVIE), look)
         case("title: Off chosen in movie while %s records: the row reads Off, the title where to go, until it is Off" % names[k],
-             t == [0, 1, 1, 0, int(X.no_mode), 0, 0] and into(e) == [0] and e.whole() == 0)
+             t == [0, hint, hint, 0, int(X.no_mode), 0, 0] and into(e) == [0] and e.whole() == 0)
         e = mk(state=k, sysmode=MOVIE).listed()
         t = told(e, choose(0), choose(k), look, *([choose(other), look, choose(k)] if other else []))
-        case("title: in movie another row and then the one in place again (%s): its name again at once" % names[k], t == [1, 0, 0, *([1, 1, 0] if other else [])] and e.whole() == k)
+        case("title: in movie another row and then the one in place again (%s): its name again at once" % names[k], t == [hint, 0, 0, *([hint, hint, 0] if other else [])] and e.whole() == k)
         e = mk(state=k, sysmode=MOVIE).listed()
         before, against = dict(e.settings), next(st for _w, st, bits in X.against(k) if bits)
         t = told(e, settings(against), look) + [e.x0] + told(e, settings(before), look) + [e.x0] + told(e, go(put), go(MOVIE), look)
@@ -2686,7 +2687,7 @@ def title_cases(X, mk, case, names, n):
         t = told(e, choose(k), go(PLAY), look, go(MOVIE), look)
         case("title: %s chosen in movie, then playback and movie again: %s" % (names[k], "it is in place, the item's name" if X.from_playback or X.no_mode else
              "in playback the item's name, in movie where to go, for it still waits"),
-             t == [1, *([1, 1, 0, 0] if X.no_mode else [0, 0, 0, 0] if X.from_playback else [0, 0, 1, 1])] and e.whole() == (k if X.from_playback or X.no_mode else 0))
+             t == [hint, *([1, 1, 0, 0] if X.no_mode else [0, 0, 0, 0] if X.from_playback else [0, 0, 1, 1])] and e.whole() == (k if X.from_playback or X.no_mode else 0))
         e = mk(levels=HALF(k), sysmode=MOVIE, want=k + 1).listed()
         whole = e.whole() == k                                                           # a row that changes the encoder alone has no other half
         case("title: %s only half there in movie (%s): the getter's look%s" % (names[k], "level 19 holds it", " finds it whole" if whole else " puts it Off, and the title says where to go"),
@@ -2879,9 +2880,13 @@ class Person:
     def chosen(self):
         return self.choice is not None and (self.choice > 0 or self.waiting)
 
+    def by_itself(self):
+        return self.X.from_playback and self.X.sony.detour and struct.unpack("<I", self.e.mu.mem_read(STAGE, 4))[0] != 0
+
     def told(self):
-        """What the title must say: in Movie, while what was chosen (as far as the settings take it) is not in place, where to go."""
-        return int((self.X.no_mode or self.mode == MOVIE) and self.choice is not None and self.fits(self.choice) != self.place)
+        """What the title must say: in Movie, while what was chosen (as far as the settings take it) is not in place, where to go; its name while the camera goes by
+        itself (THE DETOUR)."""
+        return int(not self.by_itself() and (self.X.no_mode or self.mode == MOVIE) and self.choice is not None and self.fits(self.choice) != self.place)
 
     def settle(self, place):
         self.place, self.half = place, False
@@ -3005,7 +3010,7 @@ class Person:
         """With writes that fail: the recorder's own side is Off or a whole gate the settings take; nothing else changes; the choice is kept."""
         e, d = self.e, self.e.data()
         side, c = e.levels()[L19], (d["want"] & 0xFF) - 1
-        due = int((self.X.no_mode or self.mode == MOVIE) and c >= 0 and self.fits(c) != d["last"])
+        due = int(not self.by_itself() and (self.X.no_mode or self.mode == MOVIE) and c >= 0 and self.fits(c) != d["last"])
         for ok, what in ((e.title() == due, "the title says %s, not %d" % (e.title(), due)),
                          (all(o[2] or o[3] == 0 for o in news), "the recorder was opened on what the settings do not take: %s" % (news,)),
                          (not d["busy"] and e.released() and e.only_sites_changed() and side is not None, "something was left behind")):
@@ -3968,6 +3973,26 @@ def detour_cases(X, mk, case, names, n, A0):
             and e.data()["want"] == t + 1 and e.data()["why"] == 0
         case("detour: %s in place in movie, %s chosen: NEUTRAL asked for, nothing written; the state goes in right after Sony's step, then NONE is asked for; the recorder "
              "opens on it, once; no mode is left" % (names[s], names[t]), a and b and c and e.fresh() and e.only_sites_changed() and e.released())
+    # the title and the log of the choices
+    log = lambda e, k: struct.unpack("<I", e.mu.mem_read(STAGE - 0x20 + 4 * k, 4))[0]
+    for s, t in ((s, t) for s in range(n) for t in range(n) if s or t):
+        e = mk(state=s, sysmode=MOVIE, fmt=X.fmt_ok(t or s), screen="fill" if X.tall[s] else "stock").listed()
+        e.call("og_commit", X.opts[t])
+        told = [e.title()]
+        e.call("og_get")
+        told.append(e.title())
+        for _ in range(2):
+            e.run_one()
+            told.append(e.title())
+            e.call("og_get")
+            told.append(e.title())
+        case("detour: %s in place in movie, %s chosen: the title is the item's name all the way; the choice is in the log" % (names[s], names[t]),
+             told == [0] * 6 and log(e, 1) == 1 << 31 | 1 << 30 | 1 << 27 | MOVIE << 15 | MOVIE << 12 | s << 8 | t and not log(e, 0) and not log(e, 2))
+    e = mk(state=0, sysmode=MOVIE, fmt=X.fmt_ok(big)).listed()
+    e.option(NEU, 0)
+    e.call("og_commit", X.opts[big])
+    case("detour: a choice the camera can not go out for by itself: the title says where to go, and the log why",
+         e.title() == 1 and log(e, 1) == 1 << 31 | 1 << 30 | min(NEU, 7) << 18 | MOVIE << 15 | MOVIE << 12 | big)
     for t, mode, mode_in, asked, now, what in ((0, MOVIE, MOVIE, 0, 0, "Off chosen with Off in place"), (big, STILLS, STILLS, 0, 0, "on stills"),
                                                (big, MOVIE, STILLS, 0, 0, "on the way from stills into movie"), (big, STILLS, MOVIE, 0, 0, "on the way from movie to stills"),
                                                (big, MOVIE, MOVIE, NEU, 0, "while a screen of Sony's asks for NEUTRAL"), (big, MOVIE, MOVIE, 0, NEU, "while NEUTRAL ends"),

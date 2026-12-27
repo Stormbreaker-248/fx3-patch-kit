@@ -15,7 +15,7 @@
 model = "ILME-FX3"
 firmware = "7.02"
 magic = 0x3358474f                      # the block's first word ("OGX3")
-design = { ntsc = "ogmenu_fx3_v6n", pal = "ogmenu_pal_fx3_v6n" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place
+design = { ntsc = "ogmenu_fx3_v7n", pal = "ogmenu_pal_fx3_v7n" }   # the module of each family; v3: the settings and steps below; v4: more sizes and rates, below; v5: the mode a step enters read at its right place
 
 [appfw]
 data_delta = 0x10000

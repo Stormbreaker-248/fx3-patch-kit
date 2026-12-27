@@ -52,7 +52,7 @@ def main(look, appfw, current, out):
         "from": "apps/desktop/src-tauri/ram: battpct_fx3_v1 (Maximapple, fx3-open-gate-test PR #34), battpct_gallery_fx3_v1 and %s" % LOOKS[look].DESIGN,
         "modules": [{"name": name, "kind": "app-code", "ops": ops_of(look, raw)}],
         "note": "Local change: the places of the Battery Warning Patch over USB, %s Style, as one card module (styles.py). %s" % {
-            "custom": ("Custom", "Its v1 ran on an FX3 from a card, in RAM, on 2026-12-27: the display is right, menu texts became small; v2 puts that right and has not run on a camera yet."),
+            "custom": ("Custom", "Its v1 ran on an FX3 from a card, in RAM, on 2026-12-27: the display is right, menu texts became small; v2 puts that right and ran there the same day, in RAM and from the card for every start."),
             "oem": ("OEM", "The same bytes ran on an FX3 over USB on 2026-12-23; from a card they have not run yet.")}[look]})
     Path(out).write_text(json.dumps(inputs, indent=1) + "\n", encoding="utf-8", newline="\n")
     n = inputs["modules"][0]["ops"]

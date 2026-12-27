@@ -417,7 +417,7 @@
     ]
    }
   ],
-  "note": "Local change: the places of the Battery Warning Patch over USB, Custom Style, as one card module (styles.py). Its v1 ran on an FX3 from a card, in RAM, on 2026-12-27: the display is right, menu texts became small; v2 puts that right and has not run on a camera yet."
+  "note": "Local change: the places of the Battery Warning Patch over USB, Custom Style, as one card module (styles.py). Its v1 ran on an FX3 from a card, in RAM, on 2026-12-27: the display is right, menu texts became small; v2 puts that right and ran there the same day, in RAM and from the card for every start."
  },
  "files": {
   "appFw.so": "545c5053a74e04ffbf2bbaaf80f558092dd545ed2298b2395ca547dbba58290f"

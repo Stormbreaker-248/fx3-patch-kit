@@ -271,6 +271,8 @@ static void show_block(u64 at)
     put(" (1 enter, 2 format, 3 rec, 4 crop, 5 leave, 6 get), its first error "); putn(d[0x3f0 / 4] & 0xf); put(", changes "); putn(d[0x3f0 / 4] >> 8); put("\n");
     put("  data page words 0..31:");
     for (int i = 0; i < 32; i++) { if (!(i & 7)) put("\n   "); put(" "); putx(d[i]); }
+    put("\n  v7n: stage "); putn(d[0x3e4 / 4]); put("; the last eight choices, at place commits & 7 (menu.c, CHOICES):");
+    for (int i = 0; i < 8; i++) { put(" "); putx(d[0x3c4 / 4 + i]); }
     put("\n");
     if (h[0] == FX3_MAGIC && base == appfw_base() && base) {
         if (readable(base + FX3_MODE_ASKED, 4) && readable(base + FX3_MODE_IN, 4)) {
