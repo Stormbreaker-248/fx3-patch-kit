@@ -14,7 +14,7 @@ set of changes on it. It holds their 0.3.2 as of commit 709800d (27 December 202
 | **Third-party battery warning on the FX3** | stays, on purpose | can be skipped | see the next two rows |
 | **Two battery patches over USB** (*RAM patches* screen) | not there | OEM Style and Custom Style: no warning, and the percentage in stills, movie, playback and menus | Ran on an FX3 with 0.3.1-10, put back too. Custom Style could make menu texts small; corrected here, not run on a camera since |
 | **Battery display from the card on the FX3** | `third-party-battery-pct`: percentage on every screen, the warning stays | `third-party-battery` instead: Custom Style, the percentage inside the battery in stills, movie, playback and menus, warning skipped | Ran on an FX3 with a third-party battery, in RAM and from a card at every start: no warning, menu texts right |
-| **Open Gate menu on the FX3** | after a choice in movie: playback button, then half-press | the camera goes out of movie and back by itself, through Sony's own option NEUTRAL (`ogmenu_fx3_v7n`, `ogmenu_pal_fx3_v7n`). The way over playback still works | v6n ran on an FX3 (PAL, 25p), in RAM and from a card at every start. v7n only shows no hint while the camera switches by itself, and keeps a log of the last choices: emulator only. NTSC: not yet |
+| **Open Gate menu on the FX3** | after a choice in movie: playback button, then half-press | the camera goes out of movie and back by itself, through Sony's own option NEUTRAL (`ogmenu_fx3_v7n`, `ogmenu_pal_fx3_v7n`). The way over playback still works | **Works on an FX3** (PAL, 25p), in RAM and from a card at every start, run with v6n; v7n changes the hint and adds a log ([below](#open-gate-on-the-fx3)) |
 | **`tools/fx3diag/`** | not there | a read-only diagnosis library for testers | Ran on an FX3 |
 | **`tools/uxcpics/`** | not there | lists the pictures in a camera's own `image_*.uxc` files | Runs on the computer, reads only |
 | **Set up the loader** screen | | names the steps on the camera for the install, and asks for the card's folder every time | Used on an FX3 |
@@ -39,14 +39,27 @@ built: [apps/desktop/src-tauri/ram/README.md](apps/desktop/src-tauri/ram/README.
 
 ## Open Gate on the FX3
 
-Still a test. Earlier versions of the menu restarted an FX3 when it went into movie. Arcane Lantern's 0.3.2 brings a new way
-in: choose the size in movie, press playback, then half-press the shutter, with SteadyShot Off. On an FX3 the picture stayed 16:9, because
-the menu looked for the camera's mode in the wrong place (0x6d8 of an object, where Sony has it at 0xf6d8) and so never switched. Our
-0.3.2-1 corrected that, and Arcane Lantern took the correction into their 0.3.2 for all 13 cameras. The menu here is now theirs, unchanged
-(`ogmenu_fx3_v5`). On 26 December 2026 one FX3 recorded two 3:2 clips this way with the 0.3.2-1 menu (`ogmenu_pal_fx3_v4b`): 3840 x 2560, XAVC S 4K 25p, 18 and 39 seconds. After Off,
-playback and a half-press it recorded 3840 x 2160 again. Every frame decodes, no restart. That is one camera and a try in RAM. New since then,
-and not run on an FX3 yet: while a size waits, the item is called *Open Gate: go to playback*. Clips of
-several minutes, the larger size, NTSC and the installed loader have not been tried with it. Do not play 3:2 clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
+**It works, and it stays: choose the size in the camera's movie menu, and the FX3 goes into 3:2 by itself.** No playback button, no
+computer. With the start-up loader installed, the menu item is back about 35 seconds after every cold start.
+
+How to use it: movie mode, XAVC S 4K at 25p (PAL), SteadyShot Off. Choose *4K 3:2* or *4.2K 3:2* under *Open Gate* in Movie Settings, wait a
+few seconds, record. *Off* brings 16:9 back the same way. After a start, choose the size again.
+
+What one FX3 (7.02, PAL, 25p) showed on 27 December 2026, with no restart:
+
+| What | Result |
+|---|---|
+| Two long takes, 4K 3:2 (3840 x 2560) and 4.2K 3:2 (4224 x 2816) | 20 minutes each, 30,144 and 30,120 pictures, none lost |
+| The camera switches by itself: 4K 3:2, 4.2K 3:2, Off | one clip in each, every picture decodes, none lost |
+| The card for every start, installed loader, third-party battery, no computer | Open Gate and the battery display both there after a cold start, no battery warning |
+
+How we got there: earlier versions restarted the camera on the way into movie. Arcane Lantern's 0.3.2 brought a safer way in, over playback.
+It did not switch yet, because the menu read the camera's mode at the wrong place. We found that place on this FX3, and Arcane Lantern took the
+correction over for all 13 cameras. Then we replaced the playback button with Sony's own option NEUTRAL. Maximapple and Athiril read Sony's
+program with us on the way.
+
+Still open: NTSC, 24p and 30p. This version (`v7n`) also hides the hint *go to playback* while the camera switches by itself; the runs above were made
+with `v5` and `v6n`. Do not play 3:2 clips in the FX3, which can freeze it. The full account is in [docs/STATUS.md](docs/STATUS.md).
 
 ## Using it
 
