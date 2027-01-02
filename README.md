@@ -1,5 +1,19 @@
 # FX3 Patch Kit (a modified version)
 
+## ⚠️ This fork is discontinued
+
+**This fork is no longer developed or maintained.** There will be no new versions, fixes or support here.
+
+All new changes are in our new project: **[OpenScalar-Tweak](https://github.com/Stormbreaker-248/OpenScalar-Tweak)**
+
+- **[Download the latest version](https://github.com/Stormbreaker-248/OpenScalar-Tweak/releases/latest)** for Windows, macOS and Linux
+- **[Report a problem](https://github.com/Stormbreaker-248/OpenScalar-Tweak/issues)**
+
+This is only about this fork. [Arcane Lantern's original project](https://github.com/ArcaneLantern/arcane-lantern-patch-kit) is separate and not affected.
+Everything below describes the last version of this fork and stays here for reference.
+
+---
+
 **This is a modified version of the Arcane Lantern Patch Kit, based on Arcane Lantern's work (https://github.com/ArcaneLantern).
 It is not made, approved or supported by Arcane Lantern.** It stays GPL-3.0-only with the additional terms in [NOTICE](NOTICE); every
 file keeps its copyright header. The original project: https://github.com/ArcaneLantern/arcane-lantern-patch-kit
